@@ -1,0 +1,446 @@
+{
+ "videos": {
+  "alex-cooper-video": "AC",
+  "ceo-kris-jenner-video": "KR",
+  "erewhon-video": "ER",
+  "hailey-bieber-video": "HB",
+  "kendall-jenner-video": "KJ",
+  "mira-murati-video": "MM"
+ },
+ "layouts": [
+  {
+   "codigo": "B1",
+   "nome": "Talking head limpo",
+   "placeholders": "—",
+   "exemplos": [
+    [
+     "AC",
+     40
+    ],
+    [
+     "HB",
+     75
+    ],
+    [
+     "MM",
+     123
+    ],
+    [
+     "KJ",
+     73
+    ]
+   ]
+  },
+  {
+   "codigo": "B2",
+   "nome": "Talking head preto e branco",
+   "placeholders": "—",
+   "exemplos": [
+    [
+     "HB",
+     69
+    ],
+    [
+     "HB",
+     70
+    ],
+    [
+     "HB",
+     71
+    ]
+   ]
+  },
+  {
+   "codigo": "B3",
+   "nome": "Zoom (punch-in) no talking head",
+   "placeholders": "—",
+   "exemplos": [
+    [
+     "AC",
+     38
+    ],
+    [
+     "AC",
+     36
+    ],
+    [
+     "AC",
+     82
+    ],
+    [
+     "MM",
+     42
+    ]
+   ]
+  },
+  {
+   "codigo": "B4",
+   "nome": "Tela preta só com texto",
+   "placeholders": "—",
+   "exemplos": [
+    [
+     "KJ",
+     46
+    ],
+    [
+     "KJ",
+     72
+    ],
+    [
+     "KJ",
+     75
+    ]
+   ]
+  },
+  {
+   "codigo": "L01",
+   "nome": "B-roll tela cheia, só a voz",
+   "placeholders": "1 mídia em tela cheia",
+   "exemplos": [
+    [
+     "KR",
+     9
+    ],
+    [
+     "KR",
+     29
+    ],
+    [
+     "KJ",
+     7
+    ],
+    [
+     "AC",
+     17
+    ]
+   ]
+  },
+  {
+   "codigo": "L02",
+   "nome": "Green screen: recortada no canto",
+   "placeholders": "1 mídia de fundo em tela cheia + recorte da Amanda embaixo",
+   "exemplos": [
+    [
+     "ER",
+     3
+    ],
+    [
+     "ER",
+     22
+    ],
+    [
+     "HB",
+     0
+    ],
+    [
+     "ER",
+     45
+    ]
+   ]
+  },
+  {
+   "codigo": "L03",
+   "nome": "Imagem em faixa sobre preto + recorte",
+   "placeholders": "1 mídia numa faixa (não ocupa a tela toda) + recorte embaixo",
+   "exemplos": [
+    [
+     "HB",
+     15
+    ],
+    [
+     "HB",
+     10
+    ],
+    [
+     "ER",
+     6
+    ],
+    [
+     "ER",
+     72
+    ]
+   ]
+  },
+  {
+   "codigo": "L04",
+   "nome": "Imagem no topo + recorte embaixo no preto",
+   "placeholders": "1 mídia na metade de cima + recorte embaixo",
+   "exemplos": [
+    [
+     "MM",
+     8
+    ],
+    [
+     "MM",
+     26
+    ],
+    [
+     "ER",
+     100
+    ],
+    [
+     "MM",
+     70
+    ]
+   ]
+  },
+  {
+   "codigo": "L05",
+   "nome": "Recorte dentro de site/infográfico branco",
+   "placeholders": "1 print/página de fundo + recorte (muda de lugar na página)",
+   "exemplos": [
+    [
+     "MM",
+     58
+    ],
+    [
+     "MM",
+     64
+    ],
+    [
+     "HB",
+     25
+    ]
+   ]
+  },
+  {
+   "codigo": "L06",
+   "nome": "Teclado do app de IA + recorte",
+   "placeholders": "1 gravação de tela de fundo + recorte",
+   "exemplos": [
+    [
+     "ER",
+     122
+    ],
+    [
+     "MM",
+     106
+    ],
+    [
+     "MM",
+     110
+    ]
+   ]
+  },
+  {
+   "codigo": "L07",
+   "nome": "Gravação de tela do celular",
+   "placeholders": "1 gravação de tela",
+   "exemplos": [
+    [
+     "HB",
+     101
+    ],
+    [
+     "HB",
+     104
+    ],
+    [
+     "HB",
+     126
+    ]
+   ]
+  },
+  {
+   "codigo": "L08",
+   "nome": "Celular (mockup) entrando",
+   "placeholders": "1 print/gravação dentro da moldura do celular",
+   "exemplos": [
+    [
+     "AC",
+     70
+    ],
+    [
+     "AC",
+     73
+    ],
+    [
+     "KR",
+     17
+    ]
+   ]
+  },
+  {
+   "codigo": "L09",
+   "nome": "Print no topo sobre talking head",
+   "placeholders": "1 a 3 prints empilhados no topo",
+   "exemplos": [
+    [
+     "AC",
+     35
+    ],
+    [
+     "HB",
+     34
+    ],
+    [
+     "HB",
+     38
+    ],
+    [
+     "MM",
+     127
+    ]
+   ]
+  },
+  {
+   "codigo": "L10",
+   "nome": "Card de vídeo flutuante sobre ela",
+   "placeholders": "1 vídeo vertical em card",
+   "exemplos": [
+    [
+     "HB",
+     83
+    ],
+    [
+     "HB",
+     84
+    ],
+    [
+     "HB",
+     93
+    ]
+   ]
+  },
+  {
+   "codigo": "L11",
+   "nome": "Card de vídeo sobre fundo claro",
+   "placeholders": "1 vídeo vertical em card, fundo claro",
+   "exemplos": [
+    [
+     "KR",
+     69
+    ],
+    [
+     "KR",
+     70
+    ],
+    [
+     "KR",
+     71
+    ]
+   ]
+  },
+  {
+   "codigo": "L12",
+   "nome": "Card no fundo preto com etiqueta",
+   "placeholders": "1 mídia em card + etiqueta",
+   "exemplos": [
+    [
+     "AC",
+     3
+    ],
+    [
+     "AC",
+     4
+    ]
+   ]
+  },
+  {
+   "codigo": "L13",
+   "nome": "3 imagens horizontais no fundo",
+   "placeholders": "3 mídias horizontais, uma embaixo da outra",
+   "exemplos": [
+    [
+     "AC",
+     12
+    ],
+    [
+     "AC",
+     13
+    ]
+   ]
+  },
+  {
+   "codigo": "L14",
+   "nome": "Cartela de título/logo",
+   "placeholders": "1 imagem/logo",
+   "exemplos": [
+    [
+     "AC",
+     11
+    ]
+   ]
+  },
+  {
+   "codigo": "L15",
+   "nome": "Logos flutuando ao redor dela",
+   "placeholders": "2 a 4 logos/ícones (PNG) + talking head",
+   "exemplos": [
+    [
+     "AC",
+     32
+    ],
+    [
+     "AC",
+     33
+    ]
+   ]
+  },
+  {
+   "codigo": "L16",
+   "nome": "Matéria em tela cheia",
+   "placeholders": "1 print de matéria",
+   "exemplos": [
+    [
+     "KJ",
+     55
+    ],
+    [
+     "KJ",
+     56
+    ],
+    [
+     "KJ",
+     57
+    ]
+   ]
+  },
+  {
+   "codigo": "L17",
+   "nome": "Amanda como b-roll",
+   "placeholders": "1 vídeo da Amanda em tela cheia",
+   "exemplos": [
+    [
+     "KR",
+     75
+    ],
+    [
+     "KR",
+     73
+    ],
+    [
+     "KJ",
+     81
+    ],
+    [
+     "MM",
+     49
+    ]
+   ]
+  },
+  {
+   "codigo": "L18",
+   "nome": "Lado a lado com a pessoa citada",
+   "placeholders": "1 foto da pessoa + recorte da Amanda ao lado",
+   "exemplos": [
+    [
+     "MM",
+     84
+    ],
+    [
+     "MM",
+     86
+    ],
+    [
+     "MM",
+     97
+    ],
+    [
+     "MM",
+     98
+    ]
+   ]
+  }
+ ]
+}

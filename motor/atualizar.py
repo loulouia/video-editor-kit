@@ -2,7 +2,8 @@
 
 Pra instalações feitas pelo zip (sem pasta .git). Baixa a versão nova pela web (curl, que todo Mac tem)
 e troca só as partes que são da autora: motor/, padroes/<cada padrão>, .claude/ (comandos, hook, painel),
-CLAUDE.md, LEIA-ME.md. Nunca toca nos dados da pessoa: marcas/, config/, projetos/, registro.json.
+CLAUDE.md, LEIA-ME.md. Nunca toca nos dados da pessoa: marcas/, config/, projetos/, registro.json, nem nas pastas
+de mídia (brutos/, insercoes/, editados/, _audio/, _transicoes/, _backup/).
 
 O que a pessoa mudou nessas partes é sobrescrito (decisão da autora), mas antes de trocar guarda uma cópia
 em config/backups-atualizacao/ (as 3 mais recentes). Se algo falhar no meio, desfaz tudo.
@@ -31,11 +32,15 @@ TMP_ANTIGO = os.path.join(RAIZ, ".atualizacao-antigo")
 
 # Dados da pessoa: nunca tocados, mesmo que venham na versão nova.
 PROTEGIDOS = {"marcas", "config", "projetos", "registro.json", "editados", "saida", ".git",
-              ".claude/settings.local.json"}
+              ".claude/settings.local.json",
+              # pastas de mídia (modo local: os vídeos da pessoa; modo Drive: a cópia de trabalho no Mac) e dados dela
+              "brutos", "insercoes", "_audio", "_transicoes", "_backup", "_historico", "semana.json", ".autora"}
 # Pastas em que cada item é trocado separadamente (ex.: um padrão criado pela pessoa, que não existe
 # na versão nova, continua lá). Fora delas, cada item é trocado inteiro (ex.: motor/).
 DESCER = {"", ".claude", "padroes", ".claude/skills", ".claude/mods"}
 IGNORAR = {".DS_Store", "__pycache__"}
+# Sobras de versões antigas do editor que não são mais usadas: a atualização apaga (com cópia no backup).
+OBSOLETOS = (".claude/painel.html", ".claude/mods/video-editor-painel")
 # Sem estes, o zip baixado não é o editor: não instala.
 OBRIGATORIOS = ("motor/inicio.py", "motor/atualizar.py", "CLAUDE.md", ".claude/settings.json")
 
@@ -173,10 +178,33 @@ def remover(p):
         os.remove(p)
 
 
-def pasta_da_autora(raiz=RAIZ):
+def obsoletos_presentes():
+    return [o for o in OBSOLETOS if os.path.lexists(os.path.join(RAIZ, o))]
+
+
+def limpar_vazias():
+    p = os.path.join(RAIZ, ".claude", "mods")
+    if os.path.isdir(p) and not [f for f in os.listdir(p) if f not in IGNORAR]:
+        shutil.rmtree(p)
+
+
+def limpar_obsoletos():
+    """Apaga as sobras de versões antigas (OBSOLETOS). Chamado no início de cada sessão do cliente, porque a primeira
+    atualização roda o atualizador antigo, que não conhece esta lista. Nunca na pasta da autora."""
+    if pasta_da_autora():
+        return []
+    feitos = obsoletos_presentes()
+    for o in feitos:
+        remover(os.path.join(RAIZ, o))
+    limpar_vazias()
+    return feitos
+
+
+def pasta_da_autora(raiz=None):
     """A pasta de trabalho da autora: tem o arquivo-marcador `.autora` (ignorado pelo git, nunca vai pros clientes) ou o
     repositório git com a marca dela. Só ela atualiza com git; todo cliente atualiza por aqui, mesmo que tenha instalado
     com git (git no Mac exige as ferramentas da Apple)."""
+    raiz = raiz or RAIZ
     return os.path.exists(os.path.join(raiz, ".autora")) or \
         (os.path.isdir(os.path.join(raiz, ".git")) and os.path.isdir(os.path.join(raiz, "marcas", "amanda")))
 
@@ -255,8 +283,10 @@ def aplicar(zip_local=None):
             raise Erro("o arquivo baixado não é o editor de vídeo (falta " + ", ".join(falta) + "). Nada foi trocado")
 
         itens = unidades(novo)
+        itens += [o for o in obsoletos_presentes() if o not in itens]  # ausentes no novo: só retirados (ficam no backup)
         backup = fazer_backup(itens)
         trocar(novo, itens, TMP_ANTIGO)
+        limpar_vazias()
         gravar_versao(versao)
         return {"versao": versao, "itens": itens, "backup": backup}
     finally:

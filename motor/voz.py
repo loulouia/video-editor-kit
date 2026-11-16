@@ -1,84 +1,62 @@
-"""Detector de fala: separa a fala de pausa, RESPIRO e ruído pelo TOM (vibração das cordas vocais), não pelo volume.
+"""O tempo das palavras pelo SOM da voz (Amanda, 2026-11-12: "a legenda não está respeitando a fala, está aparecendo antes").
 
-Por volume não dá: com o celular perto da boca o respiro chega a -36 dB, tão alto quanto parte da fala (IMG_4802).
-A voz tem tom (som periódico, 70–400 Hz); respiro e ruído são chiado (sem tom). Então:
-1. "com tom" = periodicidade (autocorrelação normalizada) acima de `tom_min` e volume acima do silêncio + `volume_min_db`;
-2. fala = trechos com tom + uma folguinha antes (`antes_s`) e depois (`depois_s`) pras consoantes sem tom
-   (o "s" de "delas", o "f", o "ch"), que ficam colados na vogal;
-3. o resto (silêncio, respiro, ruído) é "sem fala".
-Usado por motor/cortar_pausas.py (corta pausas e respiros) e motor/sincronizar.py (palavra entra quando a fala começa).
-
-fala_ativa(arquivo, cfg) → (t, ativo, volume_db, piso_db), por janela de 10 ms.
+A transcrição (Whisper) marca o começo de cada palavra um pouco cedo — no C0290, depois de cada pausa, a voz começava em
+média 0,05 s e até 0,24 s depois do tempo marcado — e a legenda aparecia antes da fala. Aqui o início de cada palavra é
+acertado pelo som da voz do A-roll (composicao/assets/aroll.mp4, só a voz: sem música nem efeitos), com
+regras.inicio_pela_voz. Vale pra todo padrão: o gerar.py e o gerar_layouts.py leem as palavras por alinhar().
+O som fica guardado em cache/voz_db.npy (refeito quando o aroll.mp4 muda).
 """
-import subprocess
+import json, os, subprocess, sys
 import numpy as np
 
-PASSO = 0.01          # 10 ms
-JANELA = 640          # 40 ms a 16 kHz
-PADRAO = {"tom_min": 0.5, "volume_min_db": 12, "antes_s": 0.08, "depois_s": 0.12}
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import regras  # noqa: E402
+
+FR = 0.01
 
 
-def audio(arquivo):
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", arquivo, "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
-                         capture_output=True, check=True).stdout
-    return np.frombuffer(raw, np.int16).astype(float) / 32768
+def som(P):
+    """dB da voz a cada 10 ms, ou None se não houver A-roll."""
+    arq = P.path("composicao", "assets", "aroll.mp4")
+    if not os.path.exists(arq):
+        return None
+    cache = P.path("cache", "voz_db.npy")
+    chave = f"{os.path.getmtime(arq):.0f}-{os.path.getsize(arq)}"
+    if os.path.exists(cache) and os.path.exists(cache + ".chave") and open(cache + ".chave").read() == chave:
+        return np.load(cache)
+    r = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", arq, "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+                       capture_output=True, check=True)
+    a = np.frombuffer(r.stdout, np.int16).astype(float)
+    n = int(len(a) / 16000 / FR)
+    q = int(16000 * FR)
+    blocos = a[:n * q].reshape(n, q)
+    db = 20 * np.log10(np.sqrt((blocos ** 2).mean(axis=1)) + 1e-9) - 90
+    os.makedirs(os.path.dirname(cache), exist_ok=True)
+    np.save(cache, db)
+    open(cache + ".chave", "w").write(chave)
+    return db
 
 
-def medir(arquivo):
-    """Por janela de 10 ms: volume (dB), periodicidade (0–1) e o silêncio da sala (percentil 10 do volume)."""
-    a = audio(arquivo)
-    J = int(16000 * PASSO)
-    n = max(0, (len(a) - JANELA) // J)
-    q = np.lib.stride_tricks.sliding_window_view(a, JANELA)[::J][:n]
-    db = 20 * np.log10(np.sqrt((q ** 2).mean(1)) + 1e-9)
-    piso = float(np.percentile(db, 10))
-    w = np.hanning(JANELA)
-    x = (q - q.mean(1, keepdims=True)) * w
-    X = np.fft.rfft(x, 2 * JANELA)
-    ac = np.fft.irfft(np.abs(X) ** 2)[:, :JANELA]
-    wac = np.fft.irfft(np.abs(np.fft.rfft(w, 2 * JANELA)) ** 2)[:JANELA]
-    ac = ac / np.maximum(ac[:, :1], 1e-12) / np.maximum(wac / wac[0], 1e-3)     # corrige o efeito da janela
-    lo, hi = 16000 // 400, 16000 // 70                                        # tom entre 70 e 400 Hz
-    per = ac[:, lo:hi].max(1)
-    per[db < piso + 6] = 0
-    t = np.arange(n) * PASSO + JANELA / 2 / 16000
-    return t, db, per, piso
-
-
-def fala_ativa(arquivo, cfg=None):
-    c = dict(PADRAO, **(cfg or {}))
-    t, db, per, piso = medir(arquivo)
-    tom = (per > c["tom_min"]) & (db > piso + c["volume_min_db"])
-    # tom isolado < 30 ms é ruído
-    k = 0
-    while k < len(tom):
-        if tom[k]:
-            j = k
-            while j < len(tom) and tom[j]:
-                j += 1
-            if j - k < 3:
-                tom[k:j] = False
-            k = j
-        else:
-            k += 1
-    ativo = tom.copy()
-    a, d = int(round(c["antes_s"] / PASSO)), int(round(c["depois_s"] / PASSO))
-    for k in np.nonzero(tom)[0]:
-        ativo[max(0, k - a):k + d + 1] = True
-    return t, ativo, db, piso
-
-
-def trechos_sem_voz(t, ativo, minimo_s):
-    """[(início, fim)] dos trechos sem fala com pelo menos `minimo_s`."""
-    out, i = [], 0
-    while i < len(ativo):
-        if not ativo[i]:
-            j = i
-            while j < len(ativo) and not ativo[j]:
-                j += 1
-            if (j - i) * PASSO >= minimo_s:
-                out.append((float(t[i]), float(t[min(j, len(t) - 1)])))
-            i = j
-        else:
-            i += 1
+def alinhar(P, W):
+    """cópia das palavras com o início ("s") acertado pelo som da voz; o fim não muda. Sem A-roll, devolve como veio."""
+    if ((P.S.get("legenda") or {}).get("sincronia")) == "tom":
+        return W      # padrão basico: as palavras já foram acertadas pelo tom da voz (motor/sincronizar.py)
+    db = som(P)
+    if db is None or not W:
+        return W
+    out = []
+    for k, w in enumerate(W):
+        w = dict(w)
+        s = regras.inicio_pela_voz(db, w["s"], W[k - 1]["e"] if k else None)
+        w["s"] = min(s, w["e"] - 0.04) if w["e"] - 0.04 > w["s"] - 0.12 else w["s"]
+        out.append(w)
     return out
+
+
+if __name__ == "__main__":
+    from config import Projeto
+    P = Projeto(sys.argv[1])
+    W = json.load(open(P.path("transcricao", "aroll.words.json"), encoding="utf-8"))
+    A = alinhar(P, W)
+    d = np.array([a["s"] - w["s"] for a, w in zip(A, W)])
+    print(f"{len(W)} palavras · mudaram {int((abs(d) > 0.005).sum())} · média {d.mean():+.3f} s · maior atraso {d.max():+.3f} s · maior adiantamento {d.min():+.3f} s")

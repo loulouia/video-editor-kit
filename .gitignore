@@ -3,35 +3,63 @@
 *.mov
 *.MOV
 *.MP4
+*.m4v
+*.mkv
 *.webm
 *.m4a
 *.wav
 *.mp3
 *.aac
 saida/
-projetos/*/cache/
 **/renders/
 **/snapshots/
 tools/
 node_modules/
 .remotion/
 __pycache__/
+*.pyc
 .DS_Store
 .thumbnails/
 .waveform-cache/
 .hyperframes/
+
+# Pastas de mídia: no modo local guardam os vídeos da pessoa; no modo Drive são a cópia de trabalho no Mac.
+# Nunca vão pro repositório (o atualizador também nunca mexe nelas).
+brutos/
+editados/
+insercoes/
+_audio/
+_transicoes/
+_backup/
+_historico/
+
 # Por instalação (pessoais, não vão pro repo de distribuição)
 config/
 registro.json
+semana.json
 projetos/
+
 # Temporários do motor/atualizar.py
 .atualizacao-novo/
 .atualizacao-antigo/
 
-# Marca pessoal (a distribuição vai sem ela)
+# Marca pessoal da autora (a distribuição vai sem ela)
 marcas/amanda/
+# Análises e referências dos padrões (quadros e vídeos de outros criadores): ficam só no Mac da autora
+# análise dos padrões: vão só textos e medidas; imagens e vídeos das referências ficam no Mac da autora
+padroes/*/analise/**/*.jpg
+padroes/*/analise/**/*.jpeg
+padroes/*/analise/**/*.png
+padroes/*/analise/**/*.webp
+padroes/*/analise/**/*.gif
+padroes/*/analise/**/*.mp4
+padroes/*/analise/**/*.mov
+padroes/*/analise/**/*.m4a
+padroes/*/analise/**/*.mp3
+padroes/*/analise/**/*.wav
+padroes/*/referencias/
+# Padrões da autora que ainda não vão pros clientes
+padroes/produzido/
 
-# Tipos gerados pelo engine do mod
-.claude/mods/*/.claude-plugin/types/
 # Marcador da pasta de trabalho da autora (o atualizador por zip se recusa a rodar nela)
 .autora

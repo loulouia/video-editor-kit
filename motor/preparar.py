@@ -1,21 +1,59 @@
-"""Baixa do Drive o que um vídeo precisa pra ser editado (ou reaberto): o bruto e as inserções.
+"""Prepara um vídeo pra edição: copia as inserções pra dentro da composição.
+
+O bruto é lido de brutos/ e as inserções vêm de insercoes/<nome-do-bruto>/ pra composicao/assets/img/.
+Modo Drive (motor/armazem.py): antes, baixa do Drive pro Mac o bruto (todas as partes, se a gravação foi dividida) e
+as inserções que ainda não estão no Mac. Confere o espaço livre antes de baixar.
 
 Uso: python motor/preparar.py projetos/<slug>
-  → cache/bruto.<ext>                      (cópia local temporária; apagada na entrega)
-  → composicao/assets/img/<inserções>      (imagens e b-roll de insercoes/<nome-do-bruto>/)
-Imprime o caminho do bruto local, pra usar nos outros passos do motor.
 """
-import json, os, sys
+import json, os, shutil, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import drive
+from config import RAIZ
+import armazem
 
 pj = os.path.abspath(sys.argv[1])
 p = json.load(open(os.path.join(pj, "projeto.json"), encoding="utf-8"))
-ext = os.path.splitext(p["bruto"])[1].lower() or ".mp4"
-bruto = os.path.join(pj, "cache", "bruto" + ext)
+
+bruto_nome = p["bruto"]
+if armazem.modo() == "drive":
+    import shutil as _sh
+    _faltam = [b for b in (p.get("brutos") or [bruto_nome]) if not os.path.exists(os.path.join(RAIZ, "brutos", b))]
+    _tam = {f["nome"]: f["tamanho"] for f in armazem.listar_brutos()}
+    _precisa = sum(_tam.get(b, 0) for b in _faltam) / 1e9
+    _livre = _sh.disk_usage(RAIZ).free / 1e9
+    if _faltam and _livre - _precisa < 3:
+        sys.exit(f"POUCO ESPAÇO: o vídeo tem {_precisa:.1f} GB e o Mac tem {_livre:.1f} GB livres. "
+                 "Pra baixar e editar com folga, libere pelo menos " f"{_precisa + 3 - _livre:.1f} GB e tente de novo.")
+    for b in p.get("brutos") or [bruto_nome]:
+        armazem.garantir(f"brutos/{b}")
+    armazem.garantir_pasta(f"insercoes/{os.path.splitext(bruto_nome)[0]}")
+bruto = os.path.join(RAIZ, "brutos", bruto_nome)
 if not os.path.exists(bruto):
-    drive.baixar(p["bruto_drive"], bruto)
-drive.rc("mkdir", drive.caminho(p["insercoes_drive"]), check=False)
-ins = drive.baixar_pasta(p["insercoes_drive"], os.path.join(pj, "composicao", "assets", "img"))
-print(json.dumps({"bruto_local": bruto, "insercoes": ins}, ensure_ascii=False))
+    sys.exit(f"Bruto não encontrado: {bruto}")
+
+ins_origem = os.path.join(RAIZ, "insercoes", os.path.splitext(bruto_nome)[0])
+ins_destino = os.path.join(pj, "composicao", "assets", "img")
+copiados = []
+
+if os.path.isdir(ins_origem):
+    os.makedirs(ins_destino, exist_ok=True)
+    for nome in os.listdir(ins_origem):
+        src = os.path.join(ins_origem, nome)
+        dst = os.path.join(ins_destino, nome)
+        if os.path.isfile(src) and not nome.startswith("."):
+            shutil.copy2(src, dst)
+            copiados.append(nome)
+
+print(json.dumps({"bruto_local": bruto, "insercoes": copiados}, ensure_ascii=False))
+
+# a aba Escolhas se monta sozinha na hora (Amanda, 2026-11-11): nunca fica vazia esperando os cortes.
+# O gancho entra depois da transcrição (motor/escolhas_iniciais.py --gancho). --sem-escolhas pula (direto ao resultado).
+if "--sem-escolhas" not in sys.argv and not os.path.exists(os.path.join(pj, "painel.json")):
+    import subprocess
+    subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "escolhas_iniciais.py"), pj])
+if "--sem-escolhas" not in sys.argv:
+    # a aba Escolhas abre enquanto o computador ainda transcreve e corta (Amanda, 2026-11-16): a página diz isso, sem
+    # travar; o Claude tira o aviso (painel.py <pj> fundo "") assim que a transcrição, os cortes e o gancho ficam prontos
+    import painel as _pn
+    _pn.fundo(pj, "transcrevendo e cortando o seu vídeo", "uns 5 min")

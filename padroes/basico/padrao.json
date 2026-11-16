@@ -1,7 +1,8 @@
 {
  "nome": "basico",
- "versao": "1.3",
- "_sobre": "Padrão básico — legenda Instrument Serif Italic em blocos de até 3 linhas quase encostadas, palavra por palavra (saindo do desfocado, junto com a voz), com destaques de 1–2 palavras; corte de pausas e respiros; área segura do Instagram; zoom sutil; sem aceleração por padrão. Fonte livre (OFL). Regras em PLAYBOOK.md.",
+ "versao": "1.4",
+ "status": "em criação",
+ "_sobre": "Padrão básico, trazido do video-editor-kit (v1.3, validado lá pela Amanda): legenda Instrument Serif Italic em blocos de até 3 linhas quase encostadas, palavra por palavra (saindo do desfocado, junto com a voz), com destaques de 1–2 palavras; 3 estilos de legenda dentro do padrão; corte de pausas e respiros pelo tom da voz; zoom sutil; sem aceleração por padrão. Adaptado às regras do local: margens laterais = área segura do editor (config.AREA_SEGURA). Fonte livre (OFL). Regras em PLAYBOOK.md.",
  "fonte": {
   "arquivo": "fontes/InstrumentSerif-Italic.ttf",
   "peso": 400
@@ -12,12 +13,7 @@
  },
  "cor_texto": "#fff",
  "tela": {
-  "seguro_topo": 0.13,
-  "seguro_base": 0.78,
   "folga_rosto": 0.02,
-  "seguro_esquerda": 0.04,
-  "seguro_direita": 0.11,
-  "_seguro": "Área segura de post do Instagram (Reels orgânico): 13% em cima (perfil), 22% embaixo (legenda do post/áudio), 4% à esquerda, 11% à direita (botões). Legendas e cards nunca passam; mídia de tela cheia pode (fundo).",
   "sobreposicao_rosto": 0.06,
   "_sobreposicao": "Sobreposição leve (decisão da Amanda, medida no IMG_4802): quando o bloco não cabe abaixo do queixo, a legenda pode cobrir até 6% da altura do rosto acima do queixo — metade da distância boca→queixo (12–15% do rosto). Nunca chega na boca. Se nem assim couber, o bloco é dividido."
  },
@@ -41,8 +37,9 @@
  "legenda": {
   "posicao": 0.65,
   "posicao_fundo_mesclado": 0.72,
-  "altura": 0.045,
-  "tamanho_px": 99,
+  "altura": 0.0382,
+  "tamanho_px": 84,
+  "_tamanho": "84 px (Amanda, 2026-11-14: −15% dos 99 px do kit, escolhido numa simulação lado a lado com o C0286; o destaque acompanha pela escala 1,94× = 163 px; altura 0,045 → 0,0382 na mesma proporção)",
   "largura": "90%",
   "espacamento": "-0.03em",
   "sombra": "0 2px 10px rgba(0,0,0,.45)",
@@ -78,7 +75,6 @@
   "folga_linhas": 0.65,
   "entrelinha": 1.0,
   "espaco_palavras": 0.2,
-  "area_simetrica": true,
   "folga_minima": 0.06,
   "estilo_padrao": "blocos3",
   "variacoes": {
@@ -87,27 +83,35 @@
     "palavras_por_linha": 3,
     "palavras_max": 9,
     "linha_inteira": false,
-    "_sobre": "Blocos de até 3 linhas (linha pequena / destaque grande / linha pequena), palavra por palavra."
+    "_sobre": "Blocos de até 3 linhas (linha pequena / destaque grande / linha pequena), palavra por palavra.",
+    "texto": "Blocos com 3 linhas",
+    "explica": "a palavra de destaque grande no meio, palavra por palavra"
    },
    "blocos2": {
     "linhas_max": 2,
     "palavras_por_linha": 3,
     "palavras_max": 6,
     "linha_inteira": false,
-    "_sobre": "Blocos de até 2 linhas, palavra por palavra, com os mesmos destaques."
+    "_sobre": "Blocos de até 2 linhas, palavra por palavra, com os mesmos destaques.",
+    "texto": "Blocos com 2 linhas",
+    "explica": "igual, com no máximo 2 linhas"
    },
    "simples": {
     "linhas_max": 1,
     "palavras_por_linha": 3,
     "palavras_max": 3,
     "_sobre": "Uma linha por vez, até 3 palavras, que aparece INTEIRA quando a primeira palavra é falada; mesmos destaques (o destaque sozinho ocupa a tela só com ele).",
-    "linha_inteira": true
+    "linha_inteira": true,
+    "texto": "Simples",
+    "explica": "1 linha por vez, até 3 palavras, aparece inteira"
    }
   },
   "estilos_apelidos": {
    "blocos": "blocos3"
   },
-  "ultima_palavra_min_s": 0.4
+  "ultima_palavra_min_s": 0.4,
+  "sincronia": "tom",
+  "_sincronia": "palavra entra junto com a voz pelo detector de tom (motor/sincronizar.py); o acerto pelo volume (voz.alinhar) não roda por cima"
  },
  "palavras_chave": {
   "posicao": 0.5,
@@ -184,7 +188,20 @@
   "pausa_min_s": 0.2,
   "margem_antes_s": 0.0,
   "margem_depois_s": 0.0,
-  "_sobre": "Corta pausas E respiros (motor/cortar_pausas.py): fala = som com tom (cordas vocais) + 0,06 s antes e 0,10 s depois pras consoantes; todo trecho sem fala com 0,2 s ou mais sai. Ficam ~0,16 s entre as falas."
+  "_sobre": "Corta pausas E respiros (motor/cortar_pausas.py): fala = som com tom (cordas vocais) + 0,06 s antes e 0,10 s depois pras consoantes; todo trecho sem fala com 0,2 s ou mais sai. Ficam ~0,16 s entre as falas.",
+  "detector": "tom"
+ },
+ "texto_atras": {
+  "tamanho_px": 250,
+  "largura": 0.8,
+  "topo": 0.155,
+  "espacamento": -0.045,
+  "sombra": 0.35
+ },
+ "ritmo": {
+  "pausa_corte_s": 0.2,
+  "pausas_mantidas_max": 0,
+  "_sobre": "limite do motor/respiros.py (todo padrão): igual ao corte do basico, 0,2 s; pausa intencional só quando pedida (projeto.json -> cortes_config.manter)"
  },
  "recursos": {
   "titulo": "opcional",
@@ -201,5 +218,112 @@
   "destaques_legenda": true,
   "tela_cheia_se_nao_couber": true,
   "estilo_legenda": "opcional"
+ },
+ "capa": {
+  "_sobre": "Capa do post (motor/post.py; decisão da Amanda, 2026-11-10): ela escolhe o quadro (12 candidatos do vídeo gravado) e a cor da caixa (branca ou preta) na aba Entrega; título do gancho no meio da tela, com a fonte \"Classic\" do Instagram (Instagram Sans — procurada nas fontes instaladas, nunca vai no pacote; sem ela, a fonte do padrão), em caixas arredondadas por linha como o texto com fundo do Instagram; nunca em cima do rosto e dentro do recorte 4:5 do perfil (zona_4x5).",
+  "estilo": "caixa_linhas",
+  "posicao": "meio",
+  "fonte_sistema": [
+   "Instagram Sans Medium.ttf",
+   "Instagram Sans.ttf"
+  ],
+  "px": 64,
+  "px_min": 44,
+  "linhas_max": 3,
+  "largura_max": 0.8,
+  "entrelinha": 1.22,
+  "folga_px": 16,
+  "raio_fator": 0.32,
+  "maiusculas": false,
+  "cores": {
+   "branca": {
+    "fundo": "#FFFFFF",
+    "cor": "#000000"
+   },
+   "preta": {
+    "fundo": "#000000",
+    "cor": "#FFFFFF"
+   }
+  },
+  "cor_padrao": "branca",
+  "zona_4x5": [
+   0.148,
+   0.852
+  ],
+  "folga_rosto": 0.025
+ },
+ "filtros": {
+  "_sobre": "Filtros do vídeo inteiro (decisão da Amanda, 2026-11-10: a etapa de cor virou \"Filtros\"). Ela escolhe na aba Escolhas vendo a miniatura do próprio vídeo em cada um (motor/filtros.py); projeto.json -> \"filtro\": id. Aplicado no A-roll (cortes.py) e na capa (post.py). {RAIZ} = pasta do projeto. Direto ao resultado: corrigir_lavado se o medir_cor.py disser lavado, senão original.",
+  "lista": [
+   {
+    "id": "original",
+    "nome": "Original",
+    "ffmpeg": null
+   },
+   {
+    "id": "corrigir_lavado",
+    "nome": "Corrigir lavado",
+    "ffmpeg": "lut3d='{RAIZ}/padroes/amanda/cor/lavado.cube'",
+    "so_se_lavado": true,
+    "_sobre": "só pra vídeo com cor apagada (medir_cor.py); em vídeo normal deixa a pele laranja"
+   },
+   {
+    "id": "quente",
+    "nome": "Quente",
+    "ffmpeg": "colortemperature=temperature=4800:mix=0.6,eq=saturation=1.08"
+   },
+   {
+    "id": "frio",
+    "nome": "Frio",
+    "ffmpeg": "colortemperature=temperature=7800:mix=0.6"
+   },
+   {
+    "id": "vivido",
+    "nome": "Vívido",
+    "ffmpeg": "eq=contrast=1.12:saturation=1.35:brightness=0.01"
+   },
+   {
+    "id": "suave",
+    "nome": "Suave",
+    "ffmpeg": "eq=contrast=0.88:saturation=0.9:brightness=0.03,curves=all='0/0.06 1/0.97'"
+   },
+   {
+    "id": "cinema",
+    "nome": "Cinema",
+    "ffmpeg": "colorbalance=rs=-0.08:gs=-0.02:bs=0.10:rh=0.10:gh=0.03:bh=-0.08,eq=contrast=1.08:saturation=1.05"
+   },
+   {
+    "id": "vintage",
+    "nome": "Vintage",
+    "ffmpeg": "curves=preset=vintage,eq=saturation=0.85"
+   },
+   {
+    "id": "pb",
+    "nome": "Preto e branco",
+    "ffmpeg": "hue=s=0,eq=contrast=1.15"
+   }
+  ]
+ },
+ "opcionais_escolha": [
+  {
+   "id": "glow",
+   "texto": "Glow na legenda",
+   "explica": "um brilho branco leve em volta das letras"
+  },
+  {
+   "id": "palavras_chave",
+   "texto": "Palavras-chave",
+   "explica": "palavras grandes na tela nos momentos fortes"
+  }
+ ],
+ "textos": {
+  "gancho": {
+   "px": 52,
+   "topo": 35.0,
+   "entrelinha": 1.1,
+   "espacamento": 0,
+   "peso": 400,
+   "_sobre": "medidas do título do começo pra prévia da aba Escolhas (as mesmas do vídeo: padrao.json -> titulo; o gerar.py lê o \"titulo\")"
+  }
  }
 }

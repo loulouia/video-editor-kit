@@ -1,5 +1,20 @@
 # Histórico do playbook
 
+## 2026-11-14 — área segura universal (regra do editor)
+- As margens de legenda e título deixaram de ser do padrão: valem as do editor (`config.AREA_SEGURA`), medidas nos prints do Instagram da Amanda (topo 12%, esquerda 8,4%, direita 83,7% do coração pra baixo e 91,6% acima, coração a 50,7%, texto até 88,2% da altura). O `tela` do padrão ficou só com a folga do rosto.
+
+## 2026-11-10 — filtros
+
+- `padrao.json` → `filtros`: Original, Corrigir lavado (só em vídeo lavado), Quente, Frio, Vívido, Suave, Cinema, Vintage, Preto e branco. A etapa de cor virou a escolha de filtro na aba Escolhas (decisão da Amanda), com a miniatura do vídeo dela em cada um (`motor/filtros.py`).
+
+## 2026-11-10 — capa do post
+
+- `padrao.json` → `capa`: título no meio da tela, fonte "Classic" do Instagram (Instagram Sans, das fontes instaladas), menor, caixa arredondada por linha branca ou preta (ela escolhe a cor e a foto na aba Entrega), zona 4:5 do perfil e folga do rosto. Usado pelo `motor/post.py` na entrega.
+
+## 2026-10-27 — cor sem "cor da marca"
+
+- §1.1: a marca não guarda mais LUT de cor. Opções de cor por vídeo: original (padrão) ou corrigir lavado (`cor/lavado.cube`); "estilo dos meus-editados" e "estilo de outra referência" saíram. Filtros de cor vão entrar depois no dashboard, na etapa do storyboard. Motivo: pedido da Amanda (simplificar a marca pra clientes).
+
 ## 2026-10-21 — modo direto ao resultado
 
 - §4.0: a aprovação da tabela de inserções vale no modo **passo a passo**; no **direto ao resultado**, as inserções entram como card na base no trecho da fala, o gancho é só o título, e a aprovação é no preview. Motivo: modo criado pela Amanda.

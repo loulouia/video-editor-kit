@@ -1,0 +1,154 @@
+{
+ "alex-cooper-video": {
+  "blocos": 101,
+  "blocos_por_min": 67.3,
+  "tempo_com_legenda_pct": 74.7,
+  "palavras_por_bloco_mediana": 3,
+  "palavras_por_bloco_max": 9,
+  "linhas_por_bloco": {
+   "1": 61,
+   "2": 27,
+   "3": 12,
+   "4": 1
+  },
+  "duracao_bloco_mediana_s": 0.6,
+  "entrada_palavra_por_palavra": 27,
+  "altura_linha_simples_px_mediana": 72,
+  "blocos_com_hierarquia": 19,
+  "y_centro_pct_mediana": 66.6,
+  "x_centro_pct_mediana": 50.0,
+  "caixa": {
+   "mista": 3,
+   "minúsculas": 98
+  },
+  "legenda_antes_da_fala_s_mediana": -0.2
+ },
+ "ceo-kris-jenner-video": {
+  "blocos": 121,
+  "blocos_por_min": 81.2,
+  "tempo_com_legenda_pct": 85.0,
+  "palavras_por_bloco_mediana": 2,
+  "palavras_por_bloco_max": 9,
+  "linhas_por_bloco": {
+   "1": 86,
+   "2": 18,
+   "3": 8,
+   "4": 5,
+   "5": 4
+  },
+  "duracao_bloco_mediana_s": 0.6,
+  "entrada_palavra_por_palavra": 24,
+  "altura_linha_simples_px_mediana": 73,
+  "blocos_com_hierarquia": 10,
+  "y_centro_pct_mediana": 64.1,
+  "x_centro_pct_mediana": 50.0,
+  "caixa": {
+   "MAIÚSCULAS": 2,
+   "mista": 1,
+   "minúsculas": 118
+  },
+  "legenda_antes_da_fala_s_mediana": -0.18
+ },
+ "erewhon-video": {
+  "blocos": 217,
+  "blocos_por_min": 92.7,
+  "tempo_com_legenda_pct": 82.5,
+  "palavras_por_bloco_mediana": 2,
+  "palavras_por_bloco_max": 11,
+  "linhas_por_bloco": {
+   "1": 199,
+   "2": 11,
+   "3": 4,
+   "4": 3
+  },
+  "duracao_bloco_mediana_s": 0.4,
+  "entrada_palavra_por_palavra": 18,
+  "altura_linha_simples_px_mediana": 57,
+  "blocos_com_hierarquia": 11,
+  "y_centro_pct_mediana": 78.3,
+  "x_centro_pct_mediana": 49.9,
+  "caixa": {
+   "minúsculas": 217
+  },
+  "legenda_antes_da_fala_s_mediana": -0.08
+ },
+ "hailey-bieber-video": {
+  "blocos": 199,
+  "blocos_por_min": 84.7,
+  "tempo_com_legenda_pct": 84.1,
+  "palavras_por_bloco_mediana": 2,
+  "palavras_por_bloco_max": 15,
+  "linhas_por_bloco": {
+   "1": 130,
+   "2": 38,
+   "3": 26,
+   "4": 5
+  },
+  "duracao_bloco_mediana_s": 0.4,
+  "entrada_palavra_por_palavra": 57,
+  "altura_linha_simples_px_mediana": 68,
+  "blocos_com_hierarquia": 45,
+  "y_centro_pct_mediana": 64.5,
+  "x_centro_pct_mediana": 50.0,
+  "caixa": {
+   "mista": 10,
+   "—": 1,
+   "minúsculas": 188
+  },
+  "legenda_antes_da_fala_s_mediana": -0.16
+ },
+ "kendall-jenner-video": {
+  "blocos": 140,
+  "blocos_por_min": 93.3,
+  "tempo_com_legenda_pct": 86.2,
+  "palavras_por_bloco_mediana": 3.0,
+  "palavras_por_bloco_max": 10,
+  "linhas_por_bloco": {
+   "1": 105,
+   "2": 18,
+   "3": 13,
+   "4": 3,
+   "5": 1
+  },
+  "duracao_bloco_mediana_s": 0.6,
+  "entrada_palavra_por_palavra": 14,
+  "altura_linha_simples_px_mediana": 60,
+  "blocos_com_hierarquia": 25,
+  "y_centro_pct_mediana": 50.2,
+  "x_centro_pct_mediana": 50.0,
+  "caixa": {
+   "MAIÚSCULAS": 3,
+   "mista": 5,
+   "minúsculas": 132
+  },
+  "legenda_antes_da_fala_s_mediana": -0.16
+ },
+ "mira-murati-video": {
+  "blocos": 165,
+  "blocos_por_min": 75.6,
+  "tempo_com_legenda_pct": 89.9,
+  "palavras_por_bloco_mediana": 2,
+  "palavras_por_bloco_max": 12,
+  "linhas_por_bloco": {
+   "1": 105,
+   "2": 31,
+   "3": 15,
+   "4": 12,
+   "5": 1,
+   "6": 1
+  },
+  "duracao_bloco_mediana_s": 0.6,
+  "entrada_palavra_por_palavra": 55,
+  "altura_linha_simples_px_mediana": 60.0,
+  "blocos_com_hierarquia": 38,
+  "y_centro_pct_mediana": 60.2,
+  "x_centro_pct_mediana": 50.0,
+  "caixa": {
+   "MAIÚSCULAS": 2,
+   "mista": 1,
+   "—": 1,
+   "minúsculas": 161
+  },
+  "legenda_antes_da_fala_s_mediana": -0.16
+ }
+}

@@ -1,6 +1,6 @@
 # Playbook de edição — Amanda Lourenço / LOULOU Studios
 
-**Status:** **v1.0 — oficial (2026-10-12)**, validado no TASTE WASHING 5. Criado a partir de `marcas/amanda/meus-editados/` (claude-chatgpt, kendall-fanatics) + referências em `referencias/`. Valores lidos pelo motor: `padrao.json` (este arquivo explica as regras e o porquê). Histórico: `CHANGELOG.md`. Termos: `marcas/amanda/glossario.md`. Valores marcados com (E) foram estimados visualmente.
+**Status:** **v1.0 — oficial (2026-10-12)**, validado no TASTE WASHING 5. Criado a partir de `marcas/amanda/meus-editados/` (claude-chatgpt, kendall-fanatics) + referências em `referencias/`. Valores lidos pelo motor: `padrao.json` (este arquivo explica as regras e o porquê). Histórico: `CHANGELOG.md`. Valores marcados com (E) foram estimados visualmente.
 
 Tela: 1080×1920, 30 fps. Coordenadas em % da altura/largura da tela.
 
@@ -10,10 +10,10 @@ Tela: 1080×1920, 30 fps. Coordenadas em % da altura/largura da tela.
 
 | Regra | Valor |
 |---|---|
-| Como | o rosto é mapeado ao longo do vídeo inteiro (`motor/rosto.py`: pele dentro da máscara do recorte, 4×/s). Cada elemento é posicionado pelo pior caso do rosto durante o tempo em que fica na tela, já contando o zoom dos jump cuts e o deslocamento do fundo mesclado |
+| Como | o rosto é mapeado ao longo do vídeo inteiro (`motor/rosto.py`, 4×/s: Apple Vision no Mac; pele dentro da máscara do recorte nos outros sistemas). Cada elemento é posicionado pelo pior caso do rosto durante o tempo em que fica na tela, já contando o zoom dos jump cuts e o deslocamento do fundo mesclado |
 | Onde vai | abaixo do queixo, com folga de 2% da altura. As posições padrão (legenda a 54%, título a 40% etc.) valem só quando o rosto está acima delas |
 | Se não couber embaixo | o card encolhe (mínimo 16% da altura); se ainda assim não couber, o elemento vai pra cima do rosto, abaixo do logo |
-| Limites da tela | entre 8% (abaixo do logo) e 86% (acima da interface do Reels/TikTok) |
+| Limites da tela | a área segura universal do editor (`config.AREA_SEGURA`, medida no Instagram em 2026-11-14): de 12% a 88,2% da altura; 8,4% a 83,7% da largura do coração pra baixo (91,6% acima) |
 | Exceções intencionais | o **texto atrás da pessoa** e a **imagem do fundo mesclado**, que ficam atrás dela por definição |
 | Conferência | antes de mostrar o preview, tirar snapshots dos momentos com título, cards e palavras-chave e checar o rosto |
 
@@ -28,12 +28,13 @@ Tela: 1080×1920, 30 fps. Coordenadas em % da altura/largura da tela.
 
 ### 1.1 Cor e iluminação (color grading)
 
-**Padrão:** o bruto recebe a mesma coloração e iluminação dos vídeos editados da marca (`marcas/<marca>/meus-editados/`): temperatura, tom de pele, cor da parede, contraste e brilho.
+**Padrão:** cor original do bruto. Bruto gravado "lavado" (perfil log/flat: preto acinzentado, pouco contraste) → corrigir com `cor/lavado.cube` deste padrão. Não existe cor da marca (a marca não guarda LUT).
 
-**Confirmação obrigatória em cada vídeo** (no plano, antes de editar), com uma comparação lado a lado (bruto | com o grading | referência):
-1. **Estilo dos meus-editados** (padrão);
-2. **Estilo de outra referência**: a Amanda diz qual vídeo, e o grading é extraído dele;
-3. **Manter o original** do bruto.
+**Confirmação em cada vídeo** no passo a passo (no plano, antes de editar), com comparação lado a lado (original | corrigido):
+1. **Manter o original** do bruto;
+2. **Corrigir lavado** (`padroes/amanda/cor/lavado.cube`).
+
+No direto ao resultado, `motor/medir_cor.py` decide. Filtros de cor (planejado): opção no dashboard, na etapa do storyboard.
 
 | Regra | Valor |
 |---|---|
@@ -41,7 +42,7 @@ Tela: 1080×1920, 30 fps. Coordenadas em % da altura/largura da tela.
 | Onde aplicar | no A-roll, **antes do recorte** (pra Amanda recortada e o fundo ficarem com a mesma cor). Nunca nas imagens/vídeos inseridos, que mantêm as cores originais |
 | Intensidade | ajustável de 0% a 100%; padrão 100%, reduzir se a pele ficar artificial |
 | Limites | corrige cor, brilho e contraste. **Não muda a direção nem o tipo da luz** (uma sombra forte de um lado continua lá). Se a gravação for muito diferente da referência (outra luz, outro lugar), avisar no plano |
-| Arquivo | a LUT fica na marca, em `marcas/<marca>/cor/` (ex.: `meus-editados.cube`) e é reaproveitada nos próximos vídeos |
+| Arquivo | as LUTs ficam no padrão, em `padroes/<padrão>/cor/` (ex.: `lavado.cube`); `motor/grading.py` gera uma nova ao criar/atualizar um padrão |
 
 ## 2. Ritmo e cortes
 
@@ -64,7 +65,7 @@ Tela: 1080×1920, 30 fps. Coordenadas em % da altura/largura da tela.
 | Palavras por tela | 2 a 5 |
 | Posição | centralizada, ~54% da altura; sobe pra ~44% quando há um card abaixo |
 | Destaque | palavra única maior (~2×), branca (ex.: "KARDASHIAN") |
-| Grafia | sempre pelo glossário da marca (`marcas/<marca>/glossario.md`) |
+| Grafia | revisar nomes próprios e termos do nicho antes de gravar a legenda (o Whisper erra) |
 
 ### 3.1 Palavras-chave em destaque (opcional — só quando a Amanda pedir)
 
@@ -248,3 +249,7 @@ Se a busca, o download ou o print falhar por qualquer motivo (nenhum resultado b
 - [ ] Regras de J-cut
 - [ ] Motor do preview: HyperFrames ou Remotion (tendência: HyperFrames)
 - [ ] Música, efeitos e transições (§6): volumes, onde entram e quais tipos de transição
+
+## Capa do post (2026-11-10)
+
+Na entrega, junto com o vídeo: um quadro do vídeo gravado (limpo, com a cor escolhida) + título de 2 a 5 palavras do gancho, **no meio da tela**, com a fonte **"Classic" do Instagram** (Instagram Sans, procurada nas fontes instaladas; nunca vai no pacote — sem ela, a fonte do padrão), **menor**, numa **caixa arredondada por linha** como o texto com fundo do Instagram, **branca (texto preto) ou preta (texto branco)**. Ela escolhe a foto (12 candidatos) e a cor da caixa na aba Entrega. Nunca em cima do rosto (se o meio bater no rosto, o lugar livre mais perto do meio) e dentro do recorte 4:5 do perfil. Valores em `padrao.json` → `capa`; feito por `motor/post.py`. Decisões da Amanda, 2026-11-10.

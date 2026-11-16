@@ -2,7 +2,7 @@
 
 O Whisper marca o começo das palavras ADIANTADO (medido no IMG_4802: 56 de 286 palavras entravam antes da voz,
 até 0,45 s). Na legenda palavra por palavra isso aparece: a palavra surge antes de ser falada.
-Usa o detector de fala (motor/voz.py: decide pelo tom; respiro e ruído não contam como fala):
+Usa o detector de fala (motor/voz_tom.py: decide pelo tom; respiro e ruído não contam como fala):
 1. Palavra cujo começo cai perto de um início de voz (silêncio/respiro → fala, entre -0,2 e +0,45 s) → começa
    exatamente nesse início.
 2. Senão (fala corrida): atrasa pela mediana do erro medido nas palavras do caso 1 (entre 0 e 0,2 s).
@@ -16,9 +16,11 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import Projeto
-from voz import fala_ativa, PASSO
+from voz_tom import fala_ativa, PASSO
 
 P = Projeto(sys.argv[1])
+if (P.S.get("cortes") or {}).get("detector") != "tom":
+    sys.exit(f"o padrão {P.p['padrao']} não usa o detector de tom (padrao.json -> cortes.detector); este passo é só do basico")
 arq = P.path("transcricao/aroll.words.json")
 W = json.load(open(arq, encoding="utf-8"))
 for w in W:

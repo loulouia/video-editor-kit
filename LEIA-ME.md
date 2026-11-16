@@ -1,104 +1,102 @@
-# Editor de vídeo (Reels / TikTok)
+# Editor de Vídeo
 
-Edição de vídeos curtos (1080×1920) feita pelo Claude: cortes de pausas, aceleração, cor, legendas, palavras-chave, inserções e render, sempre com plano, storyboard e preview aprovados por você. Os vídeos ficam no seu Google Drive; o Mac guarda só o que é pequeno.
+Pipeline de edição de vídeos curtos (Reels/TikTok, 1080×1920) feito em código, orquestrado pelo Claude Code. A edição acontece no seu computador; os vídeos ficam no seu **Google Drive** (você sobe o vídeo pelo navegador, celular ou app do Drive, e o editado volta pra lá).
 
-## Comece aqui
+## Como funciona
 
-1. Coloque a pasta **`video-editor.nosync`** onde preferir (Área de Trabalho, Documentos...) e abra no Claude Code. Não tire o `.nosync` do nome: é ele que impede o iCloud de tirar os arquivos do seu Mac quando o disco fica cheio.
-2. Digite **`/video-editor-configurar`**. O Claude confere e instala as ferramentas e conecta o seu Google Drive: ele te guia, passo a passo, pra criar uma chave própria no Google (grátis, ~10 minutos) e autorizar no navegador. Depois, **com o seu OK**, cria as pastas no Drive.
-3. Suba um vídeo gravado em `Edição de vídeos/brutos/` no seu Drive (pelo navegador, celular ou computador).
-4. Digite **`/video-editor-videos`** pra ver o que é novo, e **`/video-editor-editar`** pra começar.
+Você sobe o vídeo bruto na pasta `brutos` do seu Drive, pede a edição no chat, e o Claude Code edita o vídeo seguindo o padrão visual que você escolher. Você assiste ao preview, pede ajustes, e quando aprovar o Claude renderiza o vídeo final.
 
-Toda vez que você abrir o projeto, o Claude já confere se há vídeos novos no Drive e te avisa na primeira resposta.
+## Requisitos
 
-### Comandos
+- **App do Claude** (aba Code) — os botões de confirmação do chat dependem dele
+- **macOS** (de preferência com chip Apple: M1, M2…)
+- **Google Drive** (conectado uma vez, na configuração)
+- **Google Chrome com a extensão do Claude** (opcional: pra buscar fotos e vídeos na internet)
+- ~10 GB de espaço livre em disco enquanto edita (o vídeo vem do Drive só durante a edição)
 
-Digite `/video-editor` pra ver todos.
+## Sobre o nome `.nosync`
 
-| Comando | O que faz |
-|---|---|
-| `/video-editor-configurar` | primeiro uso: ferramentas, Drive, pastas, marca |
-| `/video-editor-videos` | mostra 🆕 novos, ⏳ em andamento e ✅ entregues |
-| `/video-editor-editar` | edita um bruto (ou reabre um já entregue pra ajustar) até o preview |
-| `/video-editor-entregar` | renderiza o aprovado, envia pro Drive, confere, limpa o Mac e faz backup |
-| `/video-editor-novo-padrao` | cria um estilo de edição a partir de vídeos de referência |
+A pasta do editor termina em **`.nosync`** de propósito (instalação: `~/Desktop/ClaudeCode/video-editor.nosync`). O `.nosync` impede o iCloud de sincronizar a pasta — sem isso, com "Mesa e Documentos" no iCloud e pouco espaço, o macOS pode tirar os arquivos do disco. Não tire o `.nosync` do nome e não mude a pasta de lugar.
 
-Também dá pra pedir em linguagem normal (ex.: *"edita o vídeo novo"*).
+## Primeiro uso
 
-## Seu Google Drive
+1. Abra esta pasta no Claude Code
+2. Escreva qualquer coisa no chat (ex.: "oi"). O Claude confere sozinho o que falta, instala (ffmpeg, Node.js, Python, HyperFrames), conecta o seu Google Drive (com uma chave sua, passo a passo), te guia na extensão do Claude no Chrome e cadastra sua marca
+
+## Pastas do projeto
+
+No seu Google Drive, em `Edição de vídeos/` (as mesmas pastas existem no Mac como cópia de trabalho durante a edição):
 
 ```
-Meu Drive/Edição de vídeos/
-  brutos/                       ← você sobe aqui os vídeos pra editar
-  insercoes/<nome-do-bruto>/    ← prints, fotos e b-rolls de cada vídeo
-  editados/                     ← os vídeos prontos aparecem aqui
-  _padroes/  _marca/            ← vídeos de referência e seus vídeos já editados
-  _backup/                      ← cópias de segurança do projeto (automáticas)
-  _audio/musicas/               ← suas músicas (pra qualquer vídeo)
-  _audio/efeitos/               ← seus efeitos sonoros (whoosh, pop, clique...)
-  _transicoes/                  ← transições em vídeo, pra sobrepor nos cortes
+brutos/           ← suba aqui os vídeos pra editar
+insercoes/        ← imagens e b-roll de cada vídeo (uma subpasta por bruto)
+editados/         ← vídeos prontos saem aqui
+projetos/         ← decisões de cada vídeo (gerenciado pelo motor)
+padroes/          ← estilos visuais de edição
+marcas/           ← cada criador (nome)
+motor/            ← scripts do pipeline (não mexa aqui)
+_backup/          ← backups automáticos (5 mais recentes)
+_audio/musicas/   ← sua biblioteca de músicas
+_audio/efeitos/   ← sua biblioteca de efeitos sonoros
+_transicoes/      ← sua biblioteca de transições em vídeo
 ```
 
-**Músicas, efeitos e transições:** coloque em `_audio/` e `_transicoes/` os arquivos que quiser usar nos vídeos, com nomes que digam pra que servem (ex.: `calma-piano.mp3`, `whoosh-card.wav`, `flash-branco.mov`). Use só o que você tem direito de usar (bibliotecas livres de royalties ou compradas): música de streaming pode derrubar o vídeo nas redes. O Claude sugere no plano qual usar e onde, e só aplica com a sua aprovação. *(Em implementação: o motor ainda não usa esses arquivos.)*
+## Comandos
 
-- **Bruto** é só o que está **direto** em `brutos/`. Uma pasta por vídeo em `insercoes/`, com o **mesmo nome do bruto** (ex.: `brutos/aula-03.mov` → `insercoes/aula-03/`). Os nomes dos arquivos dentro dela são livres; se quiser, coloque o momento no começo (ex.: `0m12-print.png`).
-- O vídeo pronto vai pra `editados/<nome-do-bruto>-<padrão>.mp4`. Se você pedir ajuste depois, a versão nova vira `-v2` e a anterior continua lá.
-- O Claude **nunca renomeia, move ou apaga** arquivos seus no Drive.
-- Suba os vídeos **originais**, direto do celular ou do computador. Passar pelo WhatsApp ou baixar de rede social comprime o vídeo antes.
-- **Não apague o bruto** de um vídeo que talvez precise de ajuste: sem ele, não dá pra reabrir a edição.
+Você não precisa digitar comandos: peça em palavras ("tem vídeo novo?", "edita esse vídeo", "cria um padrão novo") e o Claude executa tudo. Os atalhos abaixo fazem o mesmo, se preferir.
 
-## Como funciona cada edição
-
-Nada é renderizado sem você aprovar.
-
-1. **Você pede.** Diga qual bruto e qual padrão (o Claude sempre pergunta o padrão). Pra cada inserção você pode escolher o tipo; recursos opcionais só entram quando você pede (ex.: *"com palavras-chave"*).
-   - **Cor e iluminação:** antes/depois pra escolher: a cor da sua marca, a de outra referência ou a original.
-   - **Pesquisa de imagens (opcional):** *"busca imagens"*. O Claude propõe as buscas, você aprova, escolhe e só o escolhido é baixado (e guardado na pasta do vídeo no Drive).
-2. **Plano (você aprova).** Cortes, aceleração, duração, legendas, inserções (fala exata, entrada/saída, duração, tipo) e o gancho.
-3. **Storyboard (você aprova).** Um quadro por momento, já com a composição real, tempo, fala, origem de cada imagem e **alertas em vermelho** quando algo fere uma regra. Correção pelo número do quadro.
-4. **Preview (você ajusta).** Timeline no navegador do app; cada ajuste aparece em segundos.
-5. **Entrega.** Com a sua aprovação: o vídeo vai pra `editados/` no Drive, é conferido, e o Mac é limpo sozinho. Você recebe um aviso como:
-   > ✅ **Entregue:** aula-03-topo-livre.mp4 está em `editados/` no seu Drive.
-   > Liberei 240 MB no seu Mac (só arquivos temporários de edição). O vídeo e tudo o que é preciso pra reeditar estão guardados.
-6. **Ajustes depois da entrega.** `/video-editor-editar` com o nome do vídeo: ele reabre igual à versão entregue (ou com o padrão atualizado, se você quiser).
-
-## Como está organizado (no Mac)
-
-| Pasta | O que é |
+| Atalho | O que faz |
 |---|---|
-| `motor/` | **Como editar.** Os scripts que fazem o trabalho. Iguais pra qualquer estilo (não mexer) |
-| `padroes/<nome>/` | **Um estilo de edição.** Regras (`PLAYBOOK.md`), valores (`padrao.json`), histórico (`CHANGELOG.md`), fontes |
-| `marcas/<nome>/` | **Um criador ou cliente.** Logo (claro e escuro), glossário de termos, cor do cenário, paleta |
-| `projetos/<nome-do-video>/` | **As decisões de cada vídeo** (< 1 MB): cortes, legendas, inserções, storyboard, versão entregue |
-| `config/` | configuração desta instalação (conexão com o Drive) |
-| `registro.json` | lista de vídeos e status |
+| `/video-editor-configurar` | Primeiro uso: instala ferramentas e cadastra a marca (nome) |
+| `/video-editor-videos` | Mostra os vídeos (novos, em andamento, entregues) |
+| `/video-editor-verificar` | Verifica se tem vídeo novo em `brutos/` |
+| `/video-editor-editar` | Edita um vídeo (ou reabre um já entregue) |
+| `/video-editor-entregar` | Renderiza e entrega o vídeo aprovado |
+| `/video-editor-novo-padrao` | Cria um padrão de edição novo |
+| `/video-editor-atualizar` | Atualiza o motor e padrões (quando houver versão nova) |
 
-Cada vídeo combina **um padrão + uma marca**. O mesmo vídeo pode ser editado em outro padrão sem mudar nada da marca.
+## Editar um vídeo
 
-### Padrões existentes
+1. Coloque o vídeo bruto em `brutos/`
+2. Se tiver imagens ou b-roll pra esse vídeo, coloque em `insercoes/<nome-do-bruto>/`
+3. Avise no chat ("coloquei um vídeo novo") — o Claude confirma a marca e o padrão
+4. Escolha o modo: **Direto ao resultado** (rápido) ou **Passo a passo** (mais controle)
+5. Assista ao preview e peça ajustes
+6. Quando aprovar, diga "pode entregar"
 
-| Padrão | Status | Para |
-|---|---|---|
-| `amanda` | v1.0, oficial | Helvetica Now Display (licença e fonte incluídas) |
-| `topo-livre` | em criação | clientes (TikTok Sans + Instrument Serif, livres) |
-| `basico` | v1.3 | clientes (Instrument Serif Italic, livre): legenda palavra por palavra em blocos de 3 ou 2 linhas, ou simples (1 linha), com destaques |
+O vídeo pronto vai pra `editados/` no seu Drive (conferido). Depois da entrega, o Claude pergunta se pode apagar a cópia do Mac pra liberar espaço — tudo fica guardado no Drive.
+
+## Biblioteca de áudio e transições
+
+As pastas `_audio/` e `_transicoes/` são sua biblioteca pessoal. Coloque músicas, efeitos sonoros e transições que você tem direito de usar. Eles ficam disponíveis pra qualquer vídeo, e o padrão de edição decide quando e como usar.
+
+## Backup
+
+Após cada entrega, o motor cria um backup automático (zip, 5 mais recentes) na pasta `_backup/` do seu Drive.
+
+## Atualizações
+
+Ao abrir o projeto, o Claude verifica automaticamente se tem versão nova do motor ou dos padrões. Se tiver, ele pergunta se você quer atualizar. Você também pode digitar `/video-editor-atualizar` a qualquer momento.
+
+## Padrão básico
+
+O padrão `basico` (em criação) tem legenda em itálico serifado (Instrument Serif, fonte livre), que aparece palavra por palavra junto com a sua voz, em blocos de até 3 linhas com uma palavra de destaque maior. Na aba Escolhas você escolhe o estilo da legenda (blocos com 3 linhas, blocos com 2 linhas ou simples) e se quer o brilho (glow). As pausas e os respiros são cortados sozinhos.
 
 ## Criar um padrão novo
 
-Use **`/video-editor-novo-padrao`**.
-- **Caminho A:** partir dos seus vídeos editados (em `_marca/meus-editados/` no Drive).
-- **Caminho B:** copiar o estilo de **2 a 3 vídeos do mesmo criador** (em `_padroes/<novo>/referencias/` no Drive). O que se repete é o estilo; a identidade do criador (logo, paleta exata, bordões) não é copiada.
+Dois caminhos:
 
-O Claude devolve uma **tabela comparativa**; você decide cada linha, e o padrão nasce. Recursos que o motor já faz e cada padrão liga/desliga: legendas, título do gancho, palavras-chave (com efeito negativo), texto atrás da pessoa, fundo mesclado, caixa no topo, cartões de frase, cards e notícias, zoom de jump cut, cor, "nada cobre o rosto". Padrões pra clientes usam só fontes livres.
+**A. Partir dos seus vídeos editados:** coloque seus editados em `marcas/<sua-marca>/meus-editados/` e o Claude analisa seu estilo.
 
-## Ferramentas
+**B. Copiar referências:** coloque 2–3 vídeos do mesmo criador em `padroes/<nome>/referencias/` e diga o que gosta em cada um. O Claude mede o ritmo, legendas, inserções, cor e monta uma proposta. Você aprova cada decisão.
 
-| Ferramenta | Para quê |
-|---|---|
-| ffmpeg | cortar, juntar, converter, cor, camadas |
-| mlx-whisper | transcrição com tempo por palavra (`~/.video-skill`) |
-| HyperFrames | composição, recorte da pessoa, preview, render (telemetria desativada) |
-| rclone | leva os vídeos do Drive pro Mac e devolve o editado (sem app, sem cache) |
-| git | histórico do projeto (repositório privado) |
+Nos dois caminhos o Claude lê **cada segundo** de cada vídeo e monta um catálogo de **layouts** (os jeitos de colocar foto ou vídeo na tela). Você recebe uma folha por vídeo com todos os quadros e o layout de cada um, pra conferir. O padrão é criado em etapas e fica marcado como "em criação" até você aprovar tudo.
 
-**Backup:** depois de cada entrega, um zip do projeto (sem vídeos) vai pra `_backup/` no seu Drive, com as 5 cópias mais recentes. Em um Mac novo, o `/video-editor-configurar` restaura a partir dele.
+Depois é só pedir no chat (ex.: "cria um padrão novo chamado minimalista"). O Claude confirma primeiro qual marca usar (ou cria a sua, se ainda não houver nenhuma) e roda tudo sozinho.
+
+## Cross-platform
+
+- **Apple Silicon Mac:** transcrição rápida com mlx-whisper (GPU nativa)
+- **Intel Mac / Windows:** transcrição com faster-whisper (CPU)
+- **ffmpeg:** instalado como binário direto (sem Homebrew)
+- **Node.js:** instalador oficial de nodejs.org

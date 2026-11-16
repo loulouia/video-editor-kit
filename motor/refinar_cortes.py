@@ -2,27 +2,47 @@
 numa janela curta (tempos locais são precisos) e o corte vai do fim da palavra anterior ao início da próxima.
 
 Candidatos: pausas entre palavras (transcrição global) + silêncios reais (silencedetect).
-Depois, SEMPRE validar com motor/energia.py (as bordas e o interior de cada corte precisam estar no ruído da sala).
+Depois, SEMPRE validar com motor/energia.py.
 Uso: python motor/refinar_cortes.py projetos/<video> <bruto_local.mp4>  → grava cortes.json
-projeto.json pode ter "cortes_config": {"manter": [[de, ate, "motivo"], ...], "respiro": {"palavra,": segundos}}
 """
-import json, os, re, subprocess, sys, tempfile
-import mlx_whisper
+import json, os, platform, re, subprocess, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import Projeto
 
+
+def is_apple_silicon():
+    return platform.system() == "Darwin" and platform.machine() == "arm64"
+
+
+def transcrever_janela(wav):
+    if is_apple_silicon():
+        import mlx_whisper
+        r = mlx_whisper.transcribe(wav, path_or_hf_repo="mlx-community/whisper-large-v3-turbo",
+                                   language="pt", word_timestamps=True)
+        return [(w["word"].strip(), s["start"] + w["start"], s["start"] + w["end"])
+                for s in r["segments"] for w in s["words"]]
+    else:
+        from faster_whisper import WhisperModel
+        model = WhisperModel("large-v3", device="cpu", compute_type="int8")
+        segments, _ = model.transcribe(wav, language="pt", word_timestamps=True)
+        result = []
+        for seg in segments:
+            for w in seg.words:
+                result.append((w.word.strip(), w.start, w.end))
+        return result
+
+
 PJ = Projeto(sys.argv[1])
 HERE = PJ.dir
 bruto = sys.argv[2]
-MODEL = "mlx-community/whisper-large-v3-turbo"
 MIN_CORTE = 0.12
 MARGEM = 0.05
 CC = PJ.p.get("cortes_config", {})
-MANTER = [tuple(m) for m in CC.get("manter", [])]   # trechos que nunca são cortados (pausas intencionais)
-RESPIRO = CC.get("respiro", {})                        # palavra antes do corte → respiro mantido (s)
+MANTER = [tuple(m) for m in CC.get("manter", [])]
+RESPIRO = CC.get("respiro", {})
 
-words = json.load(open(os.path.join(HERE, "transcricao/bruto.words.json")))
+words = json.load(open(os.path.join(HERE, "transcricao/bruto.words.json"), encoding="utf-8"))
 cands = [(a["e"] + b["s"]) / 2 for a, b in zip(words, words[1:]) if b["s"] - a["e"] > 0.2]
 sil = subprocess.run(["ffmpeg", "-hide_banner", "-i", bruto, "-af", "silencedetect=n=-30dB:d=0.1", "-f", "null", "-"],
                      capture_output=True, text=True).stderr
@@ -44,10 +64,10 @@ for c in merged:
         continue
     w0 = max(0, c - 1.5)
     wav = os.path.join(tmp, "w.wav")
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{w0}", "-t", "3", "-i", bruto, "-vn", "-ac", "1", "-ar", "16000", wav], check=True)
-    r = mlx_whisper.transcribe(wav, path_or_hf_repo=MODEL, language="pt", word_timestamps=True)
-    lw = [(w["word"].strip(), w0 + w["start"], w0 + w["end"]) for s in r["segments"] for w in s["words"]]
-    # par de palavras vizinhas cujo intervalo contém (ou fica mais perto de) c
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{w0}", "-t", "3", "-i", bruto,
+                    "-vn", "-ac", "1", "-ar", "16000", wav], check=True)
+    lw = transcrever_janela(wav)
+    lw = [(pw, w0 + ps, w0 + pe) for pw, ps, pe in lw]
     best = None
     for (pw, ps, pe), (nw, ns, ne) in zip(lw, lw[1:]):
         gap = ns - pe
@@ -61,6 +81,6 @@ for c in merged:
     if b - a >= MIN_CORTE:
         cuts.append({"de": round(a, 3), "ate": round(b, 3), "entre": f"{pw} | {nw}"})
 
-json.dump(cuts, open(os.path.join(HERE, "cortes.json"), "w"), ensure_ascii=False, indent=1)
+json.dump(cuts, open(os.path.join(HERE, "cortes.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 for c in cuts:
     print(f"corte {c['de']:6.2f}–{c['ate']:6.2f} ({c['ate']-c['de']:.2f}s)  {c['entre']}")

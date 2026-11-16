@@ -1,13 +1,13 @@
-"""Junta num único vídeo as camadas que precisam da pessoa recortada na frente (uma cópia só, sem "fantasma"):
-fundo mesclado (PLAYBOOK 4.5) e texto atrás da pessoa (PLAYBOOK 3.2).
+"""Junta num unico video as camadas que precisam da pessoa recortada na frente (uma copia so, sem "fantasma"):
+fundo mesclado (PLAYBOOK 4.5) e texto atras da pessoa (PLAYBOOK 3.2).
 
-Fundo mesclado: o vídeo desce até o topo da cabeça ficar em `cabeca_alvo` da altura (medido no recorte),
-a imagem ocupa o topo (>= 50%) com degradê, e a pessoa recortada vai por cima. Corte seco na entrada/saída.
+Fundo mesclado: o video desce ate o topo da cabeca ficar em `cabeca_alvo` da altura (medido no recorte),
+a imagem ocupa o topo (>= 50%) com degrade, e a pessoa recortada vai por cima. Corte seco na entrada/saida.
 
-Valores (proporção, cabeça alvo, texto atrás) vêm do PADRÃO; o que vai em cada trecho vem de edicao.json.
+Valores (proporcao, cabeca alvo, texto atras) vem do PADRAO; o que vai em cada trecho vem de edicao.json.
 Uso:     python motor/compor_camadas.py projetos/<video>
 Entrada: composicao/assets/aroll.mp4, cache/subject.webm, edicao.json
-Saída:   composicao/assets/aroll_comp.mp4  +  cache/camadas.json (deslocamentos medidos)
+Saida:   composicao/assets/aroll_comp.mp4  +  cache/camadas.json (deslocamentos medidos)
 """
 import json, os, shutil, subprocess, sys
 import cv2
@@ -18,6 +18,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import Projeto
 
 P = Projeto(sys.argv[1])
+
+# padrão narrado (padrão produzido: só a voz, imagens em tela cheia trocando com a fala): outro gerador
+if P.S.get("modo") == "narrado":
+    import runpy
+    runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "montar_narrado.py"), run_name="__main__")
+    sys.exit(0)
+# padrão com layouts (ex.: amanda-dinamico): outro gerador; os demais padrões seguem daqui pra baixo, sem mudança
+if P.S.get("layouts") and "trechos" in P.edicao():
+    import runpy
+    runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "montar_layouts.py"), run_name="__main__")
+    sys.exit(0)
 AS = P.assets
 AROLL, SUB = os.path.join(AS, "aroll.mp4"), P.path("cache/subject.webm")
 OUT = os.path.join(AS, "aroll_comp.mp4")
@@ -27,11 +38,11 @@ C = P.fundo_mesclado()
 TA = P.S["texto_atras"]
 ZOOM = P.zoom()
 W, H, FPS, D = 1080, 1920, 30, E["duracao"]
-FONT = P.padrao(P.S["fonte"]["arquivo"])
+FONT, _ = P.fonte_video()      # a fonte da marca escolhida na aba Escolhas, ou a do padrão
 
-if not E["topo_mesclado"] and not E["texto_atras"]:      # nada pra embutir: o vídeo único é o próprio A-roll
+if not E["topo_mesclado"] and not E["texto_atras"]:
     shutil.copy2(AROLL, OUT)
-    json.dump({"deslocamentos_px": [], "janelas": []}, open(P.path("cache/camadas.json"), "w"), indent=1)
+    json.dump({"deslocamentos_px": [], "janelas": []}, open(P.path("cache/camadas.json"), "w", encoding="utf-8"), indent=1)
     print("sem camadas: aroll_comp = aroll"); sys.exit(0)
 
 
@@ -41,7 +52,7 @@ def ffpipe(path, w, h):
                              "-s", f"{w}x{h}", "-r", str(FPS), "-i", "-", "-c:v", "png", path], stdin=subprocess.PIPE)
 
 
-# ---------- 1. topo da cabeça em cada trecho de fundo mesclado (pelo alfa do recorte) ----------
+# ---------- 1. topo da cabeca em cada trecho de fundo mesclado (pelo alfa do recorte) ----------
 def head_top(a, b):
     raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-c:v", "libvpx-vp9", "-ss", f"{a}", "-t", f"{b-a}", "-i", SUB,
                           "-vf", "fps=4,scale=270:480,format=rgba,alphaextract", "-f", "rawvideo", "-pix_fmt", "gray", "-"],
@@ -49,7 +60,7 @@ def head_top(a, b):
     fr = np.frombuffer(raw, np.uint8).reshape(-1, 480, 270)
     tops = []
     for f in fr:
-        rows = np.nonzero((f > 128).sum(axis=1) > 270 * 0.06)[0]   # ignora fios soltos e mãos finas
+        rows = np.nonzero((f > 128).sum(axis=1) > 270 * 0.06)[0]
         if len(rows):
             tops.append(rows[0] / 480)
     return float(np.median(tops))
@@ -59,9 +70,9 @@ for t in E["topo_mesclado"]:
     top = head_top(t["de"], t["ate"])
     s = int(np.clip((C["cabeca_alvo"] - top) * H, 0, C["deslocamento_max"] * H)) // 2 * 2
     shifts.append(s)
-    print(f"fundo mesclado {t['de']:.2f}–{t['ate']:.2f}: cabeça em {top*100:.1f}% → desce {s}px ({s/H*100:.1f}%)")
+    print(f"fundo mesclado {t['de']:.2f}-{t['ate']:.2f}: cabeca em {top*100:.1f}% -> desce {s}px ({s/H*100:.1f}%)")
 
-# ---------- 2. camada da imagem do topo (cover, Ken Burns leve, degradê no pé) ----------
+# ---------- 2. camada da imagem do topo (cover, Ken Burns leve, degrade no pe) ----------
 LH = int(C["altura_imagem"] * H)
 mask = np.ones(LH, np.float32)
 g0 = int(C["degrade_de"] * H)
@@ -80,7 +91,7 @@ for k, t in enumerate(E["topo_mesclado"]):
     for i in range(n):
         m = min(int(i / FPS / step), n_img - 1)
         prog = (i / FPS - m * step) / step
-        cv_ = covers[m]; z = ZL / (1 + (ZL - 1) * prog)              # zoom lento de 1,00 até zoom_lento
+        cv_ = covers[m]; z = ZL / (1 + (ZL - 1) * prog)
         cw = round(W * z); ch = round(LH * z)
         x0 = (cv_.shape[1] - cw) // 2; y0 = int((cv_.shape[0] - ch) * C["posicao_vertical_imagem"])
         crop = cv2.resize(cv_[y0:y0 + ch, x0:x0 + cw], (W, LH), interpolation=cv2.INTER_AREA)
@@ -89,7 +100,7 @@ for k, t in enumerate(E["topo_mesclado"]):
     p.stdin.close(); p.wait()
     topo_movs.append((t["de"], t["ate"], path))
 
-# ---------- 3. texto atrás da pessoa ----------
+# ---------- 3. texto atras da pessoa ----------
 def render_text(txt, size, track=-0.045):
     f = FT2Font(FONT); f.set_size(size, 72)
     glyphs, x = [], 0.0
@@ -104,24 +115,23 @@ def render_text(txt, size, track=-0.045):
         top = int(asc - (bmp.shape[0] - desc)); xx = int(gx)
         canvas[top:top + bmp.shape[0], xx:xx + bmp.shape[1]] = np.maximum(canvas[top:top + bmp.shape[0], xx:xx + bmp.shape[1]], bmp / 255.0)
     ys, xs = np.nonzero(canvas > 0.02)
-    return canvas[ys.min():ys.max() + 1, xs.min():xs.max() + 1]      # só a tinta das letras
+    return canvas[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 atras_movs = []
 for k, a in enumerate(E["texto_atras"]):
     ink = render_text(a["texto"], TA["tamanho_px"], TA["espacamento"])
-    # largura alvo: ~80% da tela já descontando o zoom (jump cut) que estiver ativo no trecho
     z = max([ZOOM["escala"] for z0, z1 in ZOOM["trechos"] if z0 <= a["de"] < z1] or [1.0])
     target = TA["largura"] * W / z
     if ink.shape[1] > target:
         f = target / ink.shape[1]
         ink = cv2.resize(ink, (round(ink.shape[1] * f), round(ink.shape[0] * f)), interpolation=cv2.INTER_AREA)
-    BH, BY = 520, int(TA["topo"] * H)                       # faixa da camada; topo das letras a ~21% da altura
+    BH, BY = 520, int(TA["topo"] * H)
     path = os.path.join(TMP, f"atras{k}.mov"); p = ffpipe(path, W, BH)
     n = round((a["ate"] - a["de"]) * FPS)
     for i in range(n):
         t = i / FPS; dur = a["ate"] - a["de"]
-        pin = min(1, t / 0.3); e = 1 - (1 - pin) ** 3              # entrada: sobe 80px e sai do desfoque
-        pout = max(0, (t - (dur - 0.2)) / 0.2)                     # saída: desfoca e some
+        pin = min(1, t / 0.3); e = 1 - (1 - pin) ** 3
+        pout = max(0, (t - (dur - 0.2)) / 0.2)
         alpha = np.zeros((BH, W), np.float32)
         y = int(100 + 80 * (1 - e)); x = (W - ink.shape[1]) // 2
         hh = min(ink.shape[0], BH - y); alpha[y:y + hh, x:x + ink.shape[1]] = ink[:hh]
@@ -129,15 +139,15 @@ for k, a in enumerate(E["texto_atras"]):
         if blur > 0.5:
             alpha = cv2.GaussianBlur(alpha, (0, 0), blur / 2)
         op = e * (1 - pout)
-        sh = cv2.GaussianBlur(np.roll(alpha, 10, axis=0), (0, 0), 20) * TA["sombra"]   # sombra suave pra leitura na parede clara
+        sh = cv2.GaussianBlur(np.roll(alpha, 10, axis=0), (0, 0), 20) * TA["sombra"]
         a_tot = np.clip(alpha + sh * (1 - alpha), 0, 1) * op
-        col = np.where(a_tot > 0, alpha * op / np.maximum(a_tot, 1e-6), 0)    # branco onde é letra, preto onde é sombra
+        col = np.where(a_tot > 0, alpha * op / np.maximum(a_tot, 1e-6), 0)
         rgb = (np.clip(col, 0, 1)[..., None] * 255).repeat(3, 2).astype(np.uint8)
         p.stdin.write(np.dstack([rgb, (a_tot * 255).astype(np.uint8)]).tobytes())
     p.stdin.close(); p.wait()
     atras_movs.append((a["de"], a["ate"], path, BY))
 
-# ---------- 4. composição final com ffmpeg ----------
+# ---------- 4. composicao final com ffmpeg ----------
 yexpr = "+".join(f"{s}*between(t,{t['de']},{t['ate']})" for s, t in zip(shifts, E["topo_mesclado"])) or "0"
 win_sub = [(t["de"], t["ate"]) for t in E["topo_mesclado"]] + [(a, b) for a, b, *_ in atras_movs]
 args = ["ffmpeg", "-loglevel", "error", "-y", "-i", AROLL, "-c:v", "libvpx-vp9", "-i", SUB]
@@ -158,5 +168,5 @@ args += ["-filter_complex", ";".join(fc), "-map", "[v]", "-map", "0:a", "-c:v", 
          "-crf", "16", "-c:a", "copy", "-movflags", "+faststart", OUT]
 subprocess.run(args, check=True)
 json.dump({"deslocamentos_px": shifts, "janelas": [[t["de"], t["ate"]] for t in E["topo_mesclado"]]},
-          open(P.path("cache/camadas.json"), "w"), indent=1)
+          open(P.path("cache/camadas.json"), "w", encoding="utf-8"), indent=1)
 print("gerado:", OUT)

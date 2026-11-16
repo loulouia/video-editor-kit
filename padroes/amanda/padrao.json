@@ -1,121 +1,226 @@
 {
- "nome": "amanda",
- "versao": "1.0",
- "_sobre": "Padrão Amanda v1.0 (oficial em 2026-10-12). Valores lidos pelo motor; as regras e o porquê estão em PLAYBOOK.md.",
- "fonte": {
-  "arquivo": "fontes/HelveticaNowDisplay-ExtraBold.ttf",
-  "peso": 800
- },
- "cor_texto": "#fff",
- "tela": {
-  "seguro_topo": 0.08,
-  "seguro_base": 0.86,
-  "folga_rosto": 0.02
- },
- "logo": {
-  "topo": "5.2%",
-  "direita": "7%",
-  "largura": "19%",
-  "opacidade_clara": 0.85,
-  "limiar_fundo_escuro": 120
- },
- "titulo": {
-  "posicao": 0.4,
-  "altura": 0.105,
-  "tamanho_px": 54,
-  "subtitulo_px": 27,
-  "entrelinha": 1.02,
-  "espacamento": "-0.01em",
-  "sombra": "0 2px 10px rgba(0,0,0,.3)"
- },
- "legenda": {
-  "posicao": 0.54,
-  "posicao_fundo_mesclado": 0.71,
-  "altura": 0.04,
-  "tamanho_px": 40,
-  "largura": "88%",
-  "entrelinha": 1.08,
-  "espacamento": "-0.005em",
-  "sombra": "0 2px 10px rgba(0,0,0,.35)",
-  "fim_extra_s": 0.35,
-  "caracteres_por_linha": 30,
-  "linhas_max": 1,
-  "equilibrar_linhas": false,
-  "palavras_max": 5
- },
- "palavras_chave": {
-  "posicao": 0.47,
-  "posicao_fundo_mesclado": 0.64,
-  "pequena_px": 46,
-  "espacamento_pequena": "-0.03em",
-  "principal_min_px": 110,
-  "principal_max_px": 250,
-  "largura_alvo_px": 700,
-  "espacamento_principal": "-0.045em",
-  "folga": 0.04,
-  "empilhar_acima_de_caracteres": 12,
-  "sombra": "0 4px 24px rgba(0,0,0,.30)",
-  "altura_linha_principal": 0.11,
-  "altura_linha_pequena": 0.03,
-  "entrada": {
-   "duracao": 0.22,
-   "desfoque_px": 14,
-   "sobe_px": 14
+  "nome": "amanda",
+  "versao": "1.0",
+  "_sobre": "Padrão Amanda v1.0 (oficial em 2026-10-12). Valores lidos pelo motor; as regras e o porquê estão em PLAYBOOK.md.",
+  "fonte": {
+    "arquivo": "fontes/HelveticaNowDisplay-ExtraBold.ttf",
+    "peso": 800
   },
-  "saida": {
-   "duracao": 0.18,
-   "desfoque_px": 10
-  }
- },
- "texto_atras": {
-  "tamanho_px": 250,
-  "largura": 0.8,
-  "topo": 0.155,
-  "espacamento": -0.045,
-  "sombra": 0.35
- },
- "cards": {
-  "posicao": 0.47,
-  "raio_px": 26,
-  "raio_noticia_px": 22,
-  "largura": 0.86,
-  "largura_pequeno": 0.6,
-  "altura": 0.29,
-  "altura_pequeno": 0.27,
-  "altura_noticia_max": 0.29,
-  "altura_min": 0.16,
-  "sombra": "0 18px 50px rgba(0,0,0,.28)",
-  "entrada": {
-   "duracao": 0.22,
-   "escala_inicial": 0.94
-  }
- },
- "fundo_mesclado": {
-  "altura_imagem": 0.64,
-  "degrade_de": 0.56,
-  "cabeca_alvo": 0.46,
-  "deslocamento_max": 0.3,
-  "transicao": "corte seco",
-  "zoom_lento": 1.06,
-  "posicao_vertical_imagem": 0.3
- },
- "zoom": {
-  "escala": 1.12,
-  "origem": "50% 32%"
- },
- "aceleracao": {
-  "min": 1.1,
-  "max": 1.15,
-  "alvo_palavras_s": 3.7
- },
- "recursos": {
-  "titulo": true,
-  "legendas": true,
-  "palavras_chave": "opcional",
-  "efeito_negativo": "opcional",
-  "texto_atras": "opcional",
-  "fundo_mesclado": "opcional",
-  "cards": true,
-  "zoom_jump_cut": true
- }
+  "cor_texto": "#fff",
+  "tela": {
+    "folga_rosto": 0.02
+  },
+  "logo": {
+    "topo": "5.2%",
+    "direita": "7%",
+    "largura": "19%",
+    "opacidade_clara": 0.85,
+    "limiar_fundo_escuro": 120
+  },
+  "titulo": {
+    "posicao": 0.4,
+    "altura": 0.105,
+    "tamanho_px": 54,
+    "subtitulo_px": 27,
+    "entrelinha": 1.02,
+    "espacamento": "-0.01em",
+    "sombra": "0 2px 10px rgba(0,0,0,.3)"
+  },
+  "legenda": {
+    "posicao": 0.54,
+    "posicao_fundo_mesclado": 0.71,
+    "altura": 0.04,
+    "tamanho_px": 40,
+    "largura": "88%",
+    "entrelinha": 1.08,
+    "espacamento": "-0.005em",
+    "sombra": "0 2px 10px rgba(0,0,0,.35)",
+    "fim_extra_s": 0.35,
+    "caracteres_por_linha": 30,
+    "linhas_max": 1,
+    "equilibrar_linhas": false,
+    "palavras_max": 5
+  },
+  "palavras_chave": {
+    "posicao": 0.47,
+    "posicao_fundo_mesclado": 0.64,
+    "pequena_px": 46,
+    "espacamento_pequena": "-0.03em",
+    "principal_min_px": 110,
+    "principal_max_px": 250,
+    "largura_alvo_px": 700,
+    "espacamento_principal": "-0.045em",
+    "folga": 0.04,
+    "empilhar_acima_de_caracteres": 12,
+    "sombra": "0 4px 24px rgba(0,0,0,.30)",
+    "altura_linha_principal": 0.11,
+    "altura_linha_pequena": 0.03,
+    "entrada": {
+      "duracao": 0.22,
+      "desfoque_px": 14,
+      "sobe_px": 14
+    },
+    "saida": {
+      "duracao": 0.18,
+      "desfoque_px": 10
+    }
+  },
+  "texto_atras": {
+    "tamanho_px": 250,
+    "largura": 0.8,
+    "topo": 0.155,
+    "espacamento": -0.045,
+    "sombra": 0.35
+  },
+  "cards": {
+    "posicao": 0.47,
+    "raio_px": 26,
+    "raio_noticia_px": 22,
+    "largura": 0.86,
+    "largura_pequeno": 0.6,
+    "altura": 0.29,
+    "altura_pequeno": 0.27,
+    "altura_noticia_max": 0.29,
+    "altura_min": 0.16,
+    "sombra": "0 18px 50px rgba(0,0,0,.28)",
+    "entrada": {
+      "duracao": 0.22,
+      "escala_inicial": 0.94
+    }
+  },
+  "fundo_mesclado": {
+    "altura_imagem": 0.64,
+    "degrade_de": 0.56,
+    "cabeca_alvo": 0.46,
+    "deslocamento_max": 0.3,
+    "transicao": "corte seco",
+    "zoom_lento": 1.06,
+    "posicao_vertical_imagem": 0.3
+  },
+  "zoom": {
+    "escala": 1.12,
+    "origem": "50% 32%"
+  },
+  "aceleracao": {
+    "min": 1.1,
+    "max": 1.15,
+    "alvo_palavras_s": 3.7
+  },
+  "recursos": {
+    "titulo": true,
+    "legendas": true,
+    "palavras_chave": "opcional",
+    "efeito_negativo": "opcional",
+    "texto_atras": "opcional",
+    "fundo_mesclado": "opcional",
+    "cards": true,
+    "zoom_jump_cut": true
+  },
+  "capa": {
+    "_sobre": "Capa do post (motor/post.py; decisão da Amanda, 2026-11-10): ela escolhe o quadro (12 candidatos do vídeo gravado) e a cor da caixa (branca ou preta) na aba Entrega; título do gancho no meio da tela, com a fonte \"Classic\" do Instagram (Instagram Sans — procurada nas fontes instaladas, nunca vai no pacote; sem ela, a fonte do padrão), em caixas arredondadas por linha como o texto com fundo do Instagram; nunca em cima do rosto e dentro do recorte 4:5 do perfil (zona_4x5).",
+    "estilo": "caixa_linhas",
+    "posicao": "meio",
+    "fonte_sistema": [
+      "Instagram Sans Medium.ttf",
+      "Instagram Sans.ttf"
+    ],
+    "px": 64,
+    "px_min": 44,
+    "linhas_max": 3,
+    "largura_max": 0.8,
+    "entrelinha": 1.22,
+    "folga_px": 16,
+    "raio_fator": 0.32,
+    "maiusculas": false,
+    "cores": {
+      "branca": {
+        "fundo": "#FFFFFF",
+        "cor": "#000000"
+      },
+      "preta": {
+        "fundo": "#000000",
+        "cor": "#FFFFFF"
+      }
+    },
+    "cor_padrao": "branca",
+    "zona_4x5": [
+      0.148,
+      0.852
+    ],
+    "folga_rosto": 0.025
+  },
+  "filtros": {
+    "_sobre": "Filtros do vídeo inteiro (decisão da Amanda, 2026-11-10: a etapa de cor virou \"Filtros\"). Ela escolhe na aba Escolhas vendo a miniatura do próprio vídeo em cada um (motor/filtros.py); projeto.json -> \"filtro\": id. Aplicado no A-roll (cortes.py) e na capa (post.py). {RAIZ} = pasta do projeto. Direto ao resultado: corrigir_lavado se o medir_cor.py disser lavado, senão original.",
+    "lista": [
+      {
+        "id": "original",
+        "nome": "Original",
+        "ffmpeg": null
+      },
+      {
+        "id": "corrigir_lavado",
+        "nome": "Corrigir lavado",
+        "ffmpeg": "lut3d='{RAIZ}/padroes/amanda/cor/lavado.cube'",
+        "so_se_lavado": true,
+        "_sobre": "só pra vídeo com cor apagada (medir_cor.py); em vídeo normal deixa a pele laranja"
+      },
+      {
+        "id": "quente",
+        "nome": "Quente",
+        "ffmpeg": "colortemperature=temperature=4800:mix=0.6,eq=saturation=1.08"
+      },
+      {
+        "id": "frio",
+        "nome": "Frio",
+        "ffmpeg": "colortemperature=temperature=7800:mix=0.6"
+      },
+      {
+        "id": "vivido",
+        "nome": "Vívido",
+        "ffmpeg": "eq=contrast=1.12:saturation=1.35:brightness=0.01"
+      },
+      {
+        "id": "suave",
+        "nome": "Suave",
+        "ffmpeg": "eq=contrast=0.88:saturation=0.9:brightness=0.03,curves=all='0/0.06 1/0.97'"
+      },
+      {
+        "id": "cinema",
+        "nome": "Cinema",
+        "ffmpeg": "colorbalance=rs=-0.08:gs=-0.02:bs=0.10:rh=0.10:gh=0.03:bh=-0.08,eq=contrast=1.08:saturation=1.05"
+      },
+      {
+        "id": "vintage",
+        "nome": "Vintage",
+        "ffmpeg": "curves=preset=vintage,eq=saturation=0.85"
+      },
+      {
+        "id": "pb",
+        "nome": "Preto e branco",
+        "ffmpeg": "hue=s=0,eq=contrast=1.15"
+      }
+    ]
+  },
+  "opcionais_escolha": [
+    {
+      "id": "palavras_chave",
+      "texto": "Palavras-chave",
+      "explica": "palavras grandes na tela nos momentos fortes"
+    },
+    {
+      "id": "texto_atras",
+      "texto": "Texto atrás de você",
+      "explica": "o texto passa por trás do seu corpo"
+    },
+    {
+      "id": "fundo_mesclado",
+      "texto": "Fundo mesclado",
+      "explica": "fundo desfocado atrás de você"
+    },
+    {
+      "id": "efeito_negativo",
+      "texto": "Efeito negativo",
+      "explica": "letras que invertem a cor do vídeo atrás"
+    }
+  ]
 }

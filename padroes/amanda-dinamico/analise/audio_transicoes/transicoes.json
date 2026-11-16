@@ -1,0 +1,50 @@
+{
+ "alex-cooper": {
+  "fps": 30.0,
+  "trocas": 63,
+  "corte_seco": 38,
+  "animada": 25,
+  "flash": 0,
+  "animada_quadros_mediana": 9.0
+ },
+ "ceo-kris-jenner": {
+  "fps": 30.0,
+  "trocas": 94,
+  "corte_seco": 63,
+  "animada": 31,
+  "flash": 1,
+  "animada_quadros_mediana": 6.0
+ },
+ "erewhon": {
+  "fps": 30.0,
+  "trocas": 39,
+  "corte_seco": 23,
+  "animada": 16,
+  "flash": 0,
+  "animada_quadros_mediana": 6.5
+ },
+ "hailey-bieber": {
+  "fps": 30.0,
+  "trocas": 94,
+  "corte_seco": 67,
+  "animada": 27,
+  "flash": 2,
+  "animada_quadros_mediana": 7.0
+ },
+ "kendall-jenner": {
+  "fps": 30.0,
+  "trocas": 76,
+  "corte_seco": 46,
+  "animada": 30,
+  "flash": 0,
+  "animada_quadros_mediana": 6.0
+ },
+ "mira-murati": {
+  "fps": 30.0,
+  "trocas": 45,
+  "corte_seco": 34,
+  "animada": 11,
+  "flash": 0,
+  "animada_quadros_mediana": 5.0
+ }
+}

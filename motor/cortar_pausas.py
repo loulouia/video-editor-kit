@@ -1,4 +1,4 @@
-"""Corta pausas E respiros do bruto pelo detector de fala (motor/voz.py: decide pelo TOM, não pelo volume) e grava cortes.json.
+"""Corta pausas E respiros do bruto pelo detector de fala (motor/voz_tom.py: decide pelo TOM, não pelo volume) e grava cortes.json.
 
 Todo trecho sem fala (silêncio, respiro, ruído) com pelo menos `pausa_min_s` vira corte, deixando `margem_antes_s`
 depois do fim da fala e `margem_depois_s` antes da fala voltar. A fala já inclui uma folguinha pras consoantes sem tom
@@ -16,9 +16,11 @@ import json, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import Projeto
-from voz import fala_ativa, trechos_sem_voz
+from voz_tom import fala_ativa, trechos_sem_voz
 
 P = Projeto(sys.argv[1])
+if (P.S.get("cortes") or {}).get("detector") != "tom":
+    sys.exit(f"o padrão {P.p['padrao']} não usa o detector de tom (padrao.json -> cortes.detector); este passo é só do basico")
 bruto = sys.argv[2]
 C = P.S.get("cortes", {})
 MIN = C.get("pausa_min_s", 0.2)
@@ -37,14 +39,14 @@ for a, b in trechos_sem_voz(t, ativo, MIN):
     if ate - de < 0.05 or any(x < ate and y > de for x, y in MANTER):
         continue
     cortes.append({"de": round(de, 3), "ate": round(ate, 3), "motivo": "pausa/respiro"})
-json.dump(cortes, open(P.path("cortes.json"), "w"), ensure_ascii=False, indent=1)
+json.dump(cortes, open(P.path("cortes.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 if P.p.get("fim_escolhido") and P.p.get("fim"):
     fim_fala = min(fim_fala, P.p["fim"])          # fim escolhido pela pessoa: fica, e os cortes param nele
     cortes = [c for c in cortes if c["de"] < P.p["fim"]]
-    json.dump(cortes, open(P.path("cortes.json"), "w"), ensure_ascii=False, indent=1)
+    json.dump(cortes, open(P.path("cortes.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 else:
     P.p["fim"] = round(fim_fala + 0.3, 3)
-json.dump(P.p, open(P.path("projeto.json"), "w"), ensure_ascii=False, indent=1)
+json.dump(P.p, open(P.path("projeto.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 tirado = sum(c["ate"] - c["de"] for c in cortes)
 print(f"silêncio da sala {piso:.1f} dB | {len(cortes)} cortes, {tirado:.1f} s tirados (pausas e respiros com {MIN:g} s "
       f"ou mais) | fim {P.p['fim']} s")

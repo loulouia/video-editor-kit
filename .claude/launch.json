@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dashboard",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "\"$HOME/.video-skill/bin/python\" -I motor/servidor.py"
+      ],
+      "port": 8787
+    }
+  ]
+}

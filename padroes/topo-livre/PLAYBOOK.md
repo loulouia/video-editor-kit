@@ -90,3 +90,7 @@ Medido em `referencias/ref-topo-livre1.mp4` (0,0–1,9 s). A pergunta do gancho 
 | Logo | da marca do cliente, pequeno, **só se o cliente pedir** |
 | Ritmo | regra do motor: cortar pausas + acelerar 1,10–1,15× (a referência fala a 3,54 palavras/s, sem pausas > 0,5 s) |
 | Música, efeitos sonoros, transições | da biblioteca do Drive (`_audio/musicas/`, `_audio/efeitos/`, `_transicoes/`), **só com aprovação no plano**; regras a definir (o motor ainda não usa) |
+
+## Capa do post (2026-11-10)
+
+Na entrega, junto com o vídeo: um quadro do vídeo gravado (limpo, com a cor escolhida) + título de 2 a 5 palavras do gancho, **no meio da tela**, com a fonte **"Classic" do Instagram** (Instagram Sans, procurada nas fontes instaladas; nunca vai no pacote — sem ela, a fonte do padrão), **menor**, numa **caixa arredondada por linha** como o texto com fundo do Instagram, **branca (texto preto) ou preta (texto branco)**. Ela escolhe a foto (12 candidatos) e a cor da caixa na aba Entrega. Nunca em cima do rosto (se o meio bater no rosto, o lugar livre mais perto do meio) e dentro do recorte 4:5 do perfil. Valores em `padrao.json` → `capa`; feito por `motor/post.py`. Decisões da Amanda, 2026-11-10.

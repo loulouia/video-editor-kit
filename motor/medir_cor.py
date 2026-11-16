@@ -1,20 +1,20 @@
 """Diz se o bruto foi gravado com imagem "lavada" (perfil log/flat: preto acinzentado, pouco contraste).
 
 Uso: python motor/medir_cor.py <bruto.mp4>
-Imprime JSON: {"lavado": bool, "preto": .., "faixa": .., "saturacao": ..} (média de 3 quadros).
+Imprime JSON: {"lavado": bool, "preto": .., "faixa": .., "saturacao": ..} (media de 3 quadros).
 
-Usado no modo "direto ao resultado" pra escolher a cor sem perguntar: lavado → padroes/amanda/cor/lavado.cube;
-normal → cor da marca. Calibração (2026-10-21, poucos vídeos — revisar com mais exemplos):
-  Adel Bark original (Sony, lavado): preto 75, faixa 124, saturação 23
-  TASTE WASHING 5 (Amanda, normal):   preto 26, faixa 178, saturação 33
+Usado no modo "direto ao resultado" pra escolher a cor sem perguntar: lavado -> padroes/amanda/cor/lavado.cube;
+normal -> original. Calibracao (2026-10-21, poucos videos — revisar com mais exemplos):
+  Adel Bark original (Sony, lavado): preto 75, faixa 124, saturacao 23
+  TASTE WASHING 5 (Amanda, normal):   preto 26, faixa 178, saturacao 33
 """
 import json, subprocess, sys
 
 import cv2
 import numpy as np
 
-PRETO_MIN = 45     # 2º percentil da luminância (0–255): acima disso o preto está cinza
-FAIXA_MAX = 150    # 98º − 2º percentil: abaixo disso falta contraste
+PRETO_MIN = 45
+FAIXA_MAX = 150
 
 src = sys.argv[1]
 dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src],

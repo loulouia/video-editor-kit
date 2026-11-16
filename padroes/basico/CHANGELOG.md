@@ -1,5 +1,23 @@
 # Changelog — Padrão Básico
 
+## v1.4 (2026-11-14) — legenda 15% menor
+- Pedido da Amanda: diminuir proporcionalmente a legenda, palavras normais e destaques. Escolhido numa simulação lado a lado com o C0286 (99 · 89 · 84 · 79 px): **84 px** (−15%). O destaque acompanha pela mesma escala (1,94× = 163 px; mínimo 1,4× quando a linha não cabe). `legenda.tamanho_px` 99 → 84, `legenda.altura` 0,045 → 0,0382.
+
+## 2026-11-14 — área segura universal (regra do editor)
+- As margens de legenda e título deixaram de ser do padrão: valem as do editor (`config.AREA_SEGURA`), medidas nos prints do Instagram da Amanda (topo 12%, esquerda 8,4%, direita 83,7% do coração pra baixo e 91,6% acima, coração a 50,7%, texto até 88,2% da altura). O `tela` do padrão ficou só com a folga do rosto.
+
+## v1.3 no editor local (2026-11-13) — em criação
+
+Pedido da Amanda: trazer o padrão basico do `video-editor-kit` (v1.3, validado lá) pro editor local, igual, respeitando só as regras universais do local. Os projetos não se misturam: nada no kit mudou.
+
+- **Igual ao kit:** fonte Instrument Serif (Italic e Regular, OFL), legenda palavra por palavra em blocos de até 3 linhas × 3 palavras, quase encostadas letra por letra, destaques de 1–2 palavras (~1,94×), sobreposição leve do queixo (6%), menos linhas quando não cabe, última palavra 0,4 s, sincronia pelo tom, corte de pausas e respiros ≥ 0,2 s pelo tom, zoom 1,08× nos jump cuts, sem aceleração por padrão, card que não cabe vira tela cheia.
+- **Adaptado às regras do local:** laterais do texto = área segura do editor (10,2% a 78,7%; no kit eram 11% dos dois lados, mais folgadas, e um padrão só aperta); legenda termina 2,5% acima da margem de baixo (folga do editor); mídia em tela cheia entre 12,7% e 87,3%; `respiros.py` roda depois do A-roll como em todo padrão (`ritmo.pausa_corte_s` 0,2); `capa` e `filtros` iguais aos do topo-livre; status "em criação".
+- **Escolhas:** pergunta "Estilo da legenda" (os 3 estilos deste padrão) e o opcional "Glow na legenda"; também o opcional "Palavras-chave".
+- **Motor (só liga por chaves deste padrão; amanda, topo-livre e amanda-dinamico conferidos byte a byte, saem idênticos):** `gerar.py` (trechos `if PP is not None`), `legendas_blocos.py` (o `legendas.py` do kit, chamado pelo `legendas.py` quando há `palavras_por_linha`), `voz_tom.py` (detector de tom, o `voz.py` do kit com outro nome), `cortar_pausas.py`, `sincronizar.py`, `config.py` (variação da legenda), `voz.py` (não acerta de novo quando `legenda.sincronia` = "tom"), `escolhas_iniciais.py` (pergunta do estilo); leitores de legendas aceitam o 4º campo (linhas/destaques). Testes novos no `testar.py`.
+- **Prévia da aba Escolhas (Amanda, 2026-11-13: "não dá pra saber como é a legenda do padrão quando clica nele"):** com o basico marcado, o celular mostra um bloco de legenda do basico no estilo escolhido (blocos com 3 linhas, 2 linhas ou simples), na fonte, no tamanho e na posição do padrão, com o destaque maior, o glow se marcado e as palavras entrando saindo do desfocado, em loop; antes do corte usa a fala do vídeo gravado (`servidor.py` → `legendas_padroes`, `palavras_amostra`; `video.html` → `legBlocoPrevia`). O título do começo na prévia usa as medidas do basico (`padrao.json` → `textos.gancho`, iguais ao `titulo`) e o peso da fonte (antes saía em negrito forçado e no alto). Aproximado: o encaixe letra por letra das linhas sai no storyboard. Os outros padrões continuam com a prévia de antes.
+- **Não veio do kit:** as mudanças do `rosto.py` do kit (o do local é outro, com o Apple Vision) e do `storyboard.py` do kit (o do local já sai igual ao preview).
+
+
 ## v1.3 (2026-11-12)
 
 Pedido da Amanda.

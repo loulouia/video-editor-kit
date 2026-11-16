@@ -1,0 +1,229 @@
+"""Conferência de pausas e respiros no vídeo JÁ CORTADO (Amanda, 2026-11-11): o corte de pausas do começo (cortes.py, a
+partir da transcrição do bruto) erra o tempo das palavras e não ouve as respirações; sobravam pausas e respiros acima do
+limite do padrão. Este passo vale pra TODO padrão: mede no aroll.mp4 (a transcrição dele, tempo por palavra) cada espaço
+entre palavras e corta o que passar do limite do padrão (padrao.json -> ritmo.pausa_corte_s; 0,3 s se o padrão não
+disser), respiração inclusive, deixando um respiro curto e natural (RESPIRO_S) e nunca comendo o fim da palavra (o fim é
+estendido enquanto o som ainda é de voz). Mantém as pausas de efeito que o padrão permite (ritmo.pausas_mantidas_max:
+as mais longas que vêm antes de uma frase de impacto, legenda com palavra grande).
+
+O que faz, em ordem:
+  1. acha os cortes (tempo do vídeo cortado) e converte pro tempo do bruto (timeline.json);
+  2. acrescenta em cortes.json ("entre": "respiro …") e roda o cortes.py de novo (A-roll novo);
+  3. ajusta TODOS os tempos que dependem do A-roll: transcrição (aroll.words.json), edicao.json (trechos, gancho,
+     textos, zooms e efeitos escolhidos, duração), midias.json (tempo de cada lugar), mapa do rosto (cache/rosto.json)
+     e o recorte dela (cache/subject.webm, cortado nos mesmos pontos) — as legendas apontam pras palavras, então seguem;
+  4. confere: transcreve o A-roll novo e compara as palavras (nenhuma pode sumir) e mede o que sobrou.
+
+Uso: python motor/respiros.py projetos/<slug>            (mostra o que cortaria, não muda nada)
+     python motor/respiros.py projetos/<slug> --aplicar  (corta e ajusta tudo)
+Depois: montar_layouts/gerar (o storyboard.py ou o preview.py fazem) — o storyboard se atualiza junto com o preview.
+"""
+import json, os, re, shutil, subprocess, sys, tempfile
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from config import Projeto, RAIZ
+
+P = Projeto(sys.argv[1])
+APLICAR = "--aplicar" in sys.argv
+AC = dict(P.S.get("aceleracao") or {}, **(P.S.get("ritmo") or {}))   # o padrão guarda em "ritmo" (ou em "aceleracao")
+LIMITE = AC.get("pausa_corte_s", 0.3)          # silêncio/respiro acima disso é cortado (tempo do vídeo final)
+MANTER = AC.get("pausas_mantidas_max", 0)      # pausas de efeito que podem ficar
+RESPIRO_S = 0.10                               # o que sobra entre as palavras depois do corte
+CAUDA_MAX = 0.14                               # quanto o fim da palavra pode se estender além do que a transcrição marca
+PY = [sys.executable, "-I"]
+AQUI = os.path.dirname(os.path.abspath(__file__))
+AROLL = P.path("composicao", "assets", "aroll.mp4")
+WJ = P.path("transcricao", "aroll.words.json")
+
+
+def energia(arq):
+    raw = os.path.join(tempfile.mkdtemp(), "a.raw")
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", arq, "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", raw], check=True)
+    a = np.fromfile(raw, np.int16).astype(float)
+    n = len(a) // 160
+    return 20 * np.log10(np.sqrt((a[:n * 160].reshape(n, 160) ** 2).mean(1)) + 1e-9) - 90   # dB a cada 10 ms
+
+
+def achar_cortes(W, db):
+    voz = np.percentile(db, 50) - 14                 # abaixo disso não é mais a voz cheia (fim de palavra decaindo)
+    E = P.edicao() or {}
+    fortes = set()
+    for txt, i, j, *_ in E.get("legendas", []):
+        if "|2" in txt:
+            fortes.add(i)                            # frase de impacto começa nesta palavra
+    cand = []
+    for k in range(len(W) - 1):
+        e, s = W[k]["e"], W[k + 1]["s"]
+        if s - e < LIMITE:
+            continue
+        # o fim real da palavra: enquanto o som segue no nível da voz, ainda é a palavra (até CAUDA_MAX)
+        x = int(e * 100)
+        lim = int((e + CAUDA_MAX) * 100)
+        while x < lim and x < len(db) and db[x] > voz:
+            x += 1
+        fim_palavra = max(e, x / 100)
+        a, b = fim_palavra + RESPIRO_S / 2, s - RESPIRO_S / 2
+        if b - a >= 0.06:
+            cand.append({"k": k, "de": round(a, 3), "ate": round(b, 3), "pausa": round(s - e, 2),
+                         "antes": W[k]["w"], "depois": W[k + 1]["w"], "efeito": (k + 1) in fortes})
+    # pelo SOM (Amanda, 2026-11-12): a transcrição gruda a respiração na palavra vizinha ("e" marcado com 0,8 s, sendo
+    # 0,1 s de palavra e 0,7 s de respiro) e o espaço entre as palavras fica curto — o corte acima nem via. Aqui: todo
+    # trecho com o som abaixo do nível da voz por mais que o limite, que encosta numa fronteira entre palavras, é pausa
+    # ou respiro (respiração fica bem abaixo da voz cheia); a conferência no fim garante que nenhuma palavra sumiu
+    import regras
+    for ra, rb in regras.pausas_pelo_som(db, W, LIMITE, voz):
+        a, b = ra + RESPIRO_S / 2, rb - RESPIRO_S / 2
+        if any(c["de"] < b and c["ate"] > a for c in cand):          # já achado pelo espaço entre palavras: junta
+            for c in cand:
+                if c["de"] < b and c["ate"] > a:
+                    c["de"], c["ate"] = round(min(c["de"], a), 3), round(max(c["ate"], b), 3)
+            continue
+        k = max([n for n, w in enumerate(W) if w["s"] <= ra] or [0])
+        cand.append({"k": k, "de": round(a, 3), "ate": round(b, 3), "pausa": round(rb - ra, 2), "antes": W[k]["w"],
+                     "depois": W[min(k + 1, len(W) - 1)]["w"], "efeito": (k + 1) in fortes, "som": True})
+    cand.sort(key=lambda c: c["de"])
+    # pausas de efeito que o padrão deixa ficar: as mais longas antes de frase de impacto
+    ef = sorted([c for c in cand if c["efeito"]], key=lambda c: -c["pausa"])[:MANTER]
+    return [c for c in cand if c not in ef], ef
+
+
+def para_bruto(t, tl):
+    """tempo do vídeo cortado -> tempo do bruto (inverso do to_final do cortes.py)."""
+    acc = 0.0
+    for a, b in tl["keep"]:
+        d = (b - a) / tl["speed"]
+        if t <= acc + d:
+            return a + (t - acc) * tl["speed"]
+        acc += d
+    return tl["keep"][-1][1]
+
+
+def remapear(t, tirados):
+    """tempo no A-roll antigo -> tempo no A-roll novo (os trechos tirados somem; dentro de um, vai pro começo dele)."""
+    menos = 0.0
+    for a, b in tirados:
+        if t >= b:
+            menos += b - a
+        elif t > a:
+            return round(a - menos, 3)
+    return round(t - menos, 3)
+
+
+W = json.load(open(WJ, encoding="utf-8"))
+# padrão com sincronia pelo tom (basico): o sincronizar.py atrasa o início de cada palavra até a voz começar e guarda o
+# tempo da transcrição em "s0". Os espaços entre palavras são medidos com o tempo da transcrição (senão cada atraso vira
+# uma "pausa" que não existe: no C0286, 6 falsas); ao cortar, volta pro "s0" e roda o sincronizar.py de novo no fim.
+SINCRONIZADO = any("s0" in w for w in W)
+for w in W:
+    if "s0" in w:
+        w["s"] = w.pop("s0")
+db = energia(AROLL)
+cortar, efeito = achar_cortes(W, db)
+total = sum(c["ate"] - c["de"] for c in cortar)
+print(f"limite do padrão: {LIMITE} s · pausas de efeito mantidas: {len(efeito)} de até {MANTER}")
+for c in cortar:
+    print(f"  {c['de']:7.2f} – {c['ate']:7.2f}  (pausa {c['pausa']:.2f} s)  …{c['antes']} · {c['depois']}…")
+for c in efeito:
+    print(f"  mantida (efeito): {c['de']:.2f}  …{c['antes']} · {c['depois']}…")
+print(f"{len(cortar)} cortes, {total:.1f} s a menos")
+if not APLICAR or not cortar:
+    sys.exit(0)
+
+# ---------- 1-2. cortes no bruto + A-roll novo ----------
+tl = json.load(open(P.path("timeline.json"), encoding="utf-8"))
+cj = json.load(open(P.path("cortes.json"), encoding="utf-8"))
+shutil.copy(P.path("cortes.json"), P.path("cortes.antes-respiros.json"))
+for c in cortar:
+    cj.append({"de": round(para_bruto(c["de"], tl), 3), "ate": round(para_bruto(c["ate"], tl), 3),
+               "entre": f"respiro {c['pausa']:.2f}s (conferência no vídeo cortado)"})
+json.dump(sorted(cj, key=lambda c: c["de"]), open(P.path("cortes.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+bruto = os.path.join(RAIZ, "brutos", P.p.get("bruto", ""))
+antes_dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", AROLL],
+                                 capture_output=True, text=True).stdout)
+r = subprocess.run(PY + [os.path.join(AQUI, "cortes.py"), P.dir, bruto], capture_output=True, text=True)
+if r.returncode:
+    shutil.copy(P.path("cortes.antes-respiros.json"), P.path("cortes.json"))
+    sys.exit("cortes.py falhou — cortes.json voltou ao de antes:\n" + (r.stderr or r.stdout)[-800:])
+tirados = [(c["de"], c["ate"]) for c in cortar]
+m = lambda t: remapear(t, tirados)
+
+# ---------- 3. todos os tempos que dependem do A-roll ----------
+shutil.copy(WJ, WJ.replace(".json", ".antes-respiros.json"))
+for w in W:
+    w["s"], w["e"] = m(w["s"]), m(w["e"])
+json.dump(W, open(WJ, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+E = P.edicao()
+shutil.copy(P.path("edicao.json"), P.path("edicao.antes-respiros.json"))
+for t in E.get("trechos", []):
+    t["de"], t["ate"] = m(t["de"]), m(t["ate"])
+for chave in ("gancho",):
+    if E.get(chave):
+        E[chave]["de"], E[chave]["ate"] = m(E[chave]["de"]), m(E[chave]["ate"])
+for lista in ("textos", "zooms_forcados", "efeitos_forcados", "flash_branco", "cards", "texto_atras", "topo_mesclado"):
+    for x in E.get(lista) or []:
+        if isinstance(x, dict):
+            for c in ("de", "ate", "t"):
+                if c in x:
+                    x[c] = m(x[c])
+if isinstance(E.get("final_preto"), dict):
+    for c in ("de", "ate"):
+        if c in E["final_preto"]:
+            E["final_preto"][c] = m(E["final_preto"][c])
+novo_dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", AROLL],
+                                capture_output=True, text=True).stdout)
+E["duracao"] = round(novo_dur, 3)
+E["trechos"] = [t for t in E["trechos"] if t["ate"] - t["de"] > 0.02]
+if E["trechos"]:
+    E["trechos"][-1]["ate"] = E["duracao"]
+json.dump(E, open(P.path("edicao.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+if os.path.exists(P.path("midias.json")):
+    D = json.load(open(P.path("midias.json"), encoding="utf-8"))
+    for L in D.get("lugares", []):
+        for c in ("de", "ate", "parte_de", "parte_ate"):
+            if L.get(c) is not None:
+                L[c] = m(L[c])
+    if D.get("duracao"):
+        D["duracao"] = E["duracao"]
+    json.dump(D, open(P.path("midias.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+for nome in ("cache/rosto.json", "cache/rosto_rapido.json"):
+    if os.path.exists(P.path(nome)):
+        R = json.load(open(P.path(nome), encoding="utf-8"))
+        R["rostos"] = [[m(f[0])] + list(f[1:]) for f in R.get("rostos", [])
+                       if not any(a < f[0] < b for a, b in tirados)]
+        json.dump(R, open(P.path(nome), "w", encoding="utf-8"))
+
+SUB = P.path("cache", "subject.webm")
+if os.path.exists(SUB):   # o recorte dela: mesmos pontos de corte (sem refazer o recorte inteiro)
+    expr = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in tirados)
+    tmp = SUB + ".novo.webm"
+    rr = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-c:v", "libvpx-vp9", "-i", SUB,
+                         "-vf", f"select='not({expr})',setpts=N/FRAME_RATE/TB", "-an",
+                         "-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "0", "-crf", "28", "-row-mt", "1", tmp],
+                        capture_output=True, text=True)
+    if rr.returncode == 0 and os.path.exists(tmp):
+        shutil.move(SUB, SUB.replace(".webm", ".antes-respiros.webm"))
+        shutil.move(tmp, SUB)
+    else:
+        print("⚠️ recorte não foi cortado — refazer o recorte (remove-background) antes da tela verde:", rr.stderr[-300:])
+
+# ---------- 4. conferência: nenhuma palavra pode sumir ----------
+chk = os.path.join(tempfile.mkdtemp(), "chk")
+subprocess.run(PY + [os.path.join(AQUI, "transcrever.py"), P.dir, AROLL, "conferencia_respiros"], capture_output=True, text=True)
+cw = P.path("transcricao", "conferencia_respiros.words.json")
+if os.path.exists(cw):
+    novo = [re.sub(r"\W", "", w["w"].lower()) for w in json.load(open(cw, encoding="utf-8"))]
+    velho = [re.sub(r"\W", "", w["w"].lower()) for w in W]
+    import difflib
+    sm = difflib.SequenceMatcher(None, velho, novo)
+    faltam = [" ".join(velho[i1:i2]) for op, i1, i2, j1, j2 in sm.get_opcodes() if op in ("delete", "replace") and i2 - i1 > 0]
+    print(f"conferência: {len(velho)} palavras antes, {len(novo)} no vídeo novo; diferenças: {len(faltam)}")
+    for f in faltam[:15]:
+        print("  ⚠️ conferir:", f)
+print(f"A-roll: {antes_dur:.2f} s -> {novo_dur:.2f} s ({antes_dur - novo_dur:.1f} s de pausas e respiros a menos)")
+if SINCRONIZADO:          # a sincronia pelo tom é refeita no vídeo novo (sempre depois do respiros)
+    r_ = subprocess.run(PY + [os.path.join(AQUI, "sincronizar.py"), P.dir], capture_output=True, text=True)
+    print((r_.stdout.strip().splitlines() or ["sincronia refeita"])[-1])

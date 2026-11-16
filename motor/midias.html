@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOULOU Studios | AI Editor</title>
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<style>
+/* Painel de mídias: opções de imagem/vídeo pra cada lugar do plano; a pessoa clica na que quer (grava em projetos/<slug>/midias.json).
+   Visual LOULOU Studios (o mesmo da página do vídeo): fundo claro quente, cartões translúcidos, escolhida em preto. */
+:root{
+  --bg:#f1f0ed;--bg2:rgba(255,255,255,.82);--bg3:#ebe9e5;--txt:#141414;--txt2:#6c6964;--txt3:#a6a29c;
+  --border:rgba(20,18,15,.10);--accent:#141414;--accent-bg:rgba(20,20,20,.06);--green:#141414;--green-bg:rgba(182,238,62,.35);
+  --radius:20px;--mola:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+/* embutido na página do vídeo (Amanda, 2026-11-11): o conteúdo some num degradê suave em cima e embaixo, nunca num corte duro,
+   e sobra espaço no fim pra nada ficar escondido atrás do rodapé */
+html.embed main{padding-bottom:40px}
+html.embed body::before,html.embed body::after{content:"";position:fixed;left:0;right:0;z-index:30;pointer-events:none}
+html.embed body::before{top:0;height:14px;background:linear-gradient(#f6f5f3,rgba(246,245,243,0))}
+html.embed body::after{bottom:0;height:28px;background:linear-gradient(rgba(246,245,243,0),#f6f5f3)}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter',sans-serif;background:transparent;color:var(--txt);font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font-family:'Playfair Display',serif;font-weight:400;font-size:24px}
+.sub{color:var(--txt2)}
+.prog{margin-left:auto;color:var(--txt2);font-weight:500}
+.prog b{color:var(--green)}
+#enviar{background:#141414;color:#fff;border:0;border-radius:999px;padding:11px 22px;font-weight:600;font-size:13.5px;cursor:pointer;box-shadow:0 14px 28px -14px rgba(0,0,0,.6)}
+#enviar:disabled{opacity:.45;cursor:default}
+.enviado{display:none;max-width:1200px;margin:16px auto 0;padding:14px 18px;border-radius:10px;background:var(--green-bg);border:1px solid var(--green);color:var(--txt);font-weight:500}
+.enviado.on{display:block}
+main{max-width:1760px;margin:0 auto;padding:20px 24px 80px 132px;display:flex;flex-direction:column;gap:14px}
+.lugar{background:var(--bg2);border:1px solid var(--border);border-radius:22px;padding:18px 20px;display:grid;grid-template-columns:164px 250px 1fr;gap:20px;align-items:start;position:relative;box-shadow:0 1px 2px rgba(20,18,15,.04),0 10px 30px -12px rgba(20,18,15,.10)}
+.lugar.ok{box-shadow:inset 0 0 0 1.5px #b6ee3e,0 10px 30px -12px rgba(20,18,15,.10)}
+.info .id{display:inline-block;font-weight:600;font-size:16px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+/* prévia do lugar (Amanda, 2026-11-11): o vídeo dela naquele momento, com a foto encaixada no jeito de mostrar,
+   a legenda como vai ficar e a barra do vídeo inteiro com onde o lugar cai (motor/midias_quadros.py) */
+.prev{display:flex;flex-direction:column;gap:9px}
+.pv{position:relative;width:164px;aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:#111 center/cover no-repeat;container-type:inline-size;
+  box-shadow:0 12px 28px -14px rgba(0,0,0,.45)}
+.pv .m{position:absolute;background:#222 center/cover no-repeat}
+/* cantos, sombra e moldura só quando o padrão manda (raio_pct/moldura_pct = % da largura da tela → cqw) */
+.pv .m.caixa{background:none;display:flex;align-items:center;justify-content:center}
+.pv .m.caixa.fila{align-items:flex-start}
+.pv .m.caixa img{display:block;max-width:100%;max-height:100%;object-fit:contain}
+.pv .sb{box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.pv .m.vazio{background:rgba(255,255,255,.12);border:1.5px dashed rgba(255,255,255,.55);box-shadow:none;display:block}
+/* aviso no topo: a prévia é uma aproximação; o encaixe exato (nada no rosto) sai no storyboard */
+.aviso-prev{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.7);border:1px solid var(--border);border-radius:18px;
+  padding:14px 18px;font-size:14px;line-height:1.45;color:var(--txt2)}
+.aviso-prev b{color:var(--txt);font-weight:600}.aviso-prev .ic{flex:none;font-size:18px;line-height:1.2}
+.pv .m.esse{outline:2px solid #b6ee3e;outline-offset:-2px}
+.pv .m.outro{filter:saturate(.6) brightness(.75)}
+.pv .rc{position:absolute;width:auto;max-width:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+.pv .lg{position:absolute;left:8.4%;right:16.3%;/* área segura universal: config.AREA_SEGURA (do coração pra baixo) */transform:translateY(-50%);text-align:center;color:#fff;font-family:'PadraoVideo',-apple-system,sans-serif;
+  font-weight:800;text-transform:lowercase;line-height:1.02;letter-spacing:-.02em;text-shadow:0 1px 4px rgba(0,0,0,.45)}
+/* tamanho da legenda escolhido nas Escolhas (midias.json -> leg_escala): só a proporção */
+.pv .lg span{display:inline-block;margin:0 .12em}.pv .lg .n0{font-size:calc(10px * var(--lgk,1))}.pv .lg .n1{font-size:calc(14px * var(--lgk,1))}.pv .lg .n2{display:block;font-size:calc(20px * var(--lgk,1));letter-spacing:-.045em}
+.pv .pr{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:9.5px;color:#fff;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.barra{position:relative;height:5px;border-radius:9px;background:rgba(20,18,15,.10)}
+.barra i{position:absolute;top:0;bottom:0;border-radius:9px;background:rgba(20,18,15,.18)}
+.barra b{position:absolute;top:-2px;bottom:-2px;border-radius:9px;background:#141414;min-width:5px}
+.col-prev{display:flex;flex-direction:column;gap:12px;min-width:0}
+/* tempo FORA do bloco, na margem da esquerda (Amanda, 2026-11-11): o bloco fica todo pra prévia, opções e escolhas */
+.tempo-l{position:absolute;right:calc(100% + 18px);top:16px;width:92px;text-align:right;white-space:nowrap}
+.tempo-l .t1{display:block;font-family:'Playfair Display',serif;font-size:30px;line-height:1;letter-spacing:-.02em;color:var(--txt);
+  font-variant-numeric:lining-nums tabular-nums}
+.tempo-l .t2{display:block;margin-top:6px;font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--txt3)}
+.tempo-l .t3{display:inline-block;margin-top:7px;font-size:10.5px;font-weight:500;padding:2px 8px;border-radius:999px;background:#141414;color:#fff}
+.tempo-l::after{content:"";position:absolute;right:-18px;top:14px;width:12px;height:1px;background:var(--txt3);opacity:.6}
+.lugar.ok .tempo-l .t3{background:#c8f169;color:#1d2a00}
+.lugar.falta .tempo-l .t3{background:#e0563b}
+@media(max-width:900px){main{padding-left:16px}.tempo-l{position:static;grid-column:1/-1;text-align:left;width:auto}.tempo-l::after{display:none}.tempo-l .t1,.tempo-l .t2{display:inline-block;margin-right:8px}}
+.lugar.falta{box-shadow:inset 0 0 0 1.5px #e0563b,0 10px 30px -12px rgba(20,18,15,.10)}
+.estilos{display:flex;flex-direction:column;gap:4px;margin-top:12px}
+.est-t{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--txt3);margin-bottom:2px}
+.est{text-align:left;font:inherit;font-size:11.5px;line-height:1.2;padding:5px 10px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--border);
+  background:rgba(255,255,255,.7);color:var(--txt);cursor:pointer;transition:all .2s}
+.est:hover{border-color:var(--txt3)}
+.est.on{background:#141414;color:#fff;border-color:#141414}
+.est.pend{opacity:.5;cursor:default;border-style:dashed}.est.pend:hover{border-color:var(--border)}
+.est i{font-style:normal;font-size:10px;opacity:.6;margin-left:6px}
+.estilos .obs-ty{font-size:11.5px;color:var(--txt3);margin-top:2px;line-height:1.35}
+.barra-t{display:flex;justify-content:space-between;font-size:10.5px;color:var(--txt3);font-variant-numeric:tabular-nums;margin-top:-4px}
+.info .tempo{color:var(--txt3);font-variant-numeric:tabular-nums}
+.info .layout{margin-top:6px;font-weight:500}
+.info .obs-ty{margin-top:4px;font-size:12.5px;font-weight:400;color:var(--txt3)}
+.fala{color:var(--txt2);font-style:italic;font-size:12.5px;line-height:1.4;margin-top:-2px}
+.info .estado{margin-bottom:10px;font-size:12px;font-weight:500;color:var(--txt3)}
+.lugar.falta .info .estado{color:#e0563b}
+.info .estado:empty{display:none}
+/* só você falando: as opções ficam esmaecidas (não precisa escolher nada), voltam ao trocar o jeito de mostrar */
+.lugar.sem-midia .opcoes{opacity:.28;filter:grayscale(1);pointer-events:none;transition:opacity .3s,filter .3s}
+/* escolhido: check verde pequeno, sem contorno, em cima da curva do canto de cima à direita do card (Amanda, 2026-11-11) */
+.lugar.ok::after{content:"✓";position:absolute;top:-3px;right:-3px;width:22px;height:22px;border-radius:50%;background:#c8f169;color:#1d2a00;
+  font-size:12px;font-weight:700;line-height:22px;text-align:center}
+.lugar.ok .estado{color:var(--green)}
+.opcoes{display:flex;gap:12px;overflow-x:auto;padding-bottom:4px;align-items:flex-start}
+.op{flex:0 0 220px;border:1px solid var(--border);border-radius:18px;overflow:hidden;cursor:pointer;background:#fff;display:flex;flex-direction:column;transition:all .3s var(--mola)}
+.op:hover{border-color:var(--txt3)}
+.op.sel{border-color:#141414;box-shadow:0 0 0 1.5px #141414,0 16px 30px -16px rgba(0,0,0,.45)}
+.thumb{position:relative;aspect-ratio:4/3;background:#111 center/contain no-repeat;display:flex;align-items:center;justify-content:center}
+.thumb.print{aspect-ratio:9/13;background-size:100% auto;background-position:top center;background-color:#fff}
+.thumb .tag{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;font-weight:500;padding:2px 7px;border-radius:20px}
+.thumb .play{width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;border:0;cursor:pointer}
+.thumb .check{position:absolute;top:8px;right:8px;background:#b6ee3e;color:#2f4a00;font-weight:800;border-radius:50%;width:24px;height:24px;display:none;align-items:center;justify-content:center;font-size:13px}
+.op.sel .check{display:flex}
+.thumb.texto{background:var(--bg3);padding:28px 14px 14px}
+.manchete{font-family:'Playfair Display',serif;font-style:italic;font-size:17px;line-height:1.25;color:var(--txt);text-align:center}
+.op.mais .thumb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:transparent;
+  border-bottom:1px dashed var(--border);color:var(--txt2);font-weight:500;text-align:center;padding:16px}
+.op.mais{border-style:dashed;background:rgba(255,255,255,.55)}
+.op.mais:hover{border-color:#141414}
+.mais-x{width:46px;height:46px;border-radius:50%;background:#141414;color:#fff;font-size:28px;line-height:44px;font-weight:300}
+.op.mais.enviando{pointer-events:none;opacity:.7}
+.op.voce .thumb{background:var(--bg3);border-bottom:1px dashed var(--border);color:var(--txt2);font-weight:500;text-align:center;padding:16px}
+.meta{padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.meta .t{font-weight:500;line-height:1.3}
+.meta .f{color:var(--txt3);font-size:11px}
+.meta a{color:var(--accent);font-size:11px;text-decoration:none;font-weight:500}
+.inteira{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:13px;cursor:pointer}
+.inteira input{margin-top:3px}
+.inteira small{display:block;color:var(--txt3);font-size:11.5px}
+.nota{margin-top:10px;width:100%;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--txt);padding:6px 8px;font:inherit;resize:vertical;min-height:32px}
+dialog{border:0;border-radius:12px;padding:0;background:#000;max-width:90vw}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+dialog iframe{display:block;width:min(800px,88vw);aspect-ratio:16/9;border:0}
+dialog button{position:absolute;top:8px;right:8px;background:#fff;border:0;border-radius:20px;padding:4px 10px;cursor:pointer;font:inherit}
+.salvo{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--txt);color:var(--bg);padding:7px 14px;border-radius:20px;font-weight:500;opacity:0;transition:opacity .2s}
+.salvo.on{opacity:1}
+@media(max-width:720px){.lugar{grid-template-columns:1fr}.pv{width:150px}header{padding:12px 16px}main{padding:16px}.op{flex-basis:180px}}
+</style>
+</head>
+<body>
+<header><h1>Mídias</h1><span class="sub" id="sub"></span><span class="prog" id="prog"></span><button id="enviar" onclick="enviar()">Enviar escolhas</button></header>
+<div class="enviado" id="enviado"></div>
+<main id="lista"></main>
+<div class="salvo" id="salvo">escolha salva</div>
+<script>
+const EMBED = new URLSearchParams(location.search).has('embed');   // dentro da página do vídeo: o botão Enviar fica no rodapé dela
+if (EMBED) document.documentElement.classList.add('embed');   // dentro da página: esmaece em cima e embaixo, sem corte duro
+if (EMBED) document.addEventListener('DOMContentLoaded', () => { document.querySelector('header').style.display = 'none'; document.getElementById('enviado').style.display = 'none'; });
+const slug = location.pathname.split('/').filter(Boolean)[1];
+let D = null;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let T0 = Date.now();
+const thumbUrl = o => !o.thumb ? '' : (/^https?:/.test(o.thumb) ? o.thumb : `/projeto/${slug}/${o.thumb}?v=${T0}`);
+const ytId = u => (u.match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/) || [])[1];
+const segs = t => { if (!t) return 0; const p = String(t).split(':').map(Number); return p.reduce((a, b) => a * 60 + b, 0); };
+
+// o painel se atualiza sozinho: a cada 2 s pergunta ao servidor se o midias.json ou alguma miniatura mudou
+let versao = 0, salvando = false;
+async function carregar() {
+  versao = (await fetch(`/api/projeto/${slug}/midias/versao`, {cache: 'no-store'}).then(r => r.json())).versao;
+  D = await fetch(`/api/projeto/${slug}/midias`, {cache: 'no-store'}).then(r => r.json());
+  T0 = Date.now();
+  document.getElementById('sub').textContent = D.titulo || slug;
+  const y = scrollY; desenhar(); scrollTo(0, y);
+}
+setInterval(async () => {
+  if (salvando || window.__ditando || document.activeElement?.classList.contains('nota') || playerAberto()) return;
+  try {
+    const v = (await fetch(`/api/projeto/${slug}/midias/versao`, {cache: 'no-store'}).then(r => r.json())).versao;
+    if (v > versao) { await carregar(); aviso('painel atualizado'); }
+  } catch (e) {}
+}, 2000);
+function aviso(t) { const s = document.getElementById('salvo'); s.textContent = t; s.classList.add('on'); setTimeout(() => s.classList.remove('on'), 1500); }
+let FONTE_OK = false;
+function fonteVideo() { document.documentElement.style.setProperty('--lgk', D.leg_escala || 1); if (FONTE_OK || !D.fonte) return; FONTE_OK = true;
+  const st = document.createElement('style'); st.textContent = `@font-face{font-family:'PadraoVideo';src:url('${D.fonte}')}`; document.head.appendChild(st); }
+function desenhar() {
+  fonteVideo();
+  const L = D.lugares || [];
+  // padrão narrado (produzido, Amanda 2026-11-16): cada lugar é um ASSUNTO e todas as opções entram no vídeo
+  const aviso = D.modo === 'narrado' ? `<div class="aviso-prev"><span class="ic">🎞️</span><div><b>Neste padrão, cada lugar dura no máximo 3 segundos, e todas as fotos e vídeos dele entram.</b>
+    Dentro do lugar as imagens trocam rápido, como na referência: a que você escolher aparece primeiro e as outras vêm em seguida.
+    Já deixei uma marcada em cada lugar como sugestão; é só trocar se quiser. Pra tirar alguma, escreva na observação do lugar (ex. "tira a 3"). Pra pôr uma sua, use o + do lugar.</div></div>`
+    : L.some(l => l.quadro) ? `<div class="aviso-prev"><span class="ic">👀</span><div><b>A prévia ao lado de cada lugar é uma aproximação.</b>
+    Ela mostra o jeito de mostrar e a foto escolhida pra você ter uma ideia, mas ainda não faz o ajuste fino: se uma foto parecer em cima do seu rosto aqui,
+    fique tranquila. Na montagem eu encaixo cada mídia abaixo do seu queixo e confiro quadro a quadro, e você vê o resultado exato no storyboard.</div></div>` : '';
+  // conta só o que precisa de mídia: lugar juntado a outro não conta, e "só você falando" não precisa de imagem (Amanda, 2026-11-11)
+  const VIS = L.filter(precisa);
+  const feitos = VIS.filter(l => l.escolha != null).length, falta = VIS.length - feitos;
+  document.getElementById('prog').innerHTML = falta ? `<b>${feitos}</b> de ${VIS.length} escolhidas · <a href="#" onclick="irFalta();return false">ver o que falta (${falta})</a>`
+                                                    : `<b>tudo escolhido</b> (${VIS.length})`;
+  const env = document.getElementById('enviado');
+  env.classList.toggle('on', !!D.enviado);
+  env.innerHTML = D.enviado ? `✓ Escolhas enviadas (${esc(D.enviado)}). Agora volte ao Claude e confirme por lá — ex.: <b>“enviei as escolhas”</b>. Mudou algo? Clique de novo em Enviar.` : '';
+  const bt = document.getElementById('enviar');
+  bt.disabled = falta > 0;
+  bt.title = falta ? 'escolha uma opção em todos os lugares' : '';
+  document.getElementById('lista').innerHTML = aviso + L.map((l, i) => l.oculto_por ? '' : `
+    <section class="lugar ${l.escolha != null || !precisa(l) ? 'ok' : 'falta'} ${!precisa(l) ? 'sem-midia' : ''}" data-l="${esc(l.id)}">
+      <div class="tempo-l">${l.de != null ? `<span class="t1">${mmss(l.de)}</span><span class="t2">até ${mmss(l.ate)}</span>
+        <span class="t3">${Math.max(1, Math.round(l.ate - l.de))} s</span>` : `<span class="t2">${esc(l.tempo)}</span>`}</div>
+      <div class="col-prev">${previa(l, i)}<div class="fala">“${esc(l.fala)}”</div>
+        <textarea class="nota" placeholder="observação (opcional)" data-i="${i}">${esc(l.nota || '')}</textarea></div>
+      <div class="info">
+        <div class="estado">${!precisa(l) ? ''
+            : l.escolha != null ? '' : 'escolha uma das opções ao lado →'}</div>
+        ${mostraInteira(l) ? `<label class="inteira"><input type="checkbox" data-i="${i}" ${l.inteira ? 'checked' : ''}>
+          <span>Mostrar inteira, sem cortar<small>com fundo preto, no espaço livre longe de você (sem marcar, a imagem enche a tela)</small></span></label>` : ''}
+        ${estilosEl(l, i)}
+      </div>
+      <div class="opcoes">${(l.opcoes || []).map((o, j) => opcao(o, i, j, l.escolha === j)).join('')}
+        <div class="op mais" onclick="mandar(${i}, this)" title="mandar uma foto ou um vídeo seu pra este momento">
+          <div class="thumb"><span class="mais-x">+</span><span class="mais-t">Mandar foto ou vídeo seu</span></div>
+          <div class="meta"><span class="t">Do seu computador</span><span class="f">entra já escolhido neste momento</span></div></div></div>
+    </section>`).join('');
+  document.querySelectorAll('.op').forEach(op => {   // passar o mouse numa opção mostra ela na prévia do lugar
+    const sec = op.closest('section'); if (!sec || !sec.querySelector('.prev')) return;
+    const i = +sec.querySelector('.prev').dataset.i, j = [...op.parentNode.children].indexOf(op);
+    op.onmouseenter = () => { const pv = sec.querySelector('.prev'); if (pv) pv.outerHTML = previa(D.lugares[i], i, j); };
+    op.onmouseleave = () => { const pv = sec.querySelector('.prev'); if (pv) pv.outerHTML = previa(D.lugares[i], i); };
+  });
+  document.querySelectorAll('.nota').forEach(t => t.onchange = () => { D.lugares[+t.dataset.i].nota = t.value; salvar(); });
+  document.querySelectorAll('.inteira input').forEach(c => c.onchange = () => {   // tela verde: mídia inteira (ajuste conter)
+    D.lugares[+c.dataset.i].inteira = c.checked; D.enviado = null; desenhar(); salvar();
+  });
+}
+const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const porId = id => (D.lugares || []).find(x => x.id === id);
+const imgDe = (l, j) => { const o = l && (l.opcoes || [])[j]; return o && o.tipo !== 'voce' && o.thumb ? thumbUrl(o) : ''; };
+const caixaCss = c => `left:${c[0]}%;top:${c[1]}%;width:${c[2] - c[0]}%;height:${c[3] - c[1]}%`;
+// uma mídia na prévia, com os cantos/sombra/moldura que o padrão manda (sem raio no padrão = cantos retos)
+function midiaEl(cx, e, ajuste, img, extra) {
+  e = e || {};
+  const raio = e.raio ? `border-radius:${e.raio}cqw;` : '', sb = e.sombra ? 'sb' : '';
+  const mold = e.moldura ? `border:${e.moldura}cqw solid #111;background-color:#fff;` : '';
+  if (!img) return `<div class="m vazio ${extra}" style="${caixaCss(cx)};${raio}"></div>`;
+  if (ajuste === 'conter' || e.fila)   // a foto fica inteira dentro do espaço: os cantos vão na própria foto
+    return `<div class="m caixa ${e.fila ? 'fila' : ''} ${extra}" style="${caixaCss(cx)}"><img class="${sb}" src="${esc(img)}" alt="" style="${raio}${mold}"></div>`;
+  // foto com formato muito diferente da caixa entra inteira, como no vídeo (montar_layouts.py → FORMATO_MAX; Amanda 2026-11-12)
+  const confere = !e.moldura && (cx[2] - cx[0]) < 95 ? `<img src="${esc(img)}" alt="" style="display:none" onload="formatoMidia(this)">` : '';
+  return `<div class="m ${sb} ${extra}" data-raio="${e.raio || ''}" style="${caixaCss(cx)};${raio}${mold}background-image:url('${esc(img)}')">${confere}</div>`;
+}
+function formatoMidia(im) {
+  const d = im.parentElement, r = d.getBoundingClientRect();
+  if (!r.width || !r.height || !im.naturalWidth) return;
+  const ri = im.naturalWidth / im.naturalHeight, rb = r.width / r.height;
+  if (Math.max(ri / rb, rb / ri) <= 1.3) { im.remove(); return; }
+  const sb = d.classList.contains('sb');
+  d.classList.remove('sb'); d.classList.add('caixa'); d.style.backgroundImage = 'none'; d.style.borderRadius = '';
+  im.removeAttribute('onload'); im.style.display = ''; if (sb) im.classList.add('sb');
+  if (d.dataset.raio) im.style.borderRadius = d.dataset.raio + 'cqw';
+}
+// "Jeito de mostrar" (Amanda, 2026-11-11): embaixo da prévia ela troca o estilo do momento entre os do padrão
+// (padrao.json -> estilos_painel, montados pelo midias_quadros.py em l.estilos); grava l.estilo_escolhido
+function efetivo(l) {
+  const b = {codigo: l.codigo, nome: l.layout, caixa: l.caixa || [0, 0, 100, 100], estilo: l.estilo, ajuste: l.ajuste, leg_y: l.leg_y,
+             pessoa: l.pessoa, recorte: !!l.recorte_layout, posicao: l.posicao, recorte_alt: l.recorte_alt};
+  const e = l.estilo_escolhido && (l.estilos || []).find(x => x.codigo === l.estilo_escolhido);
+  return e ? {...b, ...e, posicao: (b.recorte && b.posicao) || e.posicao} : b;
+}
+// precisa escolher mídia neste lugar? (não: juntado a outro do grupo, ou o jeito escolhido é só ela falando)
+// "Mostrar inteira, sem cortar" só faz sentido na tela verde (Amanda, 2026-11-11): aparece quando o jeito de mostrar
+// ATUAL é a tela verde e a imagem não é em pé; trocou pra outro jeito, a caixa some (e a marcação não vale)
+function mostraInteira(l) {
+  if (!efetivo(l).recorte) return false;
+  const o = l.escolha != null ? (l.opcoes || [])[l.escolha] : null;
+  return o ? o.vertical !== true && o.tipo !== 'pagina' : !!l.pode_inteira;
+}
+function precisa(l) { return !l.oculto_por && !efetivo(l).sem_midia && (l.estilo_escolhido || l.codigo) !== 'B1'; }
+function irFalta() {
+  const s = [...document.querySelectorAll('section.lugar.falta')]; if (!s.length) return;
+  const y = scrollY + 10, prox = s.find(x => x.getBoundingClientRect().top + scrollY > y) || s[0];
+  prox.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+addEventListener('message', e => { if (e.data === 'ir-falta') irFalta(); });
+function estilosEl(l, i) {
+  if (!(l.estilos || []).length) return '';
+  const at = l.estilo_escolhido || l.codigo;
+  const lista = (l.estilos.some(e => e.codigo === l.codigo) ? [] : [{codigo: l.codigo, nome: l.layout_curto || l.layout}]).concat(l.estilos);
+  const ef = efetivo(l);
+  const nota = l.alt_thumb && (ef.estilo || {}).moldura && l.escolha != null && (l.opcoes[l.escolha] || {}).thumb_youtube
+      ? 'thumbnail do YouTube entra inteira, sem cortar, no lugar do celular'
+      : l.grupo && l.estilo_escolhido && l.estilo_escolhido !== l.codigo ? `as ${l.parte[1]} imagens deste momento viraram uma só: escolha uma`
+      : l.grupo ? `trocar o jeito aqui junta as ${l.parte[1]} imagens numa só` : '';
+  return `<div class="estilos"><div class="est-t">Jeito de mostrar</div>${lista.map(e =>
+    e.pendente ? `<button class="est pend" disabled title="ainda sem as especificações no padrão">${esc(e.nome)}<i>em breve</i></button>`
+    : `<button class="est ${e.codigo === at ? 'on' : ''}" title="${esc(e.nome)}" onclick="mudarEstilo(${i},'${e.codigo}')">${esc(e.nome)}${e.codigo === l.codigo ? '<i>do plano</i>' : ''}</button>`).join('')}${nota ? `<div class="obs-ty">${esc(nota)}</div>` : ''}</div>`;
+}
+function mudarEstilo(i, c) {
+  const l = D.lugares[i];
+  // momento com várias imagens juntas (Amanda, 2026-11-11): trocar pra um jeito de UMA imagem junta o grupo num lugar só
+  // (o 1º), com as opções de todos pra ela escolher uma; os outros somem da lista. Voltar pro jeito do plano separa de novo.
+  const grupo = (l.grupo || [l.id]).map(id => porId(id)).filter(Boolean), lider = grupo[0];
+  const juntar = c !== lider.codigo;
+  for (const x of grupo) { if (juntar) x.estilo_escolhido = c; else delete x.estilo_escolhido; }
+  if (grupo.length > 1) {
+    const escolhidaAntes = lider.escolha != null ? lider.opcoes[lider.escolha] : null;
+    if (juntar) {
+      for (const x of grupo.slice(1)) {
+        if (!x.oculto_por) {
+          const ja = x.escolha != null ? x.opcoes[x.escolha] : null;
+          for (const o of x.opcoes) if (!lider.opcoes.some(p => p.link && p.link === o.link)) lider.opcoes.push({...o, veio_de: x.id});
+          x.oculto_por = lider.id;
+          if (lider.escolha == null && ja) lider.escolha = lider.opcoes.findIndex(p => p.link === ja.link);
+        }
+      }
+    } else {
+      lider.opcoes = lider.opcoes.filter(o => !o.veio_de);
+      lider.escolha = escolhidaAntes && !escolhidaAntes.veio_de ? lider.opcoes.indexOf(escolhidaAntes) : null;
+      for (const x of grupo.slice(1)) delete x.oculto_por;
+    }
+  }
+  D.enviado = null;   // mudou: precisa enviar de novo
+  desenhar(); salvar();
+}
+// a prévia do lugar: o vídeo dela no meio do trecho + a foto escolhida (ou a que está sob o mouse) no jeito de mostrar
+function previa(l, i, jVer) {
+  if (!l.quadro) return '<div class="prev"></div>';
+  const j = jVer != null ? jVer : l.escolha;
+  const img = j != null ? imgDe(l, j) : '';
+  const ef = efetivo(l);   // o jeito de mostrar escolhido por ela embaixo da prévia (ou o do plano)
+  // thumbnail do YouTube nunca é cortada (Amanda, 2026-11-11): inteira; no celular, vira o jeito do padrão (thumbnail_youtube)
+  const ty = j != null && ((l.opcoes || [])[j] || {}).thumb_youtube, alt = ty && (ef.estilo || {}).moldura && l.alt_thumb;
+  const caixa = alt ? alt.caixa : (ef.caixa || [0, 0, 100, 100]), estilo = alt ? alt.estilo : ef.estilo, ajuste = ty ? 'conter' : ef.ajuste;
+  const grupoJunto = !(l.estilo_escolhido && l.estilo_escolhido !== l.codigo);   // trocou o jeito: uma imagem por vez
+  const irm = !grupoJunto ? '' : Object.values(l.irmaos || {}).map(x => { const o = porId(x.lugar), im = o && o.escolha != null ? imgDe(o, o.escolha) : '';
+    const ty = o && o.escolha != null && (o.opcoes[o.escolha] || {}).thumb_youtube;
+    return midiaEl(x.caixa, x.estilo, ty ? 'conter' : o && o.ajuste, im, 'outro'); }).join('');
+  let rc = '';
+  const comRecorte = ef.recorte && l.recorte;
+  if (comRecorte) {
+    const [v, h] = (ef.posicao || 'base-direita').split('-');
+    const y = v === 'topo' ? 'top:8%' : v === 'meio' ? 'top:30%' : 'bottom:0';
+    const x = h === 'esquerda' ? 'left:0' : h === 'meio' ? 'left:50%;transform:translateX(-50%)' : 'right:0';
+    rc = `<img class="rc" src="${esc(thumbUrl({thumb: l.recorte}))}" alt="" style="${y};${x};height:${ef.recorte_alt || l.recorte_alt || 40}%">`;
+  }
+  const fundo = (comRecorte || ef.pessoa === false) ? 'background:#000' : `background-image:url('${esc(thumbUrl({thumb: l.quadro}))}')`;
+  const lg = (l.leg || []).length ? `<div class="lg" style="top:${(alt ? alt.leg_y : ef.leg_y) || 67}%">${l.leg.map(([w, n]) => `<span class="n${n}">${esc(w)}</span>`).join('')}</div>` : '';
+  const dur = D.duracao || 1, todas = (D.lugares || []).filter(x => x.de != null && x.id !== l.id)
+    .map(x => `<i style="left:${x.de / dur * 100}%;width:${Math.max((x.ate - x.de) / dur * 100, .4)}%"></i>`).join('');
+  return `<div class="prev" data-i="${i}"><div class="pv" style="${fundo}">${irm}
+      ${ef.sem_midia ? '' : midiaEl(caixa, estilo, ajuste, img, grupoJunto && Object.keys(l.irmaos || {}).length ? 'esse' : '')}${rc}${lg}
+      ${ef.sem_midia ? '<span class="pr">só você falando</span>' : ef.recorte && !l.recorte ? '<span class="pr">você recortada: no storyboard</span>'
+        : img ? '' : '<span class="pr">escolha uma opção →</span>'}</div>
+    <div class="barra" title="onde este momento fica no seu vídeo">${todas}<b style="left:${l.de / dur * 100}%;width:${(l.ate - l.de) / dur * 100}%"></b></div>
+    <div class="barra-t"><span>0:00</span><span>${mmss(dur)}</span></div></div>`;
+}
+function opcao(o, i, j, sel) {
+  if (o.tipo === 'voce' || o.tipo === 'claude') return `
+    <div class="op voce ${sel ? 'sel' : ''}" onclick="escolher(${i},${j})">
+      <div class="thumb"><span class="check">✓</span>${o.tipo === 'voce' ? `Você manda<br>em insercoes/${esc(String(D.pasta_insercoes || slug).replace(/^insercoes\//, ''))}/` : 'Eu faço<br>depois do seu OK'}</div>
+      <div class="meta"><span class="t">${esc(o.titulo)}</span>${o.fonte ? `<span class="f">${esc(o.fonte)}</span>` : ''}</div>
+    </div>`;
+  const video = o.tipo === 'youtube' || o.tipo === 'video';
+  const tag = (o.seu ? (o.tipo === 'video' ? 'seu vídeo' : 'sua foto') : ({youtube: 'vídeo', video: 'vídeo', imagem: 'foto', pagina: 'print', logo: 'logo'}[o.tipo] || o.tipo))
+    + (o.biblioteca ? ' · da sua biblioteca' : '');   // já escolhida por ela num vídeo anterior (motor/biblioteca_midias.py)
+  return `
+    <div class="op ${sel ? 'sel' : ''}" onclick="escolher(${i},${j})">
+      <div class="thumb ${o.thumb ? '' : 'texto'} ${o.tipo === 'pagina' ? 'print' : ''}" style="${o.thumb ? `background-image:url('${esc(thumbUrl(o))}')` : ''}">${o.thumb ? '' : `<span class="manchete">${esc(o.titulo)}</span>`}
+        <span class="tag">${tag}${o.trecho ? ' · ' + esc(o.trecho) : ''}</span><span class="check">✓</span>
+        ${video && (ytId(o.link || '') || /instagram\.com\/(?:[\w.]+\/)?(?:reel|reels|p)\//.test(o.link || '')) ? `<button class="play" title="ver o vídeo" onclick="event.stopPropagation();ver(${i},${j})">▶</button>` : ''}
+      </div>
+      <div class="meta"><span class="t">${esc(o.titulo)}</span>${o.fonte ? `<span class="f">${esc(o.fonte)}</span>` : ''}
+        ${o.link ? `<a href="${esc(o.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">abrir original ↗</a>` : ''}</div>
+    </div>`;
+}
+function escolher(i, j) {
+  const l = D.lugares[i];
+  D.enviado = null;   // mudou a escolha: precisa enviar de novo
+  l.escolha = l.escolha === j ? null : j;
+  desenhar(); salvar();
+}
+async function salvar() {
+  salvando = true;
+  const r = await fetch(`/api/projeto/${slug}/midias`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(D)});
+  try { versao = (await fetch(`/api/projeto/${slug}/midias/versao`, {cache: 'no-store'}).then(r => r.json())).versao; } catch (e) {}
+  salvando = false;
+  aviso(r.ok ? 'escolha salva' : 'não consegui salvar');
+  if (EMBED) parent.postMessage('midias-mudou', '*');
+}
+async function enviar() {
+  const d = new Date();
+  D.enviado = d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
+  await salvar(); desenhar(); scrollTo(0, 0);
+}
+// player na tela inteira (motor/player.js): dentro da página do vídeo, abre na página de cima, por cima de tudo
+// se a página de cima ainda não tem o player (estava aberta antes dele existir), o painel coloca nela: o player abre
+// sempre na tela inteira, nunca preso dentro do painel
+function playerDeCima() {
+  return new Promise(ok => {
+    if (!EMBED || parent === window) return ok(window.MidiaPlayer);
+    try {
+      if (parent.MidiaPlayer) return ok(parent.MidiaPlayer);
+      const sc = parent.document.createElement('script'); sc.src = '/player.js';
+      sc.onload = () => ok(parent.MidiaPlayer || window.MidiaPlayer); sc.onerror = () => ok(window.MidiaPlayer);
+      parent.document.head.appendChild(sc);
+    } catch (e) { ok(window.MidiaPlayer); }
+  });
+}
+const PLAYER = () => { try { return (EMBED && parent.MidiaPlayer) || window.MidiaPlayer; } catch (e) { return window.MidiaPlayer; } };
+const playerAberto = () => { try { return PLAYER() && PLAYER().aberto(); } catch (e) { return false; } };
+// "+" (Amanda, 2026-11-11): ela manda o arquivo dela pra um lugar; o servidor guarda em insercoes/<bruto>/, faz a
+// miniatura e põe como opção já escolhida — o Claude usa direto, ela não precisa mandar no chat
+function mandar(i, card) {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*,video/*,.heic,.mov';
+  inp.onchange = () => {
+    const f = inp.files[0]; if (!f) return;
+    const t = card.querySelector('.mais-t'); card.classList.add('enviando');
+    const x = new XMLHttpRequest();
+    x.open('POST', `/api/projeto/${slug}/midias/${encodeURIComponent(D.lugares[i].id)}/arquivo`);
+    x.setRequestHeader('X-Nome', encodeURIComponent(f.name));
+    x.upload.onprogress = e => { if (e.lengthComputable) t.textContent = `enviando… ${Math.round(e.loaded / e.total * 100)}%`; };
+    x.onload = async () => {
+      let r = {}; try { r = JSON.parse(x.responseText); } catch (e) {}
+      card.classList.remove('enviando');
+      if (x.status !== 200 || !r.ok) { t.textContent = 'Mandar foto ou vídeo seu'; aviso(r.error || 'não consegui enviar'); return; }
+      D = await fetch(`/api/projeto/${slug}/midias`, {cache: 'no-store'}).then(r => r.json());
+      try { versao = (await fetch(`/api/projeto/${slug}/midias/versao`, {cache: 'no-store'}).then(r => r.json())).versao; } catch (e) {}
+      desenhar(); aviso('arquivo recebido e escolhido');
+      if (EMBED) parent.postMessage('midias-mudou', '*');
+    };
+    x.onerror = () => { card.classList.remove('enviando'); t.textContent = 'Mandar foto ou vídeo seu'; aviso('não consegui enviar'); };
+    t.textContent = 'enviando…'; x.send(f);
+  };
+  inp.click();
+}
+async function ver(i, j) {
+  const l = D.lugares[i], pl = await playerDeCima();
+  // "Escolher este" só escolhe (nunca desmarca): pra trocar, ela escolhe outro
+  pl.abrir({lugar: l.de != null ? `${mmss(l.de)} – ${mmss(l.ate)} do seu vídeo` : l.tempo, opcoes: l.opcoes, k: j, escolhida: l.escolha,
+            escolher: jj => { if (D.lugares[i].escolha !== jj) escolher(i, jj); }});
+}
+carregar();
+</script>
+<script src="/player.js"></script>
+<script src="/janela.js"></script>
+<script src="/ditado.js"></script>
+</body>
+</html>

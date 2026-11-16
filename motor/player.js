@@ -1,0 +1,94 @@
+/* Player das mídias (Amanda, 2026-11-11): abre na TELA INTEIRA, por cima de tudo — inclusive quando o painel de mídias
+   está embutido na página do vídeo (o painel chama o player da página de cima, parent.MidiaPlayer).
+   - fundo escuro uniforme com leve desfoque (sem degradê); vídeo no meio, cantos arredondados;
+   - fechar: "×" num círculo branco FORA do vídeo, no canto de cima à direita; também clicando fora ou com Esc;
+   - formato certo: Shorts/vídeo em pé aparece em pé, o resto deitado (16:9);
+   - embaixo: título, de onde vem, "começa no trecho que eu sugeri" e o botão "Escolher este";
+   - setas ‹ › (e as setas do teclado) passam pelas opções do mesmo lugar sem fechar.
+   Uso: MidiaPlayer.abrir({lugar: "M1 · 7,3–11,8 s", fala, opcoes: [{titulo, fonte, link, trecho|inicio, vertical}],
+                           k: índice da que abre, escolhida: índice ou null, escolher: (j) => {...}}) */
+(function () {
+  if (window.MidiaPlayer) return;
+  const css = `
+.mp-fundo{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:28px;
+  background:rgba(15,14,13,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;transition:opacity .22s ease}
+.mp-fundo.on{opacity:1}
+.mp-caixa{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;max-width:100%;transform:translateY(10px) scale(.98);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.mp-fundo.on .mp-caixa{transform:none}
+.mp-video{position:relative;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.mp-video iframe{display:block;width:100%;height:100%;border:0}
+.mp-video.deitado{width:min(960px,calc(100vw - 180px),calc((100vh - 230px) * 16 / 9));aspect-ratio:16/9}
+.mp-video.empe{height:min(78vh,calc(100vh - 230px));aspect-ratio:9/16}
+.mp-x{position:absolute;top:-18px;right:-60px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#111;
+  font-size:24px;line-height:44px;text-align:center;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.3);padding:0}
+.mp-x:hover{transform:scale(1.06)}
+.mp-seta{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.35);
+  background:rgba(255,255,255,.12);color:#fff;font-size:26px;line-height:42px;cursor:pointer;padding:0}
+.mp-seta:hover{background:rgba(255,255,255,.25)}.mp-seta[disabled]{opacity:.25;cursor:default}
+.mp-ant{left:-66px}.mp-prox{right:-66px}
+.mp-info{display:flex;align-items:center;gap:18px;color:#fff;max-width:min(960px,100vw - 60px);width:100%;justify-content:space-between;font-family:inherit}
+.mp-txt{min-width:0}.mp-t{font-size:16px;font-weight:600;line-height:1.3}.mp-f{font-size:13px;opacity:.7;margin-top:3px}
+.mp-tr{display:inline-block;margin-top:6px;font-size:12px;background:rgba(255,255,255,.14);border-radius:999px;padding:3px 10px}
+.mp-esc{flex:none;border:0;border-radius:999px;padding:12px 22px;font:inherit;font-weight:600;font-size:15px;cursor:pointer;background:#fff;color:#111}
+.mp-esc.ja{background:#c8f169;color:#1d2a00;cursor:default}
+.mp-n{font-size:12px;opacity:.6;letter-spacing:.06em;text-transform:uppercase}
+@media(max-width:760px){.mp-x{right:0;top:-56px}.mp-ant{left:4px}.mp-prox{right:4px}.mp-video.deitado{width:calc(100vw - 40px)}}`;
+  let st = null, el = null, cfg = null, k = 0;
+  const ytId = u => ((u || '').match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/) || [])[1];
+  const segs = t => { if (t == null || t === '') return 0; if (typeof t === 'number') return Math.round(t);
+    return String(t).split(':').map(Number).reduce((a, b) => a * 60 + b, 0); };
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  // YouTube e Instagram (reels) tocam no mesmo player (Amanda, 2026-11-11: mídias de várias redes). TikTok não: o embed dele
+  // dá "Server error" aberto de dentro do painel (testado 2026-11-11) — no TikTok fica o "abrir original" do cartão
+  const ttId = u => ((u || '').match(/tiktok\.com\/@[\w.-]+\/video\/(\d+)/) || [])[1];
+  const igId = u => ((u || '').match(/instagram\.com\/(?:[\w.]+\/)?(?:reel|reels|p)\/([\w-]+)/) || [])[1];
+  const tocavel = o => o && (ytId(o.link) || ((o.tipo === 'video' || o.tipo === 'youtube') && igId(o.link)));
+  const videos = () => (cfg.opcoes || []).map((o, j) => ({o, j})).filter(x => tocavel(x.o));
+  function desenhar() {
+    const vs = videos(), pos = vs.findIndex(x => x.j === k), {o} = vs[pos];
+    const id = ytId(o.link), [a, b] = String(o.trecho || '').split(/[–-]/);
+    const ini = o.trecho ? segs(a) : segs(o.inicio), fim = o.trecho && b ? segs(b) : null;
+    const empe = o.vertical || /shorts\//.test(o.link) || !id;
+    const ja = cfg.escolhida === k;
+    el.innerHTML = `<div class="mp-caixa" role="dialog" aria-label="Ver o vídeo">
+      <div class="mp-video ${empe ? 'empe' : 'deitado'}">
+        <iframe src="${id ? `https://www.youtube.com/embed/${id}?autoplay=1&rel=0&start=${ini}${fim ? '&end=' + fim : ''}`
+          : ttId(o.link) ? `https://www.tiktok.com/player/v1/${ttId(o.link)}?autoplay=1&rel=0` : `https://www.instagram.com/reel/${igId(o.link)}/embed/`}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></div>
+      <button class="mp-x" title="fechar (Esc)" aria-label="fechar">×</button>
+      ${vs.length > 1 ? `<button class="mp-seta mp-ant" ${pos ? '' : 'disabled'} aria-label="vídeo anterior">‹</button>
+        <button class="mp-seta mp-prox" ${pos < vs.length - 1 ? '' : 'disabled'} aria-label="próximo vídeo">›</button>` : ''}
+      <div class="mp-info"><div class="mp-txt">
+        <div class="mp-n">${esc(cfg.lugar || '')}${vs.length > 1 ? ` · vídeo ${pos + 1} de ${vs.length}` : ''}</div>
+        <div class="mp-t">${esc(o.titulo)}</div>${o.fonte ? `<div class="mp-f">${esc(o.fonte)}</div>` : ''}
+        ${ini ? `<span class="mp-tr">começa no trecho que eu sugeri (${Math.floor(ini / 60)}:${String(ini % 60).padStart(2, '0')})</span>` : ''}</div>
+        ${cfg.escolher ? (ja ? `<span class="mp-esc ja" aria-label="este é o escolhido">✓ Escolhido</span>`
+                                 : `<button class="mp-esc">Escolher este</button>`) : ''}</div></div>`;
+    el.querySelector('.mp-x').onclick = fechar;
+    const ir = d => { const n = vs[pos + d]; if (n) { k = n.j; desenhar(); } };
+    if (el.querySelector('.mp-ant')) { el.querySelector('.mp-ant').onclick = () => ir(-1); el.querySelector('.mp-prox').onclick = () => ir(1); }
+    const be = el.querySelector('.mp-esc');
+    if (be && be.tagName === 'BUTTON') be.onclick = () => { cfg.escolher(k); cfg.escolhida = k; desenhar(); };   // só escolhe, nunca desmarca
+    el._ir = ir;
+  }
+  function tecla(e) { if (!el) return; if (e.key === 'Escape') fechar(); if (e.key === 'ArrowRight') el._ir(1); if (e.key === 'ArrowLeft') el._ir(-1); }
+  function fechar() {
+    if (!el) return; const f = el; el = null; f.classList.remove('on');
+    removeEventListener('keydown', tecla, true); setTimeout(() => f.remove(), 220);
+    document.documentElement.style.overflow = '';
+    if (cfg && cfg.aoFechar) cfg.aoFechar();
+  }
+  window.MidiaPlayer = {
+    abrir(c) {
+      if (!st) { st = document.createElement('style'); st.textContent = css; document.head.appendChild(st); }
+      if (el) fechar();
+      cfg = c; k = c.k || 0;
+      el = document.createElement('div'); el.className = 'mp-fundo';
+      el.addEventListener('click', e => { if (e.target === el) fechar(); });
+      document.body.appendChild(el); desenhar();
+      addEventListener('keydown', tecla, true);
+      document.documentElement.style.overflow = 'hidden';
+      requestAnimationFrame(() => el && el.classList.add('on'));
+    },
+    fechar, aberto: () => !!el, tocavel
+  };
+})();

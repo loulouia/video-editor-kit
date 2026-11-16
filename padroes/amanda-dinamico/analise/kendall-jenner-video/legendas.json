@@ -1,0 +1,7767 @@
+{
+ "blocos": [
+  {
+   "inicio": 0.0,
+   "fim": 1.5999999999999999,
+   "etapas": 4,
+   "texto": "você nunca / mais / vai conseguir",
+   "palavras": 5,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    97,
+    168,
+    114
+   ],
+   "hierarquia": 1.73,
+   "y_centro": 42.2,
+   "x_centro": 53.1,
+   "largura": 69.2,
+   "duracao": 1.6,
+   "entrada": "palavra por palavra"
+  },
+  {
+   "inicio": 1.6,
+   "fim": 2.0,
+   "etapas": 1,
+   "texto": "voce nunca / mais / ver tequila",
+   "palavras": 5,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    93,
+    177,
+    105
+   ],
+   "hierarquia": 1.9,
+   "y_centro": 44.6,
+   "x_centro": 52.9,
+   "largura": 66.4,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 2.0,
+   "fim": 2.2,
+   "etapas": 1,
+   "texto": "voce nunca / mais / na sua frente",
+   "palavras": 6,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    107,
+    174,
+    87
+   ],
+   "hierarquia": 2.0,
+   "y_centro": 46.5,
+   "x_centro": 53.3,
+   "largura": 67.5,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 2.2,
+   "fim": 2.4000000000000004,
+   "etapas": 1,
+   "texto": "você nunca / na sua frente",
+   "palavras": 5,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    98,
+    93
+   ],
+   "hierarquia": 1.05,
+   "y_centro": 46.7,
+   "x_centro": 45.6,
+   "largura": 66.9,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 2.4,
+   "fim": 2.6,
+   "etapas": 1,
+   "texto": "você nunca / ra sua frente",
+   "palavras": 5,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    96,
+    93
+   ],
+   "hierarquia": 1.03,
+   "y_centro": 46.6,
+   "x_centro": 45.8,
+   "largura": 66.9,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 2.6,
+   "fim": 2.8000000000000003,
+   "etapas": 1,
+   "texto": "você nunca / mais / na sua frente",
+   "palavras": 6,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    93,
+    159,
+    87
+   ],
+   "hierarquia": 1.83,
+   "y_centro": 46.6,
+   "x_centro": 53.4,
+   "largura": 66.9,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 2.8,
+   "fim": 3.6,
+   "etapas": 1,
+   "texto": "sem lembrar disso",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.0,
+   "largura": 46.1,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 3.6,
+   "fim": 4.2,
+   "etapas": 1,
+   "texto": "além de ser",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    51
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 50.0,
+   "largura": 30.0,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 4.2,
+   "fim": 4.6000000000000005,
+   "etapas": 1,
+   "texto": "a modelo",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    53
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.4,
+   "largura": 24.5,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 4.6,
+   "fim": 5.4,
+   "etapas": 1,
+   "texto": "mais bem paga",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    63
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.1,
+   "largura": 37.7,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 5.4,
+   "fim": 5.8,
+   "etapas": 1,
+   "texto": "do mundo",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    80
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.9,
+   "largura": 38.1,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 5.8,
+   "fim": 6.4,
+   "etapas": 2,
+   "texto": "a kendall / jenner",
+   "palavras": 3,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    108,
+    130
+   ],
+   "hierarquia": 1.21,
+   "y_centro": 29.9,
+   "x_centro": 35.6,
+   "largura": 43.4,
+   "duracao": 0.6,
+   "entrada": "palavra por palavra"
+  },
+  {
+   "inicio": 6.4,
+   "fim": 7.0,
+   "etapas": 3,
+   "texto": "a kendall / jenner / tem uma",
+   "palavras": 5,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    99,
+    121,
+    80
+   ],
+   "hierarquia": 1.52,
+   "y_centro": 42.8,
+   "x_centro": 41.5,
+   "largura": 43.4,
+   "duracao": 0.6,
+   "entrada": "palavra por palavra"
+  },
+  {
+   "inicio": 7.0,
+   "fim": 7.6000000000000005,
+   "etapas": 2,
+   "texto": "a kendall / marca de / tequila",
+   "palavras": 5,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    90,
+    88,
+    195
+   ],
+   "hierarquia": 2.22,
+   "y_centro": 50.6,
+   "x_centro": 42.5,
+   "largura": 62.5,
+   "duracao": 0.6,
+   "entrada": "palavra por palavra"
+  },
+  {
+   "inicio": 7.6,
+   "fim": 7.8,
+   "etapas": 1,
+   "texto": "a kendall / tequila",
+   "palavras": 3,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    90,
+    195
+   ],
+   "hierarquia": 2.17,
+   "y_centro": 50.5,
+   "x_centro": 41.2,
+   "largura": 62.2,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 7.8,
+   "fim": 8.6,
+   "etapas": 1,
+   "texto": "818 / TEQUILA",
+   "palavras": 2,
+   "n_linhas": 2,
+   "caixa": "MAIÚSCULAS",
+   "altura_px": [
+    123,
+    110
+   ],
+   "hierarquia": 1.12,
+   "y_centro": 63.0,
+   "x_centro": 58.1,
+   "largura": 45.7,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 8.6,
+   "fim": 8.799999999999999,
+   "etapas": 1,
+   "texto": "o detalhe é / TEQUILA",
+   "palavras": 4,
+   "n_linhas": 2,
+   "caixa": "mista",
+   "altura_px": [
+    55,
+    111
+   ],
+   "hierarquia": 2.04,
+   "y_centro": 63.5,
+   "x_centro": 57.7,
+   "largura": 45.0,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 8.8,
+   "fim": 9.2,
+   "etapas": 1,
+   "texto": "o detalhe é / 818",
+   "palavras": 4,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48,
+    198
+   ],
+   "hierarquia": 4.12,
+   "y_centro": 65.1,
+   "x_centro": 44.4,
+   "largura": 29.4,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 9.2,
+   "fim": 9.799999999999999,
+   "etapas": 1,
+   "texto": "que a marca / 818",
+   "palavras": 4,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    51,
+    201
+   ],
+   "hierarquia": 3.94,
+   "y_centro": 64.4,
+   "x_centro": 46.4,
+   "largura": 32.8,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 9.8,
+   "fim": 10.2,
+   "etapas": 1,
+   "texto": "existiu / 818",
+   "palavras": 2,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    49,
+    216
+   ],
+   "hierarquia": 4.43,
+   "y_centro": 65.5,
+   "x_centro": 46.2,
+   "largura": 31.9,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 10.2,
+   "fim": 10.799999999999999,
+   "etapas": 1,
+   "texto": "por quatro anos / 818",
+   "palavras": 4,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    116,
+    291
+   ],
+   "hierarquia": 2.52,
+   "y_centro": 67.0,
+   "x_centro": 44.8,
+   "largura": 56.8,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 10.8,
+   "fim": 11.0,
+   "etapas": 1,
+   "texto": "por quatro anos",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    80
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.8,
+   "x_centro": 49.6,
+   "largura": 53.3,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 11.0,
+   "fim": 11.6,
+   "etapas": 1,
+   "texto": "sem divulgar",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    58
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.5,
+   "largura": 33.4,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 11.6,
+   "fim": 12.0,
+   "etapas": 1,
+   "texto": "quem era",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.5,
+   "x_centro": 50.0,
+   "largura": 23.9,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 12.0,
+   "fim": 12.399999999999999,
+   "etapas": 1,
+   "texto": "a fundadora",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    54
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.7,
+   "largura": 30.6,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 12.4,
+   "fim": 13.6,
+   "etapas": 3,
+   "texto": "e eu nem gosto / de tequila / TEQUILA",
+   "palavras": 7,
+   "n_linhas": 3,
+   "caixa": "mista",
+   "altura_px": [
+    72,
+    108,
+    87
+   ],
+   "hierarquia": 1.5,
+   "y_centro": 41.7,
+   "x_centro": 45.6,
+   "largura": 50.6,
+   "duracao": 1.2,
+   "entrada": "palavra por palavra"
+  },
+  {
+   "inicio": 13.6,
+   "fim": 13.799999999999999,
+   "etapas": 1,
+   "texto": "mas o branding / TEQUILA",
+   "palavras": 4,
+   "n_linhas": 2,
+   "caixa": "mista",
+   "altura_px": [
+    102,
+    79
+   ],
+   "hierarquia": 1.3,
+   "y_centro": 51.0,
+   "x_centro": 45.8,
+   "largura": 68.6,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 13.8,
+   "fim": 15.799999999999999,
+   "etapas": 4,
+   "texto": "mas o branding / e a experiência / do usuario",
+   "palavras": 8,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    99,
+    90,
+    157
+   ],
+   "hierarquia": 1.74,
+   "y_centro": 47.8,
+   "x_centro": 50.0,
+   "largura": 68.6,
+   "duracao": 2.0,
+   "entrada": "palavra por palavra"
+  },
+  {
+   "inicio": 15.8,
+   "fim": 16.0,
+   "etapas": 1,
+   "texto": "mas o branding / e a experiência",
+   "palavras": 6,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    99,
+    90
+   ],
+   "hierarquia": 1.1,
+   "y_centro": 44.1,
+   "x_centro": 49.8,
+   "largura": 68.3,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 16.2,
+   "fim": 16.599999999999998,
+   "etapas": 1,
+   "texto": "uma marca",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    42
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 49.6,
+   "largura": 29.2,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 16.6,
+   "fim": 16.8,
+   "etapas": 1,
+   "texto": "super",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    149
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 47.9,
+   "x_centro": 51.9,
+   "largura": 43.1,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 17.0,
+   "fim": 17.2,
+   "etapas": 1,
+   "texto": "super",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    146
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 47.5,
+   "x_centro": 50.1,
+   "largura": 46.4,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 17.2,
+   "fim": 17.8,
+   "etapas": 1,
+   "texto": "e depois que",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    54
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.7,
+   "largura": 33.1,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 17.8,
+   "fim": 18.0,
+   "etapas": 1,
+   "texto": "a Kendall",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    51
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 50.3,
+   "largura": 23.9,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 18.0,
+   "fim": 18.4,
+   "etapas": 1,
+   "texto": "revelou",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    54
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.6,
+   "largura": 19.2,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 18.4,
+   "fim": 19.0,
+   "etapas": 1,
+   "texto": "que era dona",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    53
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.4,
+   "largura": 33.7,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 19.2,
+   "fim": 19.599999999999998,
+   "etapas": 1,
+   "texto": "vocês já",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    55
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 49.9,
+   "largura": 20.8,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 19.6,
+   "fim": 20.2,
+   "etapas": 1,
+   "texto": "imaginam né?",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    60
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 49.7,
+   "largura": 35.6,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 20.2,
+   "fim": 20.599999999999998,
+   "etapas": 1,
+   "texto": "virou hype",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    85
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.5,
+   "x_centro": 50.1,
+   "largura": 39.7,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 20.6,
+   "fim": 21.4,
+   "etapas": 1,
+   "texto": "no mundo todo",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    69
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.0,
+   "largura": 55.6,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 21.4,
+   "fim": 21.8,
+   "etapas": 1,
+   "texto": "e a Kendall",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    55
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 49.6,
+   "largura": 29.2,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 21.8,
+   "fim": 22.4,
+   "etapas": 1,
+   "texto": "até inventou",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 30.8,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 22.4,
+   "fim": 23.0,
+   "etapas": 1,
+   "texto": "um serviço de",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    61
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.5,
+   "x_centro": 50.0,
+   "largura": 35.6,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 23.0,
+   "fim": 23.4,
+   "etapas": 1,
+   "texto": "delivery",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    58
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.4,
+   "x_centro": 49.9,
+   "largura": 20.3,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 24.0,
+   "fim": 24.4,
+   "etapas": 1,
+   "texto": "com um",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    41
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.0,
+   "largura": 20.0,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 24.4,
+   "fim": 25.0,
+   "etapas": 1,
+   "texto": "caminhãozinho",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    54
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.9,
+   "largura": 38.1,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 25.2,
+   "fim": 25.8,
+   "etapas": 1,
+   "texto": "em bares próximos",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    72
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.6,
+   "x_centro": 49.6,
+   "largura": 48.9,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 26.4,
+   "fim": 27.0,
+   "etapas": 1,
+   "texto": "de faculdade",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.6,
+   "largura": 33.3,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 27.0,
+   "fim": 27.599999999999998,
+   "etapas": 1,
+   "texto": "e ela mesma",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.8,
+   "largura": 32.8,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 27.6,
+   "fim": 28.2,
+   "etapas": 1,
+   "texto": "servia os",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    54
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 50.0,
+   "largura": 22.8,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 28.2,
+   "fim": 29.0,
+   "etapas": 1,
+   "texto": "universitários",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 34.2,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 29.2,
+   "fim": 30.599999999999998,
+   "etapas": 3,
+   "texto": "não dá pra negar / que foi uma ótima / DELIVERY",
+   "palavras": 9,
+   "n_linhas": 3,
+   "caixa": "mista",
+   "altura_px": [
+    84,
+    81,
+    221
+   ],
+   "hierarquia": 2.73,
+   "y_centro": 59.6,
+   "x_centro": 50.8,
+   "largura": 67.8,
+   "duracao": 1.4,
+   "entrada": "palavra por palavra"
+  },
+  {
+   "inicio": 30.6,
+   "fim": 31.0,
+   "etapas": 2,
+   "texto": "não dá pra negar / que foi uma ótima / jogada de",
+   "palavras": 10,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    104,
+    96,
+    154
+   ],
+   "hierarquia": 1.6,
+   "y_centro": 52.9,
+   "x_centro": 46.2,
+   "largura": 68.5,
+   "duracao": 0.4,
+   "entrada": "palavra por palavra"
+  },
+  {
+   "inicio": 31.0,
+   "fim": 31.2,
+   "etapas": 1,
+   "texto": "não dá pra neger / que foi uma ótima / jogada de",
+   "palavras": 10,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    102,
+    84,
+    154
+   ],
+   "hierarquia": 1.84,
+   "y_centro": 53.0,
+   "x_centro": 46.0,
+   "largura": 67.8,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 31.2,
+   "fim": 31.4,
+   "etapas": 1,
+   "texto": "não dá pra negar / que foi uma ótima / jogada de",
+   "palavras": 10,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    81,
+    81,
+    150
+   ],
+   "hierarquia": 1.85,
+   "y_centro": 53.1,
+   "x_centro": 46.1,
+   "largura": 67.8,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 31.4,
+   "fim": 31.599999999999998,
+   "etapas": 1,
+   "texto": "não dá pranegar / que foi uma ótima / jogada de / marketing",
+   "palavras": 10,
+   "n_linhas": 4,
+   "caixa": "minúsculas",
+   "altura_px": [
+    81,
+    84,
+    228,
+    139
+   ],
+   "hierarquia": 2.82,
+   "y_centro": 56.0,
+   "x_centro": 48.5,
+   "largura": 85.0,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 31.6,
+   "fim": 31.8,
+   "etapas": 1,
+   "texto": "jogada de 1w",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    243
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 62.0,
+   "x_centro": 56.5,
+   "largura": 88.1,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 31.8,
+   "fim": 32.0,
+   "etapas": 1,
+   "texto": "jogada de",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    146
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 62.8,
+   "x_centro": 45.6,
+   "largura": 65.6,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 32.0,
+   "fim": 32.6,
+   "etapas": 1,
+   "texto": "criar esse universo",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 47.5,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 32.8,
+   "fim": 33.0,
+   "etapas": 1,
+   "texto": "criar esse universo",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 47.5,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 33.0,
+   "fim": 33.400000000000006,
+   "etapas": 2,
+   "texto": "de delivery nas unis / КОТАВ ШАZ, СЕТАЛЯЗОИАИ",
+   "palavras": 7,
+   "n_linhas": 2,
+   "caixa": "mista",
+   "altura_px": [
+    51,
+    143
+   ],
+   "hierarquia": 2.8,
+   "y_centro": 65.3,
+   "x_centro": 54.9,
+   "largura": 49.7,
+   "duracao": 0.4,
+   "entrada": "palavra por palavra"
+  },
+  {
+   "inicio": 33.4,
+   "fim": 33.800000000000004,
+   "etapas": 1,
+   "texto": "de delivery nas unis",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    54
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.1,
+   "largura": 49.7,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 33.8,
+   "fim": 34.0,
+   "etapas": 1,
+   "texto": "de delivery pasuoist",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    80
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.8,
+   "x_centro": 50.4,
+   "largura": 53.3,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 34.6,
+   "fim": 34.800000000000004,
+   "etapas": 1,
+   "texto": "a gen",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    64
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.7,
+   "x_centro": 46.0,
+   "largura": 22.6,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 35.2,
+   "fim": 35.6,
+   "etapas": 1,
+   "texto": "e sabe qual",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    59
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.9,
+   "largura": 29.8,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 35.6,
+   "fim": 36.2,
+   "etapas": 1,
+   "texto": "outra jogada",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    63
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.4,
+   "x_centro": 50.8,
+   "largura": 32.9,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 36.2,
+   "fim": 36.800000000000004,
+   "etapas": 1,
+   "texto": "de marketing",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    63
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.4,
+   "x_centro": 50.0,
+   "largura": 36.1,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 36.8,
+   "fim": 37.400000000000006,
+   "etapas": 1,
+   "texto": "eles fizeram?",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    57
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.3,
+   "largura": 33.9,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 37.4,
+   "fim": 38.0,
+   "etapas": 1,
+   "texto": "conteudo",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    147
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 52.1,
+   "x_centro": 50.0,
+   "largura": 68.0,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 38.0,
+   "fim": 38.400000000000006,
+   "etapas": 1,
+   "texto": "LO-FI",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "MAIÚSCULAS",
+   "altura_px": [
+    153
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 44.9,
+   "x_centro": 47.8,
+   "largura": 43.3,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 38.6,
+   "fim": 39.400000000000006,
+   "etapas": 1,
+   "texto": "que é um conteúdo",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    59
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.0,
+   "largura": 47.9,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 39.4,
+   "fim": 40.2,
+   "etapas": 1,
+   "texto": "não tão produzido",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    60
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.1,
+   "largura": 45.3,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 40.4,
+   "fim": 41.0,
+   "etapas": 1,
+   "texto": "que transmite",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    61
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 34.9,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 41.0,
+   "fim": 41.6,
+   "etapas": 1,
+   "texto": "uma sensação",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    63
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.3,
+   "largura": 36.2,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 41.6,
+   "fim": 42.6,
+   "etapas": 1,
+   "texto": "de autenticidade",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    75
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 50.3,
+   "largura": 65.6,
+   "duracao": 1.0,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 43.0,
+   "fim": 43.6,
+   "etapas": 1,
+   "texto": "usando uma copy",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    58
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.0,
+   "largura": 44.0,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 43.6,
+   "fim": 43.800000000000004,
+   "etapas": 1,
+   "texto": "mais casual",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    63
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 51.0,
+   "largura": 40.3,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 44.0,
+   "fim": 44.2,
+   "etapas": 1,
+   "texto": "mais casual",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    60
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.8,
+   "largura": 40.0,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 44.2,
+   "fim": 45.2,
+   "etapas": 1,
+   "texto": "e descontraída",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    89
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.4,
+   "largura": 50.4,
+   "duracao": 1.0,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 45.2,
+   "fim": 45.6,
+   "etapas": 1,
+   "texto": "e disso",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    49
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 18.1,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 45.6,
+   "fim": 46.800000000000004,
+   "etapas": 2,
+   "texto": "o digital / tá carente.",
+   "palavras": 4,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    123,
+    98
+   ],
+   "hierarquia": 1.26,
+   "y_centro": 52.7,
+   "x_centro": 48.3,
+   "largura": 59.0,
+   "duracao": 1.2,
+   "entrada": "palavra por palavra"
+  },
+  {
+   "inicio": 46.8,
+   "fim": 47.800000000000004,
+   "etapas": 1,
+   "texto": "conteúdo e copy",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    62
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.2,
+   "largura": 41.5,
+   "duracao": 1.0,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 47.8,
+   "fim": 48.6,
+   "etapas": 1,
+   "texto": "com / personalidade",
+   "palavras": 2,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    69,
+    105
+   ],
+   "hierarquia": 1.52,
+   "y_centro": 22.5,
+   "x_centro": 36.9,
+   "largura": 66.9,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 48.6,
+   "fim": 49.2,
+   "etapas": 3,
+   "texto": "com / personalidade / que contam / histórias",
+   "palavras": 5,
+   "n_linhas": 4,
+   "caixa": "minúsculas",
+   "altura_px": [
+    69,
+    105,
+    100,
+    85
+   ],
+   "hierarquia": 1.52,
+   "y_centro": 29.8,
+   "x_centro": 47.7,
+   "largura": 66.9,
+   "duracao": 0.6,
+   "entrada": "palavra por palavra"
+  },
+  {
+   "inicio": 49.2,
+   "fim": 49.400000000000006,
+   "etapas": 1,
+   "texto": "com / personalidade / histórias",
+   "palavras": 3,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    69,
+    105,
+    85
+   ],
+   "hierarquia": 1.52,
+   "y_centro": 29.7,
+   "x_centro": 45.5,
+   "largura": 66.9,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 49.6,
+   "fim": 50.0,
+   "etapas": 1,
+   "texto": "e geram valor",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    72
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.4,
+   "x_centro": 50.4,
+   "largura": 43.8,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 50.0,
+   "fim": 50.2,
+   "etapas": 1,
+   "texto": "geram valor",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    64
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.6,
+   "x_centro": 52.9,
+   "largura": 38.3,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 50.2,
+   "fim": 50.400000000000006,
+   "etapas": 1,
+   "texto": "e gelam valor",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    80
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.5,
+   "x_centro": 50.1,
+   "largura": 43.9,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 50.4,
+   "fim": 51.2,
+   "etapas": 1,
+   "texto": "enquanto / aumentam",
+   "palavras": 2,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    69,
+    51
+   ],
+   "hierarquia": 1.34,
+   "y_centro": 50.2,
+   "x_centro": 50.6,
+   "largura": 34.2,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 51.2,
+   "fim": 51.6,
+   "etapas": 1,
+   "texto": "o nível",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.0,
+   "largura": 16.7,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 51.6,
+   "fim": 52.0,
+   "etapas": 1,
+   "texto": "de consciência",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    112
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.0,
+   "x_centro": 50.0,
+   "largura": 71.9,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 52.2,
+   "fim": 53.0,
+   "etapas": 1,
+   "texto": "sem ficar com",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    51
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 49.9,
+   "largura": 35.3,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 53.0,
+   "fim": 53.6,
+   "etapas": 1,
+   "texto": "cara de venda",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    45
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.4,
+   "largura": 35.3,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 58.2,
+   "fim": 59.0,
+   "etapas": 1,
+   "texto": "e assim como a",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 38.6,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 59.0,
+   "fim": 59.800000000000004,
+   "etapas": 1,
+   "texto": "imagem da Kendall",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    60
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.0,
+   "largura": 48.3,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 59.8,
+   "fim": 60.6,
+   "etapas": 1,
+   "texto": "potencializou",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    110
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.4,
+   "x_centro": 50.0,
+   "largura": 65.2,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 60.6,
+   "fim": 61.2,
+   "etapas": 1,
+   "texto": "a sua marca",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.5,
+   "x_centro": 50.1,
+   "largura": 38.1,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 61.2,
+   "fim": 61.800000000000004,
+   "etapas": 1,
+   "texto": "seu concorrente",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    45
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.0,
+   "largura": 41.1,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 61.8,
+   "fim": 62.2,
+   "etapas": 1,
+   "texto": "que já tem",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    64
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 48.9,
+   "largura": 28.5,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 62.2,
+   "fim": 63.0,
+   "etapas": 1,
+   "texto": "um conteudo bom",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 44.7,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 63.2,
+   "fim": 63.400000000000006,
+   "etapas": 1,
+   "texto": "vai ser potencializado",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    57
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.3,
+   "largura": 54.4,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 63.4,
+   "fim": 63.6,
+   "etapas": 1,
+   "texto": "ai ser potencializado",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    64
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 51.7,
+   "largura": 51.8,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 63.6,
+   "fim": 64.2,
+   "etapas": 1,
+   "texto": "vai ser potencializado",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    64
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.3,
+   "largura": 54.5,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 64.2,
+   "fim": 64.60000000000001,
+   "etapas": 1,
+   "texto": "ainda mais",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    56
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 49.6,
+   "largura": 28.1,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 64.6,
+   "fim": 65.0,
+   "etapas": 1,
+   "texto": "com a lA",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    49
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 22.0,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 65.0,
+   "fim": 65.60000000000001,
+   "etapas": 1,
+   "texto": "e eu não tenho",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 36.9,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 65.6,
+   "fim": 66.2,
+   "etapas": 1,
+   "texto": "a influência",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    73
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.6,
+   "x_centro": 50.0,
+   "largura": 36.3,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 66.8,
+   "fim": 67.2,
+   "etapas": 1,
+   "texto": "ou a beleza",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    60
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.7,
+   "largura": 35.0,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 67.2,
+   "fim": 67.60000000000001,
+   "etapas": 1,
+   "texto": "da kendall",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    80
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.4,
+   "x_centro": 50.0,
+   "largura": 33.3,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 67.6,
+   "fim": 68.0,
+   "etapas": 1,
+   "texto": "e não",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    95
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.9,
+   "largura": 30.9,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 68.0,
+   "fim": 68.4,
+   "etapas": 1,
+   "texto": "eu não vou",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    51
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 49.7,
+   "largura": 28.3,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 68.4,
+   "fim": 69.2,
+   "etapas": 1,
+   "texto": "te entregar tequila",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    60
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.0,
+   "largura": 46.7,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 69.2,
+   "fim": 69.4,
+   "etapas": 1,
+   "texto": "na porta de casa",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    64
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.1,
+   "largura": 41.6,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 69.4,
+   "fim": 69.60000000000001,
+   "etapas": 1,
+   "texto": "n porta de casa",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    60
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 49.6,
+   "largura": 42.1,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 69.6,
+   "fim": 70.0,
+   "etapas": 1,
+   "texto": "na porta de casa",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    60
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.1,
+   "largura": 41.5,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 70.0,
+   "fim": 72.8,
+   "etapas": 5,
+   "texto": "mas eu tenho / algo que pode / realmente / transformar / seu negócio.",
+   "palavras": 10,
+   "n_linhas": 5,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48,
+    54,
+    71,
+    102,
+    89
+   ],
+   "hierarquia": 2.12,
+   "y_centro": 40.4,
+   "x_centro": 45.8,
+   "largura": 62.8,
+   "duracao": 2.8,
+   "entrada": "palavra por palavra"
+  },
+  {
+   "inicio": 72.8,
+   "fim": 73.2,
+   "etapas": 1,
+   "texto": "se você",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    52
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 50.1,
+   "largura": 19.7,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 73.2,
+   "fim": 74.0,
+   "etapas": 1,
+   "texto": "tá cansado de",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.0,
+   "largura": 35.6,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 74.0,
+   "fim": 76.2,
+   "etapas": 4,
+   "texto": "criar conteudo / e não ter / resultado / em vendas,",
+   "palavras": 8,
+   "n_linhas": 4,
+   "caixa": "minúsculas",
+   "altura_px": [
+    69,
+    89,
+    87,
+    121
+   ],
+   "hierarquia": 1.75,
+   "y_centro": 32.8,
+   "x_centro": 45.6,
+   "largura": 55.8,
+   "duracao": 2.2,
+   "entrada": "palavra por palavra"
+  },
+  {
+   "inicio": 76.2,
+   "fim": 76.8,
+   "etapas": 1,
+   "texto": "cá estou eu",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.7,
+   "largura": 29.4,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 76.8,
+   "fim": 77.8,
+   "etapas": 2,
+   "texto": "com meu próprio / delivery system",
+   "palavras": 5,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    75,
+    87
+   ],
+   "hierarquia": 1.16,
+   "y_centro": 52.3,
+   "x_centro": 48.2,
+   "largura": 63.3,
+   "duracao": 1.0,
+   "entrada": "palavra por palavra"
+  },
+  {
+   "inicio": 77.8,
+   "fim": 78.0,
+   "etapas": 1,
+   "texto": "ccom meu próprio",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    72
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.5,
+   "x_centro": 47.9,
+   "largura": 61.4,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 78.0,
+   "fim": 78.2,
+   "etapas": 1,
+   "texto": "com meu próprio / delivery system",
+   "palavras": 5,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    96,
+    89
+   ],
+   "hierarquia": 1.08,
+   "y_centro": 51.9,
+   "x_centro": 48.0,
+   "largura": 64.4,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 78.4,
+   "fim": 79.0,
+   "etapas": 1,
+   "texto": "para te entregar",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    57
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.4,
+   "x_centro": 50.3,
+   "largura": 40.6,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 79.0,
+   "fim": 79.60000000000001,
+   "etapas": 1,
+   "texto": "esse presente",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    70
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.7,
+   "x_centro": 50.1,
+   "largura": 44.8,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 81.6,
+   "fim": 82.4,
+   "etapas": 1,
+   "texto": "eu vou revelar",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 35.3,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 82.4,
+   "fim": 82.60000000000001,
+   "etapas": 1,
+   "texto": "em uma",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    42
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.1,
+   "largura": 20.3,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 82.6,
+   "fim": 83.2,
+   "etapas": 1,
+   "texto": "masterclass",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    81
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.3,
+   "largura": 52.8,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 83.2,
+   "fim": 83.60000000000001,
+   "etapas": 1,
+   "texto": "no zoom",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    93
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.9,
+   "x_centro": 49.9,
+   "largura": 50.3,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 83.6,
+   "fim": 84.4,
+   "etapas": 1,
+   "texto": "como eu uso IA",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    51
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 49.9,
+   "largura": 38.1,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 84.4,
+   "fim": 84.60000000000001,
+   "etapas": 1,
+   "texto": "como eu uso lA",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    51
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 49.9,
+   "largura": 38.1,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 84.6,
+   "fim": 85.4,
+   "etapas": 1,
+   "texto": "pra criar conteúdo",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    59
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 45.9,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 85.4,
+   "fim": 85.8,
+   "etapas": 1,
+   "texto": "pra mim",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    62
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.0,
+   "largura": 20.4,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 85.8,
+   "fim": 86.4,
+   "etapas": 1,
+   "texto": "e meus clientes",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 39.2,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 86.4,
+   "fim": 87.0,
+   "etapas": 1,
+   "texto": "pra receber",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    54
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.1,
+   "largura": 30.3,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 87.0,
+   "fim": 87.2,
+   "etapas": 1,
+   "texto": "o link",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    57
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.9,
+   "largura": 17.6,
+   "duracao": 0.2,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 87.2,
+   "fim": 87.60000000000001,
+   "etapas": 1,
+   "texto": "e participar",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    60
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.3,
+   "largura": 30.6,
+   "duracao": 0.4,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 87.6,
+   "fim": 88.4,
+   "etapas": 1,
+   "texto": "da aula comigo",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    68
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.4,
+   "x_centro": 49.9,
+   "largura": 38.2,
+   "duracao": 0.8,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 88.4,
+   "fim": 89.0,
+   "etapas": 1,
+   "texto": "é só comentar",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 35.8,
+   "duracao": 0.6,
+   "entrada": "inteira"
+  },
+  {
+   "inicio": 89.0,
+   "fim": 90.0,
+   "etapas": 1,
+   "texto": "KENDALL",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "MAIÚSCULAS",
+   "altura_px": [
+    108
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.0,
+   "x_centro": 50.3,
+   "largura": 57.2,
+   "duracao": 1.0,
+   "entrada": "inteira"
+  }
+ ],
+ "telas": [
+  {
+   "inicio": 0.0,
+   "fim": 0.2,
+   "linhas": [
+    {
+     "x": 0.1778,
+     "y": 0.1281,
+     "w": 0.2389,
+     "h": 0.0484,
+     "txt": "você",
+     "legenda": true
+    }
+   ],
+   "texto": "você",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    93
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 15.2,
+   "x_centro": 29.7,
+   "largura": 23.9,
+   "duracao": 0.2,
+   "adianta_s": 0.0
+  },
+  {
+   "inicio": 0.2,
+   "fim": 0.6000000000000001,
+   "linhas": [
+    {
+     "x": 0.175,
+     "y": 0.1281,
+     "w": 0.5667,
+     "h": 0.0484,
+     "txt": "você nunca",
+     "legenda": true
+    }
+   ],
+   "texto": "você nunca",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    93
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 15.2,
+   "x_centro": 45.8,
+   "largura": 56.7,
+   "duracao": 0.4,
+   "adianta_s": -0.2
+  },
+  {
+   "inicio": 0.6,
+   "fim": 1.0,
+   "linhas": [
+    {
+     "x": 0.1747,
+     "y": 0.1271,
+     "w": 0.5672,
+     "h": 0.052,
+     "txt": "você nunca",
+     "legenda": true
+    },
+    {
+     "x": 0.4639,
+     "y": 0.1563,
+     "w": 0.4444,
+     "h": 0.0891,
+     "txt": "mais",
+     "legenda": true
+    }
+   ],
+   "texto": "você nunca / mais",
+   "palavras": 3,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    100,
+    171
+   ],
+   "hierarquia": 1.71,
+   "y_centro": 18.6,
+   "x_centro": 57.2,
+   "largura": 56.7,
+   "duracao": 0.4,
+   "adianta_s": -0.6
+  },
+  {
+   "inicio": 1.0,
+   "fim": 1.5999999999999999,
+   "linhas": [
+    {
+     "x": 0.1748,
+     "y": 0.1287,
+     "w": 0.5645,
+     "h": 0.0505,
+     "txt": "você nunca",
+     "legenda": true
+    },
+    {
+     "x": 0.4667,
+     "y": 0.1562,
+     "w": 0.4417,
+     "h": 0.0875,
+     "txt": "mais",
+     "legenda": true
+    },
+    {
+     "x": 0.1028,
+     "y": 0.6562,
+     "w": 0.6917,
+     "h": 0.0594,
+     "txt": "vai conseguir",
+     "legenda": true
+    }
+   ],
+   "texto": "você nunca / mais / vai conseguir",
+   "palavras": 5,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    97,
+    168,
+    114
+   ],
+   "hierarquia": 1.73,
+   "y_centro": 42.2,
+   "x_centro": 53.1,
+   "largura": 69.2,
+   "duracao": 0.6,
+   "adianta_s": -1.0
+  },
+  {
+   "inicio": 1.6,
+   "fim": 2.0,
+   "linhas": [
+    {
+     "x": 0.175,
+     "y": 0.1297,
+     "w": 0.5639,
+     "h": 0.0484,
+     "txt": "voce nunca",
+     "legenda": true
+    },
+    {
+     "x": 0.4639,
+     "y": 0.1562,
+     "w": 0.4417,
+     "h": 0.0922,
+     "txt": "mais",
+     "legenda": true
+    },
+    {
+     "x": 0.1139,
+     "y": 0.7078,
+     "w": 0.6639,
+     "h": 0.0547,
+     "txt": "ver tequila",
+     "legenda": true
+    }
+   ],
+   "texto": "voce nunca / mais / ver tequila",
+   "palavras": 5,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    93,
+    177,
+    105
+   ],
+   "hierarquia": 1.9,
+   "y_centro": 44.6,
+   "x_centro": 52.9,
+   "largura": 66.4,
+   "duracao": 0.4,
+   "adianta_s": -1.6
+  },
+  {
+   "inicio": 2.0,
+   "fim": 2.2,
+   "linhas": [
+    {
+     "x": 0.172,
+     "y": 0.1244,
+     "w": 0.567,
+     "h": 0.0559,
+     "txt": "voce nunca",
+     "legenda": true
+    },
+    {
+     "x": 0.4667,
+     "y": 0.1562,
+     "w": 0.4417,
+     "h": 0.0906,
+     "txt": "mais",
+     "legenda": true
+    },
+    {
+     "x": 0.1194,
+     "y": 0.7609,
+     "w": 0.675,
+     "h": 0.0453,
+     "txt": "na sua frente",
+     "legenda": true
+    }
+   ],
+   "texto": "voce nunca / mais / na sua frente",
+   "palavras": 6,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    107,
+    174,
+    87
+   ],
+   "hierarquia": 2.0,
+   "y_centro": 46.5,
+   "x_centro": 53.3,
+   "largura": 67.5,
+   "duracao": 0.2,
+   "adianta_s": null
+  },
+  {
+   "inicio": 2.2,
+   "fim": 2.4000000000000004,
+   "linhas": [
+    {
+     "x": 0.1747,
+     "y": 0.1279,
+     "w": 0.562,
+     "h": 0.0509,
+     "txt": "você nunca",
+     "legenda": true
+    },
+    {
+     "x": 0.1222,
+     "y": 0.7578,
+     "w": 0.6694,
+     "h": 0.0484,
+     "txt": "na sua frente",
+     "legenda": true
+    }
+   ],
+   "texto": "você nunca / na sua frente",
+   "palavras": 5,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    98,
+    93
+   ],
+   "hierarquia": 1.05,
+   "y_centro": 46.7,
+   "x_centro": 45.6,
+   "largura": 66.9,
+   "duracao": 0.2,
+   "adianta_s": null
+  },
+  {
+   "inicio": 2.4,
+   "fim": 2.6,
+   "linhas": [
+    {
+     "x": 0.175,
+     "y": 0.1281,
+     "w": 0.5694,
+     "h": 0.05,
+     "txt": "você nunca",
+     "legenda": true
+    },
+    {
+     "x": 0.1222,
+     "y": 0.7562,
+     "w": 0.6694,
+     "h": 0.0484,
+     "txt": "ra sua frente",
+     "legenda": true
+    }
+   ],
+   "texto": "você nunca / ra sua frente",
+   "palavras": 5,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    96,
+    93
+   ],
+   "hierarquia": 1.03,
+   "y_centro": 46.6,
+   "x_centro": 45.8,
+   "largura": 66.9,
+   "duracao": 0.2,
+   "adianta_s": null
+  },
+  {
+   "inicio": 2.6,
+   "fim": 2.8000000000000003,
+   "linhas": [
+    {
+     "x": 0.175,
+     "y": 0.1281,
+     "w": 0.5667,
+     "h": 0.0484,
+     "txt": "você nunca",
+     "legenda": true
+    },
+    {
+     "x": 0.4667,
+     "y": 0.1609,
+     "w": 0.4417,
+     "h": 0.0828,
+     "txt": "mais",
+     "legenda": true
+    },
+    {
+     "x": 0.1222,
+     "y": 0.7578,
+     "w": 0.6694,
+     "h": 0.0453,
+     "txt": "na sua frente",
+     "legenda": true
+    }
+   ],
+   "texto": "você nunca / mais / na sua frente",
+   "palavras": 6,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    93,
+    159,
+    87
+   ],
+   "hierarquia": 1.83,
+   "y_centro": 46.6,
+   "x_centro": 53.4,
+   "largura": 66.9,
+   "duracao": 0.2,
+   "adianta_s": null
+  },
+  {
+   "inicio": 2.8,
+   "fim": 3.6,
+   "linhas": [
+    {
+     "x": 0.2694,
+     "y": 0.4891,
+     "w": 0.4611,
+     "h": 0.025,
+     "txt": "sem lembrar disso",
+     "legenda": true
+    }
+   ],
+   "texto": "sem lembrar disso",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.0,
+   "largura": 46.1,
+   "duracao": 0.8,
+   "adianta_s": -0.1
+  },
+  {
+   "inicio": 3.6,
+   "fim": 4.2,
+   "linhas": [
+    {
+     "x": 0.35,
+     "y": 0.4875,
+     "w": 0.3,
+     "h": 0.0266,
+     "txt": "além de ser",
+     "legenda": true
+    }
+   ],
+   "texto": "além de ser",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    51
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 50.0,
+   "largura": 30.0,
+   "duracao": 0.6,
+   "adianta_s": -0.02
+  },
+  {
+   "inicio": 4.2,
+   "fim": 4.6000000000000005,
+   "linhas": [
+    {
+     "x": 0.3718,
+     "y": 0.4877,
+     "w": 0.2453,
+     "h": 0.0277,
+     "txt": "a modelo",
+     "legenda": true
+    }
+   ],
+   "texto": "a modelo",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    53
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.4,
+   "largura": 24.5,
+   "duracao": 0.4,
+   "adianta_s": -0.12
+  },
+  {
+   "inicio": 4.6,
+   "fim": 5.4,
+   "linhas": [
+    {
+     "x": 0.3131,
+     "y": 0.4866,
+     "w": 0.3767,
+     "h": 0.033,
+     "txt": "mais bem paga",
+     "legenda": true
+    }
+   ],
+   "texto": "mais bem paga",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    63
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.1,
+   "largura": 37.7,
+   "duracao": 0.8,
+   "adianta_s": -0.16
+  },
+  {
+   "inicio": 5.4,
+   "fim": 5.8,
+   "linhas": [
+    {
+     "x": 0.3081,
+     "y": 0.4807,
+     "w": 0.3809,
+     "h": 0.0418,
+     "txt": "do mundo",
+     "legenda": true
+    }
+   ],
+   "texto": "do mundo",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    80
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.9,
+   "largura": 38.1,
+   "duracao": 0.4,
+   "adianta_s": -0.1
+  },
+  {
+   "inicio": 5.8,
+   "fim": 6.2,
+   "linhas": [
+    {
+     "x": 0.1417,
+     "y": 0.2406,
+     "w": 0.4222,
+     "h": 0.0453,
+     "txt": "a kendall",
+     "legenda": true
+    }
+   ],
+   "texto": "a kendall",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    87
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 26.3,
+   "x_centro": 35.3,
+   "largura": 42.2,
+   "duracao": 0.4,
+   "adianta_s": 0.1
+  },
+  {
+   "inicio": 6.2,
+   "fim": 6.4,
+   "linhas": [
+    {
+     "x": 0.1417,
+     "y": 0.2406,
+     "w": 0.4222,
+     "h": 0.0563,
+     "txt": "a kendall",
+     "legenda": true
+    },
+    {
+     "x": 0.1415,
+     "y": 0.2887,
+     "w": 0.4337,
+     "h": 0.0679,
+     "txt": "jenner",
+     "legenda": true
+    }
+   ],
+   "texto": "a kendall / jenner",
+   "palavras": 3,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    108,
+    130
+   ],
+   "hierarquia": 1.21,
+   "y_centro": 29.9,
+   "x_centro": 35.6,
+   "largura": 43.4,
+   "duracao": 0.2,
+   "adianta_s": -0.3
+  },
+  {
+   "inicio": 6.4,
+   "fim": 6.6000000000000005,
+   "linhas": [
+    {
+     "x": 0.1389,
+     "y": 0.2406,
+     "w": 0.425,
+     "h": 0.0578,
+     "txt": "a kendall",
+     "legenda": true
+    }
+   ],
+   "texto": "a kendall",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    111
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 27.0,
+   "x_centro": 35.1,
+   "largura": 42.5,
+   "duracao": 0.2,
+   "adianta_s": -0.5
+  },
+  {
+   "inicio": 6.6,
+   "fim": 6.8,
+   "linhas": [
+    {
+     "x": 0.1384,
+     "y": 0.2393,
+     "w": 0.4288,
+     "h": 0.0558,
+     "txt": "a kendall",
+     "legenda": true
+    },
+    {
+     "x": 0.3442,
+     "y": 0.5712,
+     "w": 0.3866,
+     "h": 0.045,
+     "txt": "tem uma",
+     "legenda": true
+    }
+   ],
+   "texto": "a kendall / tem uma",
+   "palavras": 4,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    107,
+    86
+   ],
+   "hierarquia": 1.24,
+   "y_centro": 42.8,
+   "x_centro": 44.5,
+   "largura": 42.9,
+   "duracao": 0.2,
+   "adianta_s": -0.7
+  },
+  {
+   "inicio": 6.8,
+   "fim": 7.0,
+   "linhas": [
+    {
+     "x": 0.1389,
+     "y": 0.2406,
+     "w": 0.4278,
+     "h": 0.0516,
+     "txt": "a kendall",
+     "legenda": true
+    },
+    {
+     "x": 0.1384,
+     "y": 0.2926,
+     "w": 0.4343,
+     "h": 0.0632,
+     "txt": "jenner",
+     "legenda": true
+    },
+    {
+     "x": 0.3443,
+     "y": 0.5746,
+     "w": 0.3864,
+     "h": 0.0415,
+     "txt": "tem uma",
+     "legenda": true
+    }
+   ],
+   "texto": "a kendall / jenner / tem uma",
+   "palavras": 5,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    99,
+    121,
+    80
+   ],
+   "hierarquia": 1.52,
+   "y_centro": 42.8,
+   "x_centro": 41.5,
+   "largura": 43.4,
+   "duracao": 0.2,
+   "adianta_s": -0.9
+  },
+  {
+   "inicio": 7.0,
+   "fim": 7.4,
+   "linhas": [
+    {
+     "x": 0.1389,
+     "y": 0.2406,
+     "w": 0.425,
+     "h": 0.05,
+     "txt": "a kendall",
+     "legenda": true
+    }
+   ],
+   "texto": "a kendall",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    96
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 26.6,
+   "x_centro": 35.1,
+   "largura": 42.5,
+   "duracao": 0.4,
+   "adianta_s": 0.78
+  },
+  {
+   "inicio": 7.4,
+   "fim": 7.6000000000000005,
+   "linhas": [
+    {
+     "x": 0.1389,
+     "y": 0.2422,
+     "w": 0.4278,
+     "h": 0.0469,
+     "txt": "a kendall",
+     "legenda": true
+    },
+    {
+     "x": 0.163,
+     "y": 0.6208,
+     "w": 0.5704,
+     "h": 0.0458,
+     "txt": "marca de",
+     "legenda": true
+    },
+    {
+     "x": 0.1611,
+     "y": 0.6672,
+     "w": 0.625,
+     "h": 0.1016,
+     "txt": "tequila",
+     "legenda": true
+    }
+   ],
+   "texto": "a kendall / marca de / tequila",
+   "palavras": 5,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    90,
+    88,
+    195
+   ],
+   "hierarquia": 2.22,
+   "y_centro": 50.6,
+   "x_centro": 42.5,
+   "largura": 62.5,
+   "duracao": 0.2,
+   "adianta_s": 0.38
+  },
+  {
+   "inicio": 7.6,
+   "fim": 7.8,
+   "linhas": [
+    {
+     "x": 0.1389,
+     "y": 0.2406,
+     "w": 0.425,
+     "h": 0.0469,
+     "txt": "a kendall",
+     "legenda": true
+    },
+    {
+     "x": 0.1611,
+     "y": 0.6672,
+     "w": 0.6222,
+     "h": 0.1016,
+     "txt": "tequila",
+     "legenda": true
+    }
+   ],
+   "texto": "a kendall / tequila",
+   "palavras": 3,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    90,
+    195
+   ],
+   "hierarquia": 2.17,
+   "y_centro": 50.5,
+   "x_centro": 41.2,
+   "largura": 62.2,
+   "duracao": 0.2,
+   "adianta_s": 0.18
+  },
+  {
+   "inicio": 7.8,
+   "fim": 8.6,
+   "linhas": [
+    {
+     "x": 0.3806,
+     "y": 0.4687,
+     "w": 0.2389,
+     "h": 0.0641,
+     "txt": "818",
+     "legenda": true
+    },
+    {
+     "x": 0.4338,
+     "y": 0.7333,
+     "w": 0.4572,
+     "h": 0.0574,
+     "txt": "TEQUILA",
+     "legenda": true
+    }
+   ],
+   "texto": "818 / TEQUILA",
+   "palavras": 2,
+   "n_linhas": 2,
+   "caixa": "MAIÚSCULAS",
+   "altura_px": [
+    123,
+    110
+   ],
+   "hierarquia": 1.12,
+   "y_centro": 63.0,
+   "x_centro": 58.1,
+   "largura": 45.7,
+   "duracao": 0.8,
+   "adianta_s": 0.06
+  },
+  {
+   "inicio": 8.6,
+   "fim": 8.799999999999999,
+   "linhas": [
+    {
+     "x": 0.3469,
+     "y": 0.4882,
+     "w": 0.2924,
+     "h": 0.0285,
+     "txt": "o detalhe é",
+     "legenda": true
+    },
+    {
+     "x": 0.4362,
+     "y": 0.723,
+     "w": 0.45,
+     "h": 0.058,
+     "txt": "TEQUILA",
+     "legenda": true
+    }
+   ],
+   "texto": "o detalhe é / TEQUILA",
+   "palavras": 4,
+   "n_linhas": 2,
+   "caixa": "mista",
+   "altura_px": [
+    55,
+    111
+   ],
+   "hierarquia": 2.04,
+   "y_centro": 63.5,
+   "x_centro": 57.7,
+   "largura": 45.0,
+   "duracao": 0.2,
+   "adianta_s": -0.08
+  },
+  {
+   "inicio": 8.8,
+   "fim": 9.2,
+   "linhas": [
+    {
+     "x": 0.35,
+     "y": 0.4891,
+     "w": 0.2944,
+     "h": 0.025,
+     "txt": "o detalhe é",
+     "legenda": true
+    },
+    {
+     "x": 0.2472,
+     "y": 0.7094,
+     "w": 0.2889,
+     "h": 0.1031,
+     "txt": "818",
+     "legenda": true
+    }
+   ],
+   "texto": "o detalhe é / 818",
+   "palavras": 4,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48,
+    198
+   ],
+   "hierarquia": 4.12,
+   "y_centro": 65.1,
+   "x_centro": 44.4,
+   "largura": 29.4,
+   "duracao": 0.4,
+   "adianta_s": -0.28
+  },
+  {
+   "inicio": 9.2,
+   "fim": 9.799999999999999,
+   "linhas": [
+    {
+     "x": 0.3444,
+     "y": 0.4922,
+     "w": 0.3278,
+     "h": 0.0266,
+     "txt": "que a marca",
+     "legenda": true
+    },
+    {
+     "x": 0.2639,
+     "y": 0.6906,
+     "w": 0.3111,
+     "h": 0.1047,
+     "txt": "818",
+     "legenda": true
+    }
+   ],
+   "texto": "que a marca / 818",
+   "palavras": 4,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    51,
+    201
+   ],
+   "hierarquia": 3.94,
+   "y_centro": 64.4,
+   "x_centro": 46.4,
+   "largura": 32.8,
+   "duracao": 0.6,
+   "adianta_s": 0.02
+  },
+  {
+   "inicio": 9.8,
+   "fim": 10.2,
+   "linhas": [
+    {
+     "x": 0.4166,
+     "y": 0.4889,
+     "w": 0.1668,
+     "h": 0.0254,
+     "txt": "existiu",
+     "legenda": true
+    },
+    {
+     "x": 0.2639,
+     "y": 0.7094,
+     "w": 0.3194,
+     "h": 0.1125,
+     "txt": "818",
+     "legenda": true
+    }
+   ],
+   "texto": "existiu / 818",
+   "palavras": 2,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    49,
+    216
+   ],
+   "hierarquia": 4.43,
+   "y_centro": 65.5,
+   "x_centro": 46.2,
+   "largura": 31.9,
+   "duracao": 0.4,
+   "adianta_s": -0.16
+  },
+  {
+   "inicio": 10.2,
+   "fim": 10.799999999999999,
+   "linhas": [
+    {
+     "x": 0.1969,
+     "y": 0.4783,
+     "w": 0.5683,
+     "h": 0.0602,
+     "txt": "por quatro anos",
+     "legenda": true
+    },
+    {
+     "x": 0.2528,
+     "y": 0.7109,
+     "w": 0.325,
+     "h": 0.1516,
+     "txt": "818",
+     "legenda": true
+    }
+   ],
+   "texto": "por quatro anos / 818",
+   "palavras": 4,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    116,
+    291
+   ],
+   "hierarquia": 2.52,
+   "y_centro": 67.0,
+   "x_centro": 44.8,
+   "largura": 56.8,
+   "duracao": 0.6,
+   "adianta_s": -0.18
+  },
+  {
+   "inicio": 10.8,
+   "fim": 11.0,
+   "linhas": [
+    {
+     "x": 0.2296,
+     "y": 0.4875,
+     "w": 0.5333,
+     "h": 0.0417,
+     "txt": "por quatro anos",
+     "legenda": true
+    }
+   ],
+   "texto": "por quatro anos",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    80
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.8,
+   "x_centro": 49.6,
+   "largura": 53.3,
+   "duracao": 0.2,
+   "adianta_s": -0.78
+  },
+  {
+   "inicio": 11.0,
+   "fim": 11.6,
+   "linhas": [
+    {
+     "x": 0.3386,
+     "y": 0.488,
+     "w": 0.3337,
+     "h": 0.0303,
+     "txt": "sem divulgar",
+     "legenda": true
+    }
+   ],
+   "texto": "sem divulgar",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    58
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.5,
+   "largura": 33.4,
+   "duracao": 0.6,
+   "adianta_s": -0.08
+  },
+  {
+   "inicio": 11.6,
+   "fim": 12.0,
+   "linhas": [
+    {
+     "x": 0.3806,
+     "y": 0.4922,
+     "w": 0.2389,
+     "h": 0.025,
+     "txt": "quem era",
+     "legenda": true
+    }
+   ],
+   "texto": "quem era",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.5,
+   "x_centro": 50.0,
+   "largura": 23.9,
+   "duracao": 0.4,
+   "adianta_s": -0.02
+  },
+  {
+   "inicio": 12.0,
+   "fim": 12.399999999999999,
+   "linhas": [
+    {
+     "x": 0.3444,
+     "y": 0.4875,
+     "w": 0.3056,
+     "h": 0.0281,
+     "txt": "a fundadora",
+     "legenda": true
+    }
+   ],
+   "texto": "a fundadora",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    54
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.7,
+   "largura": 30.6,
+   "duracao": 0.4,
+   "adianta_s": null
+  },
+  {
+   "inicio": 12.4,
+   "fim": 12.6,
+   "linhas": [
+    {
+     "x": 0.1722,
+     "y": 0.2031,
+     "w": 0.5,
+     "h": 0.0359,
+     "txt": "e eu nem gosto",
+     "legenda": true
+    }
+   ],
+   "texto": "e eu nem gosto",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    69
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 22.1,
+   "x_centro": 42.2,
+   "largura": 50.0,
+   "duracao": 0.2,
+   "adianta_s": 0.04
+  },
+  {
+   "inicio": 12.6,
+   "fim": 13.0,
+   "linhas": [
+    {
+     "x": 0.1704,
+     "y": 0.2,
+     "w": 0.5111,
+     "h": 0.0461,
+     "txt": "e eu nem gosto",
+     "legenda": true
+    },
+    {
+     "x": 0.3306,
+     "y": 0.5094,
+     "w": 0.2917,
+     "h": 0.0453,
+     "txt": "TEQUILA",
+     "legenda": true
+    }
+   ],
+   "texto": "e eu nem gosto / TEQUILA",
+   "palavras": 5,
+   "n_linhas": 2,
+   "caixa": "mista",
+   "altura_px": [
+    89,
+    87
+   ],
+   "hierarquia": 1.02,
+   "y_centro": 37.7,
+   "x_centro": 45.1,
+   "largura": 51.1,
+   "duracao": 0.4,
+   "adianta_s": -0.16
+  },
+  {
+   "inicio": 13.0,
+   "fim": 13.6,
+   "linhas": [
+    {
+     "x": 0.1722,
+     "y": 0.2016,
+     "w": 0.5056,
+     "h": 0.0375,
+     "txt": "e eu nem gosto",
+     "legenda": true
+    },
+    {
+     "x": 0.2917,
+     "y": 0.2312,
+     "w": 0.4833,
+     "h": 0.0563,
+     "txt": "de tequila",
+     "legenda": true
+    },
+    {
+     "x": 0.2635,
+     "y": 0.5867,
+     "w": 0.2897,
+     "h": 0.0454,
+     "txt": "TEQUILA",
+     "legenda": true
+    }
+   ],
+   "texto": "e eu nem gosto / de tequila / TEQUILA",
+   "palavras": 7,
+   "n_linhas": 3,
+   "caixa": "mista",
+   "altura_px": [
+    72,
+    108,
+    87
+   ],
+   "hierarquia": 1.5,
+   "y_centro": 41.7,
+   "x_centro": 45.6,
+   "largura": 50.6,
+   "duracao": 0.6,
+   "adianta_s": -0.56
+  },
+  {
+   "inicio": 13.6,
+   "fim": 13.799999999999999,
+   "linhas": [
+    {
+     "x": 0.1528,
+     "y": 0.3969,
+     "w": 0.6861,
+     "h": 0.0531,
+     "txt": "mas o branding",
+     "legenda": true
+    },
+    {
+     "x": 0.2888,
+     "y": 0.5826,
+     "w": 0.2613,
+     "h": 0.041,
+     "txt": "TEQUILA",
+     "legenda": true
+    }
+   ],
+   "texto": "mas o branding / TEQUILA",
+   "palavras": 4,
+   "n_linhas": 2,
+   "caixa": "mista",
+   "altura_px": [
+    102,
+    79
+   ],
+   "hierarquia": 1.3,
+   "y_centro": 51.0,
+   "x_centro": 45.8,
+   "largura": 68.6,
+   "duracao": 0.2,
+   "adianta_s": 0.06
+  },
+  {
+   "inicio": 13.8,
+   "fim": 14.399999999999999,
+   "linhas": [
+    {
+     "x": 0.1556,
+     "y": 0.3969,
+     "w": 0.6861,
+     "h": 0.0516,
+     "txt": "mas o branding",
+     "legenda": true
+    }
+   ],
+   "texto": "mas o branding",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    99
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 42.3,
+   "x_centro": 49.9,
+   "largura": 68.6,
+   "duracao": 0.6,
+   "adianta_s": -0.14
+  },
+  {
+   "inicio": 14.4,
+   "fim": 14.6,
+   "linhas": [
+    {
+     "x": 0.1528,
+     "y": 0.3969,
+     "w": 0.6861,
+     "h": 0.0516,
+     "txt": "mas o branding",
+     "legenda": true
+    },
+    {
+     "x": 0.1639,
+     "y": 0.4469,
+     "w": 0.1306,
+     "h": 0.0344,
+     "txt": "e a",
+     "legenda": true
+    }
+   ],
+   "texto": "mas o branding / e a",
+   "palavras": 5,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    99,
+    66
+   ],
+   "hierarquia": 1.5,
+   "y_centro": 43.9,
+   "x_centro": 36.3,
+   "largura": 68.6,
+   "duracao": 0.2,
+   "adianta_s": -0.74
+  },
+  {
+   "inicio": 14.6,
+   "fim": 15.0,
+   "linhas": [
+    {
+     "x": 0.1481,
+     "y": 0.3914,
+     "w": 0.6963,
+     "h": 0.0547,
+     "txt": "mas o branding",
+     "legenda": true
+    },
+    {
+     "x": 0.1583,
+     "y": 0.4359,
+     "w": 0.6833,
+     "h": 0.0484,
+     "txt": "e a experiência",
+     "legenda": true
+    }
+   ],
+   "texto": "mas o branding / e a experiência",
+   "palavras": 6,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    105,
+    93
+   ],
+   "hierarquia": 1.13,
+   "y_centro": 43.8,
+   "x_centro": 49.8,
+   "largura": 69.6,
+   "duracao": 0.4,
+   "adianta_s": -0.94
+  },
+  {
+   "inicio": 15.0,
+   "fim": 15.799999999999999,
+   "linhas": [
+    {
+     "x": 0.1556,
+     "y": 0.3969,
+     "w": 0.6861,
+     "h": 0.0516,
+     "txt": "mas o branding",
+     "legenda": true
+    },
+    {
+     "x": 0.1639,
+     "y": 0.4391,
+     "w": 0.675,
+     "h": 0.0469,
+     "txt": "e a experiência",
+     "legenda": true
+    },
+    {
+     "x": 0.1575,
+     "y": 0.4772,
+     "w": 0.6823,
+     "h": 0.0816,
+     "txt": "do usuario",
+     "legenda": true
+    }
+   ],
+   "texto": "mas o branding / e a experiência / do usuario",
+   "palavras": 8,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    99,
+    90,
+    157
+   ],
+   "hierarquia": 1.74,
+   "y_centro": 47.8,
+   "x_centro": 50.0,
+   "largura": 68.6,
+   "duracao": 0.8,
+   "adianta_s": -1.34
+  },
+  {
+   "inicio": 15.8,
+   "fim": 16.0,
+   "linhas": [
+    {
+     "x": 0.1556,
+     "y": 0.3969,
+     "w": 0.6833,
+     "h": 0.0516,
+     "txt": "mas o branding",
+     "legenda": true
+    },
+    {
+     "x": 0.1611,
+     "y": 0.4391,
+     "w": 0.675,
+     "h": 0.0469,
+     "txt": "e a experiência",
+     "legenda": true
+    }
+   ],
+   "texto": "mas o branding / e a experiência",
+   "palavras": 6,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    99,
+    90
+   ],
+   "hierarquia": 1.1,
+   "y_centro": 44.1,
+   "x_centro": 49.8,
+   "largura": 68.3,
+   "duracao": 0.2,
+   "adianta_s": null
+  },
+  {
+   "inicio": 16.2,
+   "fim": 16.599999999999998,
+   "linhas": [
+    {
+     "x": 0.35,
+     "y": 0.4922,
+     "w": 0.2917,
+     "h": 0.0219,
+     "txt": "uma marca",
+     "legenda": true
+    }
+   ],
+   "texto": "uma marca",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    42
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 49.6,
+   "largura": 29.2,
+   "duracao": 0.4,
+   "adianta_s": -0.16
+  },
+  {
+   "inicio": 16.6,
+   "fim": 16.8,
+   "linhas": [
+    {
+     "x": 0.303,
+     "y": 0.4403,
+     "w": 0.4311,
+     "h": 0.0776,
+     "txt": "super",
+     "legenda": true
+    }
+   ],
+   "texto": "super",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    149
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 47.9,
+   "x_centro": 51.9,
+   "largura": 43.1,
+   "duracao": 0.2,
+   "adianta_s": -0.1
+  },
+  {
+   "inicio": 17.0,
+   "fim": 17.2,
+   "linhas": [
+    {
+     "x": 0.2692,
+     "y": 0.4371,
+     "w": 0.4643,
+     "h": 0.0758,
+     "txt": "super",
+     "legenda": true
+    }
+   ],
+   "texto": "super",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    146
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 47.5,
+   "x_centro": 50.1,
+   "largura": 46.4,
+   "duracao": 0.2,
+   "adianta_s": -0.5
+  },
+  {
+   "inicio": 17.2,
+   "fim": 17.8,
+   "linhas": [
+    {
+     "x": 0.3417,
+     "y": 0.4891,
+     "w": 0.3306,
+     "h": 0.0281,
+     "txt": "e depois que",
+     "legenda": true
+    }
+   ],
+   "texto": "e depois que",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    54
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.7,
+   "largura": 33.1,
+   "duracao": 0.6,
+   "adianta_s": 0.06
+  },
+  {
+   "inicio": 17.8,
+   "fim": 18.0,
+   "linhas": [
+    {
+     "x": 0.3833,
+     "y": 0.4875,
+     "w": 0.2389,
+     "h": 0.0266,
+     "txt": "a Kendall",
+     "legenda": true
+    }
+   ],
+   "texto": "a Kendall",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    51
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 50.3,
+   "largura": 23.9,
+   "duracao": 0.2,
+   "adianta_s": -0.08
+  },
+  {
+   "inicio": 18.0,
+   "fim": 18.4,
+   "linhas": [
+    {
+     "x": 0.3997,
+     "y": 0.4883,
+     "w": 0.1923,
+     "h": 0.0281,
+     "txt": "revelou",
+     "legenda": true
+    }
+   ],
+   "texto": "revelou",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    54
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.6,
+   "largura": 19.2,
+   "duracao": 0.4,
+   "adianta_s": -0.02
+  },
+  {
+   "inicio": 18.4,
+   "fim": 19.0,
+   "linhas": [
+    {
+     "x": 0.3355,
+     "y": 0.4877,
+     "w": 0.337,
+     "h": 0.0277,
+     "txt": "que era dona",
+     "legenda": true
+    }
+   ],
+   "texto": "que era dona",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    53
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.4,
+   "largura": 33.7,
+   "duracao": 0.6,
+   "adianta_s": 0.06
+  },
+  {
+   "inicio": 19.2,
+   "fim": 19.599999999999998,
+   "linhas": [
+    {
+     "x": 0.3944,
+     "y": 0.4889,
+     "w": 0.2085,
+     "h": 0.0285,
+     "txt": "vocês já",
+     "legenda": true
+    }
+   ],
+   "texto": "vocês já",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    55
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 49.9,
+   "largura": 20.8,
+   "duracao": 0.4,
+   "adianta_s": -0.2
+  },
+  {
+   "inicio": 19.6,
+   "fim": 20.2,
+   "linhas": [
+    {
+     "x": 0.3194,
+     "y": 0.4875,
+     "w": 0.3556,
+     "h": 0.0312,
+     "txt": "imaginam né?",
+     "legenda": true
+    }
+   ],
+   "texto": "imaginam né?",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    60
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 49.7,
+   "largura": 35.6,
+   "duracao": 0.6,
+   "adianta_s": -0.22
+  },
+  {
+   "inicio": 20.2,
+   "fim": 20.599999999999998,
+   "linhas": [
+    {
+     "x": 0.3027,
+     "y": 0.4826,
+     "w": 0.3974,
+     "h": 0.0443,
+     "txt": "virou hype",
+     "legenda": true
+    }
+   ],
+   "texto": "virou hype",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    85
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.5,
+   "x_centro": 50.1,
+   "largura": 39.7,
+   "duracao": 0.4,
+   "adianta_s": -0.14
+  },
+  {
+   "inicio": 20.6,
+   "fim": 21.4,
+   "linhas": [
+    {
+     "x": 0.2222,
+     "y": 0.4844,
+     "w": 0.5556,
+     "h": 0.0359,
+     "txt": "no mundo todo",
+     "legenda": true
+    }
+   ],
+   "texto": "no mundo todo",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    69
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.0,
+   "largura": 55.6,
+   "duracao": 0.8,
+   "adianta_s": -0.04
+  },
+  {
+   "inicio": 21.4,
+   "fim": 21.8,
+   "linhas": [
+    {
+     "x": 0.3497,
+     "y": 0.4864,
+     "w": 0.2923,
+     "h": 0.0288,
+     "txt": "e a Kendall",
+     "legenda": true
+    }
+   ],
+   "texto": "e a Kendall",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    55
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 49.6,
+   "largura": 29.2,
+   "duracao": 0.4,
+   "adianta_s": -0.08
+  },
+  {
+   "inicio": 21.8,
+   "fim": 22.4,
+   "linhas": [
+    {
+     "x": 0.3472,
+     "y": 0.4891,
+     "w": 0.3083,
+     "h": 0.025,
+     "txt": "até inventou",
+     "legenda": true
+    }
+   ],
+   "texto": "até inventou",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 30.8,
+   "duracao": 0.6,
+   "adianta_s": -0.14
+  },
+  {
+   "inicio": 22.4,
+   "fim": 23.0,
+   "linhas": [
+    {
+     "x": 0.322,
+     "y": 0.4894,
+     "w": 0.356,
+     "h": 0.032,
+     "txt": "um serviço de",
+     "legenda": true
+    }
+   ],
+   "texto": "um serviço de",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    61
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.5,
+   "x_centro": 50.0,
+   "largura": 35.6,
+   "duracao": 0.6,
+   "adianta_s": -0.12
+  },
+  {
+   "inicio": 23.0,
+   "fim": 23.4,
+   "linhas": [
+    {
+     "x": 0.3971,
+     "y": 0.4888,
+     "w": 0.203,
+     "h": 0.0301,
+     "txt": "delivery",
+     "legenda": true
+    }
+   ],
+   "texto": "delivery",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    58
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.4,
+   "x_centro": 49.9,
+   "largura": 20.3,
+   "duracao": 0.4,
+   "adianta_s": 0.02
+  },
+  {
+   "inicio": 24.0,
+   "fim": 24.4,
+   "linhas": [
+    {
+     "x": 0.3998,
+     "y": 0.4917,
+     "w": 0.2003,
+     "h": 0.0213,
+     "txt": "com um",
+     "legenda": true
+    }
+   ],
+   "texto": "com um",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    41
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.0,
+   "largura": 20.0,
+   "duracao": 0.4,
+   "adianta_s": -0.04
+  },
+  {
+   "inicio": 24.4,
+   "fim": 25.0,
+   "linhas": [
+    {
+     "x": 0.3083,
+     "y": 0.4875,
+     "w": 0.3806,
+     "h": 0.0281,
+     "txt": "caminhãozinho",
+     "legenda": true
+    }
+   ],
+   "texto": "caminhãozinho",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    54
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.9,
+   "largura": 38.1,
+   "duracao": 0.6,
+   "adianta_s": -0.18
+  },
+  {
+   "inicio": 25.2,
+   "fim": 25.8,
+   "linhas": [
+    {
+     "x": 0.2519,
+     "y": 0.4875,
+     "w": 0.4889,
+     "h": 0.0375,
+     "txt": "em bares próximos",
+     "legenda": true
+    }
+   ],
+   "texto": "em bares próximos",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    72
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.6,
+   "x_centro": 49.6,
+   "largura": 48.9,
+   "duracao": 0.6,
+   "adianta_s": -0.5
+  },
+  {
+   "inicio": 26.4,
+   "fim": 27.0,
+   "linhas": [
+    {
+     "x": 0.3389,
+     "y": 0.4891,
+     "w": 0.3333,
+     "h": 0.025,
+     "txt": "de faculdade",
+     "legenda": true
+    }
+   ],
+   "texto": "de faculdade",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.6,
+   "largura": 33.3,
+   "duracao": 0.6,
+   "adianta_s": -0.18
+  },
+  {
+   "inicio": 27.0,
+   "fim": 27.599999999999998,
+   "linhas": [
+    {
+     "x": 0.3444,
+     "y": 0.4891,
+     "w": 0.3278,
+     "h": 0.025,
+     "txt": "e ela mesma",
+     "legenda": true
+    }
+   ],
+   "texto": "e ela mesma",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.8,
+   "largura": 32.8,
+   "duracao": 0.6,
+   "adianta_s": -0.2
+  },
+  {
+   "inicio": 27.6,
+   "fim": 28.2,
+   "linhas": [
+    {
+     "x": 0.3858,
+     "y": 0.4867,
+     "w": 0.2283,
+     "h": 0.0281,
+     "txt": "servia os",
+     "legenda": true
+    }
+   ],
+   "texto": "servia os",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    54
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 50.0,
+   "largura": 22.8,
+   "duracao": 0.6,
+   "adianta_s": 0.1
+  },
+  {
+   "inicio": 28.2,
+   "fim": 29.0,
+   "linhas": [
+    {
+     "x": 0.3306,
+     "y": 0.4891,
+     "w": 0.3417,
+     "h": 0.025,
+     "txt": "universitários",
+     "legenda": true
+    }
+   ],
+   "texto": "universitários",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 34.2,
+   "duracao": 0.8,
+   "adianta_s": -0.06
+  },
+  {
+   "inicio": 29.2,
+   "fim": 29.8,
+   "linhas": [
+    {
+     "x": 0.1444,
+     "y": 0.3922,
+     "w": 0.6083,
+     "h": 0.0437,
+     "txt": "não dá pra negar",
+     "legenda": true
+    }
+   ],
+   "texto": "não dá pra negar",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    84
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 41.4,
+   "x_centro": 44.9,
+   "largura": 60.8,
+   "duracao": 0.6,
+   "adianta_s": -0.22
+  },
+  {
+   "inicio": 29.8,
+   "fim": 30.4,
+   "linhas": [
+    {
+     "x": 0.1444,
+     "y": 0.3938,
+     "w": 0.6083,
+     "h": 0.0438,
+     "txt": "não dá pra negar",
+     "legenda": true
+    },
+    {
+     "x": 0.1407,
+     "y": 0.4253,
+     "w": 0.6796,
+     "h": 0.0501,
+     "txt": "que foi uma ótima",
+     "legenda": true
+    }
+   ],
+   "texto": "não dá pra negar / que foi uma ótima",
+   "palavras": 8,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    84,
+    96
+   ],
+   "hierarquia": 1.14,
+   "y_centro": 43.5,
+   "x_centro": 46.5,
+   "largura": 68.0,
+   "duracao": 0.6,
+   "adianta_s": -0.82
+  },
+  {
+   "inicio": 30.4,
+   "fim": 30.599999999999998,
+   "linhas": [
+    {
+     "x": 0.1444,
+     "y": 0.3922,
+     "w": 0.6111,
+     "h": 0.0438,
+     "txt": "não dá pra negar",
+     "legenda": true
+    },
+    {
+     "x": 0.1444,
+     "y": 0.4328,
+     "w": 0.6778,
+     "h": 0.0422,
+     "txt": "que foi uma ótima",
+     "legenda": true
+    },
+    {
+     "x": 0.2991,
+     "y": 0.685,
+     "w": 0.5832,
+     "h": 0.1152,
+     "txt": "DELIVERY",
+     "legenda": true
+    }
+   ],
+   "texto": "não dá pra negar / que foi uma ótima / DELIVERY",
+   "palavras": 9,
+   "n_linhas": 3,
+   "caixa": "mista",
+   "altura_px": [
+    84,
+    81,
+    221
+   ],
+   "hierarquia": 2.73,
+   "y_centro": 59.6,
+   "x_centro": 50.8,
+   "largura": 67.8,
+   "duracao": 0.2,
+   "adianta_s": -1.42
+  },
+  {
+   "inicio": 30.6,
+   "fim": 30.8,
+   "linhas": [
+    {
+     "x": 0.1428,
+     "y": 0.3888,
+     "w": 0.614,
+     "h": 0.0543,
+     "txt": "não dá pra negar",
+     "legenda": true
+    },
+    {
+     "x": 0.1444,
+     "y": 0.4297,
+     "w": 0.6806,
+     "h": 0.0453,
+     "txt": "que foi uma ótima",
+     "legenda": true
+    }
+   ],
+   "texto": "não dá pra negar / que foi uma ótima",
+   "palavras": 8,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    104,
+    87
+   ],
+   "hierarquia": 1.2,
+   "y_centro": 43.2,
+   "x_centro": 46.7,
+   "largura": 68.1,
+   "duracao": 0.2,
+   "adianta_s": -1.62
+  },
+  {
+   "inicio": 30.8,
+   "fim": 31.0,
+   "linhas": [
+    {
+     "x": 0.143,
+     "y": 0.3887,
+     "w": 0.6113,
+     "h": 0.0544,
+     "txt": "não dá pra negar",
+     "legenda": true
+    },
+    {
+     "x": 0.1405,
+     "y": 0.4269,
+     "w": 0.6853,
+     "h": 0.0501,
+     "txt": "que foi uma ótima",
+     "legenda": true
+    },
+    {
+     "x": 0.1243,
+     "y": 0.5888,
+     "w": 0.6596,
+     "h": 0.0802,
+     "txt": "jogada de",
+     "legenda": true
+    }
+   ],
+   "texto": "não dá pra negar / que foi uma ótima / jogada de",
+   "palavras": 10,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    104,
+    96,
+    154
+   ],
+   "hierarquia": 1.6,
+   "y_centro": 52.9,
+   "x_centro": 46.2,
+   "largura": 68.5,
+   "duracao": 0.2,
+   "adianta_s": -1.82
+  },
+  {
+   "inicio": 31.0,
+   "fim": 31.2,
+   "linhas": [
+    {
+     "x": 0.143,
+     "y": 0.3903,
+     "w": 0.6083,
+     "h": 0.0529,
+     "txt": "não dá pra neger",
+     "legenda": true
+    },
+    {
+     "x": 0.1444,
+     "y": 0.4328,
+     "w": 0.6778,
+     "h": 0.0437,
+     "txt": "que foi uma ótima",
+     "legenda": true
+    },
+    {
+     "x": 0.1163,
+     "y": 0.5895,
+     "w": 0.6675,
+     "h": 0.0804,
+     "txt": "jogada de",
+     "legenda": true
+    }
+   ],
+   "texto": "não dá pra neger / que foi uma ótima / jogada de",
+   "palavras": 10,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    102,
+    84,
+    154
+   ],
+   "hierarquia": 1.84,
+   "y_centro": 53.0,
+   "x_centro": 46.0,
+   "largura": 67.8,
+   "duracao": 0.2,
+   "adianta_s": null
+  },
+  {
+   "inicio": 31.2,
+   "fim": 31.4,
+   "linhas": [
+    {
+     "x": 0.1444,
+     "y": 0.3953,
+     "w": 0.6056,
+     "h": 0.0422,
+     "txt": "não dá pra negar",
+     "legenda": true
+    },
+    {
+     "x": 0.1444,
+     "y": 0.4328,
+     "w": 0.6778,
+     "h": 0.0422,
+     "txt": "que foi uma ótima",
+     "legenda": true
+    },
+    {
+     "x": 0.1222,
+     "y": 0.5891,
+     "w": 0.6611,
+     "h": 0.0781,
+     "txt": "jogada de",
+     "legenda": true
+    }
+   ],
+   "texto": "não dá pra negar / que foi uma ótima / jogada de",
+   "palavras": 10,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    81,
+    81,
+    150
+   ],
+   "hierarquia": 1.85,
+   "y_centro": 53.1,
+   "x_centro": 46.1,
+   "largura": 67.8,
+   "duracao": 0.2,
+   "adianta_s": null
+  },
+  {
+   "inicio": 31.4,
+   "fim": 31.599999999999998,
+   "linhas": [
+    {
+     "x": 0.1444,
+     "y": 0.3938,
+     "w": 0.6083,
+     "h": 0.0422,
+     "txt": "não dá pranegar",
+     "legenda": true
+    },
+    {
+     "x": 0.1444,
+     "y": 0.4312,
+     "w": 0.6806,
+     "h": 0.0438,
+     "txt": "que foi uma ótima",
+     "legenda": true
+    },
+    {
+     "x": 0.1206,
+     "y": 0.5789,
+     "w": 0.8504,
+     "h": 0.1188,
+     "txt": "jogada de",
+     "legenda": true
+    },
+    {
+     "x": 0.1443,
+     "y": 0.6528,
+     "w": 0.6363,
+     "h": 0.0725,
+     "txt": "marketing",
+     "legenda": true
+    }
+   ],
+   "texto": "não dá pranegar / que foi uma ótima / jogada de / marketing",
+   "palavras": 10,
+   "n_linhas": 4,
+   "caixa": "minúsculas",
+   "altura_px": [
+    81,
+    84,
+    228,
+    139
+   ],
+   "hierarquia": 2.82,
+   "y_centro": 56.0,
+   "x_centro": 48.5,
+   "largura": 85.0,
+   "duracao": 0.2,
+   "adianta_s": null
+  },
+  {
+   "inicio": 31.6,
+   "fim": 31.8,
+   "linhas": [
+    {
+     "x": 0.1244,
+     "y": 0.557,
+     "w": 0.8807,
+     "h": 0.1266,
+     "txt": "jogada de 1w",
+     "legenda": true
+    }
+   ],
+   "texto": "jogada de 1w",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    243
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 62.0,
+   "x_centro": 56.5,
+   "largura": 88.1,
+   "duracao": 0.2,
+   "adianta_s": -0.8
+  },
+  {
+   "inicio": 31.8,
+   "fim": 32.0,
+   "linhas": [
+    {
+     "x": 0.1276,
+     "y": 0.5902,
+     "w": 0.6558,
+     "h": 0.0758,
+     "txt": "jogada de",
+     "legenda": true
+    }
+   ],
+   "texto": "jogada de",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    146
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 62.8,
+   "x_centro": 45.6,
+   "largura": 65.6,
+   "duracao": 0.2,
+   "adianta_s": -1.0
+  },
+  {
+   "inicio": 32.0,
+   "fim": 32.6,
+   "linhas": [
+    {
+     "x": 0.2639,
+     "y": 0.4891,
+     "w": 0.475,
+     "h": 0.025,
+     "txt": "criar esse universo",
+     "legenda": true
+    }
+   ],
+   "texto": "criar esse universo",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 47.5,
+   "duracao": 0.6,
+   "adianta_s": -0.3
+  },
+  {
+   "inicio": 32.8,
+   "fim": 33.0,
+   "linhas": [
+    {
+     "x": 0.2639,
+     "y": 0.4891,
+     "w": 0.475,
+     "h": 0.025,
+     "txt": "criar esse universo",
+     "legenda": true
+    }
+   ],
+   "texto": "criar esse universo",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 47.5,
+   "duracao": 0.2,
+   "adianta_s": -1.1
+  },
+  {
+   "inicio": 33.0,
+   "fim": 33.2,
+   "linhas": [
+    {
+     "x": 0.25,
+     "y": 0.4891,
+     "w": 0.5,
+     "h": 0.0297,
+     "txt": "de delivery nas unis",
+     "legenda": true
+    }
+   ],
+   "texto": "de delivery nas unis",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    57
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.4,
+   "x_centro": 50.0,
+   "largura": 50.0,
+   "duracao": 0.2,
+   "adianta_s": -0.34
+  },
+  {
+   "inicio": 33.2,
+   "fim": 33.400000000000006,
+   "linhas": [
+    {
+     "x": 0.2528,
+     "y": 0.4891,
+     "w": 0.4972,
+     "h": 0.0266,
+     "txt": "de delivery nas unis",
+     "legenda": true
+    },
+    {
+     "x": 0.4587,
+     "y": 0.7433,
+     "w": 0.2745,
+     "h": 0.0746,
+     "txt": "КОТАВ ШАZ, СЕТАЛЯЗОИАИ",
+     "legenda": true
+    }
+   ],
+   "texto": "de delivery nas unis / КОТАВ ШАZ, СЕТАЛЯЗОИАИ",
+   "palavras": 7,
+   "n_linhas": 2,
+   "caixa": "mista",
+   "altura_px": [
+    51,
+    143
+   ],
+   "hierarquia": 2.8,
+   "y_centro": 65.3,
+   "x_centro": 54.9,
+   "largura": 49.7,
+   "duracao": 0.2,
+   "adianta_s": -0.54
+  },
+  {
+   "inicio": 33.4,
+   "fim": 33.800000000000004,
+   "linhas": [
+    {
+     "x": 0.2528,
+     "y": 0.4891,
+     "w": 0.4972,
+     "h": 0.0281,
+     "txt": "de delivery nas unis",
+     "legenda": true
+    }
+   ],
+   "texto": "de delivery nas unis",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    54
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.1,
+   "largura": 49.7,
+   "duracao": 0.4,
+   "adianta_s": -0.74
+  },
+  {
+   "inicio": 33.8,
+   "fim": 34.0,
+   "linhas": [
+    {
+     "x": 0.237,
+     "y": 0.4875,
+     "w": 0.5333,
+     "h": 0.0417,
+     "txt": "de delivery pasuoist",
+     "legenda": true
+    }
+   ],
+   "texto": "de delivery pasuoist",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    80
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.8,
+   "x_centro": 50.4,
+   "largura": 53.3,
+   "duracao": 0.2,
+   "adianta_s": -1.14
+  },
+  {
+   "inicio": 34.6,
+   "fim": 34.800000000000004,
+   "linhas": [
+    {
+     "x": 0.3465,
+     "y": 0.4905,
+     "w": 0.2264,
+     "h": 0.0331,
+     "txt": "a gen",
+     "legenda": true
+    }
+   ],
+   "texto": "a gen",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    64
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.7,
+   "x_centro": 46.0,
+   "largura": 22.6,
+   "duracao": 0.2,
+   "adianta_s": 0.0
+  },
+  {
+   "inicio": 35.2,
+   "fim": 35.6,
+   "linhas": [
+    {
+     "x": 0.3498,
+     "y": 0.4869,
+     "w": 0.2976,
+     "h": 0.0308,
+     "txt": "e sabe qual",
+     "legenda": true
+    }
+   ],
+   "texto": "e sabe qual",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    59
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.9,
+   "largura": 29.8,
+   "duracao": 0.4,
+   "adianta_s": -0.1
+  },
+  {
+   "inicio": 35.6,
+   "fim": 36.2,
+   "linhas": [
+    {
+     "x": 0.344,
+     "y": 0.4876,
+     "w": 0.3286,
+     "h": 0.0327,
+     "txt": "outra jogada",
+     "legenda": true
+    }
+   ],
+   "texto": "outra jogada",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    63
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.4,
+   "x_centro": 50.8,
+   "largura": 32.9,
+   "duracao": 0.6,
+   "adianta_s": 0.02
+  },
+  {
+   "inicio": 36.2,
+   "fim": 36.800000000000004,
+   "linhas": [
+    {
+     "x": 0.3194,
+     "y": 0.4875,
+     "w": 0.3611,
+     "h": 0.0328,
+     "txt": "de marketing",
+     "legenda": true
+    }
+   ],
+   "texto": "de marketing",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    63
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.4,
+   "x_centro": 50.0,
+   "largura": 36.1,
+   "duracao": 0.6,
+   "adianta_s": 0.06
+  },
+  {
+   "inicio": 36.8,
+   "fim": 37.400000000000006,
+   "linhas": [
+    {
+     "x": 0.3333,
+     "y": 0.4875,
+     "w": 0.3389,
+     "h": 0.0297,
+     "txt": "eles fizeram?",
+     "legenda": true
+    }
+   ],
+   "texto": "eles fizeram?",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    57
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.3,
+   "largura": 33.9,
+   "duracao": 0.6,
+   "adianta_s": -0.1
+  },
+  {
+   "inicio": 37.4,
+   "fim": 38.0,
+   "linhas": [
+    {
+     "x": 0.1602,
+     "y": 0.4829,
+     "w": 0.6797,
+     "h": 0.0764,
+     "txt": "conteudo",
+     "legenda": true
+    }
+   ],
+   "texto": "conteudo",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    147
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 52.1,
+   "x_centro": 50.0,
+   "largura": 68.0,
+   "duracao": 0.6,
+   "adianta_s": 0.04
+  },
+  {
+   "inicio": 38.0,
+   "fim": 38.400000000000006,
+   "linhas": [
+    {
+     "x": 0.2611,
+     "y": 0.4094,
+     "w": 0.4333,
+     "h": 0.0797,
+     "txt": "LO-FI",
+     "legenda": true
+    }
+   ],
+   "texto": "LO-FI",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "MAIÚSCULAS",
+   "altura_px": [
+    153
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 44.9,
+   "x_centro": 47.8,
+   "largura": 43.3,
+   "duracao": 0.4,
+   "adianta_s": -0.08
+  },
+  {
+   "inicio": 38.6,
+   "fim": 39.400000000000006,
+   "linhas": [
+    {
+     "x": 0.2606,
+     "y": 0.4865,
+     "w": 0.4787,
+     "h": 0.0309,
+     "txt": "que é um conteúdo",
+     "legenda": true
+    }
+   ],
+   "texto": "que é um conteúdo",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    59
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.0,
+   "largura": 47.9,
+   "duracao": 0.8,
+   "adianta_s": -0.16
+  },
+  {
+   "inicio": 39.4,
+   "fim": 40.2,
+   "linhas": [
+    {
+     "x": 0.275,
+     "y": 0.4875,
+     "w": 0.4528,
+     "h": 0.0312,
+     "txt": "não tão produzido",
+     "legenda": true
+    }
+   ],
+   "texto": "não tão produzido",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    60
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.1,
+   "largura": 45.3,
+   "duracao": 0.8,
+   "adianta_s": -0.3
+  },
+  {
+   "inicio": 40.4,
+   "fim": 41.0,
+   "linhas": [
+    {
+     "x": 0.3268,
+     "y": 0.486,
+     "w": 0.3489,
+     "h": 0.0316,
+     "txt": "que transmite",
+     "legenda": true
+    }
+   ],
+   "texto": "que transmite",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    61
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 34.9,
+   "duracao": 0.6,
+   "adianta_s": -0.24
+  },
+  {
+   "inicio": 41.0,
+   "fim": 41.6,
+   "linhas": [
+    {
+     "x": 0.322,
+     "y": 0.4866,
+     "w": 0.3616,
+     "h": 0.033,
+     "txt": "uma sensação",
+     "legenda": true
+    }
+   ],
+   "texto": "uma sensação",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    63
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.3,
+   "largura": 36.2,
+   "duracao": 0.6,
+   "adianta_s": -0.2
+  },
+  {
+   "inicio": 41.6,
+   "fim": 42.6,
+   "linhas": [
+    {
+     "x": 0.175,
+     "y": 0.4812,
+     "w": 0.6556,
+     "h": 0.0391,
+     "txt": "de autenticidade",
+     "legenda": true
+    }
+   ],
+   "texto": "de autenticidade",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    75
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 50.3,
+   "largura": 65.6,
+   "duracao": 1.0,
+   "adianta_s": -0.16
+  },
+  {
+   "inicio": 43.0,
+   "fim": 43.6,
+   "linhas": [
+    {
+     "x": 0.2799,
+     "y": 0.4874,
+     "w": 0.4402,
+     "h": 0.0304,
+     "txt": "usando uma copy",
+     "legenda": true
+    }
+   ],
+   "texto": "usando uma copy",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    58
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.0,
+   "largura": 44.0,
+   "duracao": 0.6,
+   "adianta_s": -0.58
+  },
+  {
+   "inicio": 43.6,
+   "fim": 43.800000000000004,
+   "linhas": [
+    {
+     "x": 0.3083,
+     "y": 0.4859,
+     "w": 0.4028,
+     "h": 0.0328,
+     "txt": "mais casual",
+     "legenda": true
+    }
+   ],
+   "texto": "mais casual",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    63
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 51.0,
+   "largura": 40.3,
+   "duracao": 0.2,
+   "adianta_s": -0.24
+  },
+  {
+   "inicio": 44.0,
+   "fim": 44.2,
+   "linhas": [
+    {
+     "x": 0.3083,
+     "y": 0.4875,
+     "w": 0.4,
+     "h": 0.0312,
+     "txt": "mais casual",
+     "legenda": true
+    }
+   ],
+   "texto": "mais casual",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    60
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.8,
+   "largura": 40.0,
+   "duracao": 0.2,
+   "adianta_s": -0.64
+  },
+  {
+   "inicio": 44.2,
+   "fim": 45.2,
+   "linhas": [
+    {
+     "x": 0.2519,
+     "y": 0.4789,
+     "w": 0.5037,
+     "h": 0.0461,
+     "txt": "e descontraída",
+     "legenda": true
+    }
+   ],
+   "texto": "e descontraída",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    89
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.4,
+   "largura": 50.4,
+   "duracao": 1.0,
+   "adianta_s": -0.2
+  },
+  {
+   "inicio": 45.2,
+   "fim": 45.6,
+   "linhas": [
+    {
+     "x": 0.411,
+     "y": 0.4888,
+     "w": 0.1807,
+     "h": 0.0254,
+     "txt": "e disso",
+     "legenda": true
+    }
+   ],
+   "texto": "e disso",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    49
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 18.1,
+   "duracao": 0.4,
+   "adianta_s": -0.12
+  },
+  {
+   "inicio": 45.6,
+   "fim": 46.2,
+   "linhas": [
+    {
+     "x": 0.2306,
+     "y": 0.4719,
+     "w": 0.4611,
+     "h": 0.0656,
+     "txt": "o digital",
+     "legenda": true
+    }
+   ],
+   "texto": "o digital",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    126
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.5,
+   "x_centro": 46.1,
+   "largura": 46.1,
+   "duracao": 0.6,
+   "adianta_s": -0.04
+  },
+  {
+   "inicio": 46.2,
+   "fim": 46.800000000000004,
+   "linhas": [
+    {
+     "x": 0.2306,
+     "y": 0.4734,
+     "w": 0.4556,
+     "h": 0.0641,
+     "txt": "o digital",
+     "legenda": true
+    },
+    {
+     "x": 0.2133,
+     "y": 0.5297,
+     "w": 0.5904,
+     "h": 0.051,
+     "txt": "tá carente.",
+     "legenda": true
+    }
+   ],
+   "texto": "o digital / tá carente.",
+   "palavras": 4,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    123,
+    98
+   ],
+   "hierarquia": 1.26,
+   "y_centro": 52.7,
+   "x_centro": 48.3,
+   "largura": 59.0,
+   "duracao": 0.6,
+   "adianta_s": -0.64
+  },
+  {
+   "inicio": 46.8,
+   "fim": 47.800000000000004,
+   "linhas": [
+    {
+     "x": 0.2938,
+     "y": 0.4866,
+     "w": 0.4154,
+     "h": 0.0324,
+     "txt": "conteúdo e copy",
+     "legenda": true
+    }
+   ],
+   "texto": "conteúdo e copy",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    62
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.2,
+   "largura": 41.5,
+   "duracao": 1.0,
+   "adianta_s": -0.04
+  },
+  {
+   "inicio": 47.8,
+   "fim": 48.6,
+   "linhas": [
+    {
+     "x": 0.15,
+     "y": 0.1812,
+     "w": 0.2028,
+     "h": 0.0359,
+     "txt": "com",
+     "legenda": true
+    },
+    {
+     "x": 0.1528,
+     "y": 0.2141,
+     "w": 0.6694,
+     "h": 0.0547,
+     "txt": "personalidade",
+     "legenda": true
+    }
+   ],
+   "texto": "com / personalidade",
+   "palavras": 2,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    69,
+    105
+   ],
+   "hierarquia": 1.52,
+   "y_centro": 22.5,
+   "x_centro": 36.9,
+   "largura": 66.9,
+   "duracao": 0.8,
+   "adianta_s": -0.18
+  },
+  {
+   "inicio": 48.6,
+   "fim": 48.800000000000004,
+   "linhas": [
+    {
+     "x": 0.15,
+     "y": 0.1812,
+     "w": 0.2028,
+     "h": 0.0359,
+     "txt": "com",
+     "legenda": true
+    }
+   ],
+   "texto": "com",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    69
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 19.9,
+   "x_centro": 25.1,
+   "largura": 20.3,
+   "duracao": 0.2,
+   "adianta_s": -0.98
+  },
+  {
+   "inicio": 48.8,
+   "fim": 49.0,
+   "linhas": [
+    {
+     "x": 0.15,
+     "y": 0.1812,
+     "w": 0.2028,
+     "h": 0.0359,
+     "txt": "com",
+     "legenda": true
+    },
+    {
+     "x": 0.2658,
+     "y": 0.3312,
+     "w": 0.5629,
+     "h": 0.051,
+     "txt": "que contạm",
+     "legenda": true
+    },
+    {
+     "x": 0.4218,
+     "y": 0.3692,
+     "w": 0.4063,
+     "h": 0.046,
+     "txt": "histórias",
+     "legenda": true
+    }
+   ],
+   "texto": "com / que contạm / histórias",
+   "palavras": 4,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    69,
+    98,
+    88
+   ],
+   "hierarquia": 1.42,
+   "y_centro": 29.8,
+   "x_centro": 47.5,
+   "largura": 56.3,
+   "duracao": 0.2,
+   "adianta_s": -1.18
+  },
+  {
+   "inicio": 49.0,
+   "fim": 49.2,
+   "linhas": [
+    {
+     "x": 0.15,
+     "y": 0.1812,
+     "w": 0.2028,
+     "h": 0.0359,
+     "txt": "com",
+     "legenda": true
+    },
+    {
+     "x": 0.1528,
+     "y": 0.2141,
+     "w": 0.6694,
+     "h": 0.0547,
+     "txt": "personalidade",
+     "legenda": true
+    },
+    {
+     "x": 0.2657,
+     "y": 0.3287,
+     "w": 0.5629,
+     "h": 0.0521,
+     "txt": "que contam",
+     "legenda": true
+    },
+    {
+     "x": 0.4191,
+     "y": 0.3708,
+     "w": 0.409,
+     "h": 0.0444,
+     "txt": "histórias",
+     "legenda": true
+    }
+   ],
+   "texto": "com / personalidade / que contam / histórias",
+   "palavras": 5,
+   "n_linhas": 4,
+   "caixa": "minúsculas",
+   "altura_px": [
+    69,
+    105,
+    100,
+    85
+   ],
+   "hierarquia": 1.52,
+   "y_centro": 29.8,
+   "x_centro": 47.7,
+   "largura": 66.9,
+   "duracao": 0.2,
+   "adianta_s": -1.38
+  },
+  {
+   "inicio": 49.2,
+   "fim": 49.400000000000006,
+   "linhas": [
+    {
+     "x": 0.15,
+     "y": 0.1812,
+     "w": 0.2028,
+     "h": 0.0359,
+     "txt": "com",
+     "legenda": true
+    },
+    {
+     "x": 0.1528,
+     "y": 0.2141,
+     "w": 0.6694,
+     "h": 0.0547,
+     "txt": "personalidade",
+     "legenda": true
+    },
+    {
+     "x": 0.4247,
+     "y": 0.3693,
+     "w": 0.4034,
+     "h": 0.0441,
+     "txt": "histórias",
+     "legenda": true
+    }
+   ],
+   "texto": "com / personalidade / histórias",
+   "palavras": 3,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    69,
+    105,
+    85
+   ],
+   "hierarquia": 1.52,
+   "y_centro": 29.7,
+   "x_centro": 45.5,
+   "largura": 66.9,
+   "duracao": 0.2,
+   "adianta_s": -1.58
+  },
+  {
+   "inicio": 49.6,
+   "fim": 50.0,
+   "linhas": [
+    {
+     "x": 0.2852,
+     "y": 0.4857,
+     "w": 0.438,
+     "h": 0.0376,
+     "txt": "e geram valor",
+     "legenda": true
+    }
+   ],
+   "texto": "e geram valor",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    72
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.4,
+   "x_centro": 50.4,
+   "largura": 43.8,
+   "duracao": 0.4,
+   "adianta_s": -0.04
+  },
+  {
+   "inicio": 50.0,
+   "fim": 50.2,
+   "linhas": [
+    {
+     "x": 0.3378,
+     "y": 0.4888,
+     "w": 0.3827,
+     "h": 0.0334,
+     "txt": "geram valor",
+     "legenda": true
+    }
+   ],
+   "texto": "geram valor",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    64
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.6,
+   "x_centro": 52.9,
+   "largura": 38.3,
+   "duracao": 0.2,
+   "adianta_s": -0.28
+  },
+  {
+   "inicio": 50.2,
+   "fim": 50.400000000000006,
+   "linhas": [
+    {
+     "x": 0.2817,
+     "y": 0.4838,
+     "w": 0.4392,
+     "h": 0.0417,
+     "txt": "e gelam valor",
+     "legenda": true
+    }
+   ],
+   "texto": "e gelam valor",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    80
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.5,
+   "x_centro": 50.1,
+   "largura": 43.9,
+   "duracao": 0.2,
+   "adianta_s": -0.64
+  },
+  {
+   "inicio": 50.4,
+   "fim": 51.2,
+   "linhas": [
+    {
+     "x": 0.3468,
+     "y": 0.4704,
+     "w": 0.3259,
+     "h": 0.0357,
+     "txt": "enquanto",
+     "legenda": true
+    },
+    {
+     "x": 0.3306,
+     "y": 0.5078,
+     "w": 0.3417,
+     "h": 0.0266,
+     "txt": "aumentam",
+     "legenda": true
+    }
+   ],
+   "texto": "enquanto / aumentam",
+   "palavras": 2,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    69,
+    51
+   ],
+   "hierarquia": 1.34,
+   "y_centro": 50.2,
+   "x_centro": 50.6,
+   "largura": 34.2,
+   "duracao": 0.8,
+   "adianta_s": -0.16
+  },
+  {
+   "inicio": 51.2,
+   "fim": 51.6,
+   "linhas": [
+    {
+     "x": 0.4167,
+     "y": 0.4906,
+     "w": 0.1667,
+     "h": 0.025,
+     "txt": "o nível",
+     "legenda": true
+    }
+   ],
+   "texto": "o nível",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.0,
+   "largura": 16.7,
+   "duracao": 0.4,
+   "adianta_s": -0.02
+  },
+  {
+   "inicio": 51.6,
+   "fim": 52.0,
+   "linhas": [
+    {
+     "x": 0.1407,
+     "y": 0.4708,
+     "w": 0.7185,
+     "h": 0.0583,
+     "txt": "de consciência",
+     "legenda": true
+    }
+   ],
+   "texto": "de consciência",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    112
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.0,
+   "x_centro": 50.0,
+   "largura": 71.9,
+   "duracao": 0.4,
+   "adianta_s": -0.18
+  },
+  {
+   "inicio": 52.2,
+   "fim": 53.0,
+   "linhas": [
+    {
+     "x": 0.3222,
+     "y": 0.4875,
+     "w": 0.3528,
+     "h": 0.0266,
+     "txt": "sem ficar com",
+     "legenda": true
+    }
+   ],
+   "texto": "sem ficar com",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    51
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 49.9,
+   "largura": 35.3,
+   "duracao": 0.8,
+   "adianta_s": 0.12
+  },
+  {
+   "inicio": 53.0,
+   "fim": 53.6,
+   "linhas": [
+    {
+     "x": 0.3278,
+     "y": 0.4906,
+     "w": 0.3528,
+     "h": 0.0234,
+     "txt": "cara de venda",
+     "legenda": true
+    }
+   ],
+   "texto": "cara de venda",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    45
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.4,
+   "largura": 35.3,
+   "duracao": 0.6,
+   "adianta_s": -0.22
+  },
+  {
+   "inicio": 58.2,
+   "fim": 59.0,
+   "linhas": [
+    {
+     "x": 0.3083,
+     "y": 0.4891,
+     "w": 0.3861,
+     "h": 0.025,
+     "txt": "e assim como a",
+     "legenda": true
+    }
+   ],
+   "texto": "e assim como a",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 38.6,
+   "duracao": 0.8,
+   "adianta_s": -0.24
+  },
+  {
+   "inicio": 59.0,
+   "fim": 59.800000000000004,
+   "linhas": [
+    {
+     "x": 0.2583,
+     "y": 0.4875,
+     "w": 0.4833,
+     "h": 0.0312,
+     "txt": "imagem da Kendall",
+     "legenda": true
+    }
+   ],
+   "texto": "imagem da Kendall",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    60
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.0,
+   "largura": 48.3,
+   "duracao": 0.8,
+   "adianta_s": -0.14
+  },
+  {
+   "inicio": 59.8,
+   "fim": 60.6,
+   "linhas": [
+    {
+     "x": 0.1734,
+     "y": 0.4754,
+     "w": 0.6522,
+     "h": 0.0575,
+     "txt": "potencializou",
+     "legenda": true
+    }
+   ],
+   "texto": "potencializou",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    110
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.4,
+   "x_centro": 50.0,
+   "largura": 65.2,
+   "duracao": 0.8,
+   "adianta_s": -0.16
+  },
+  {
+   "inicio": 60.6,
+   "fim": 61.2,
+   "linhas": [
+    {
+     "x": 0.3111,
+     "y": 0.4922,
+     "w": 0.3806,
+     "h": 0.025,
+     "txt": "a sua marca",
+     "legenda": true
+    }
+   ],
+   "texto": "a sua marca",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.5,
+   "x_centro": 50.1,
+   "largura": 38.1,
+   "duracao": 0.6,
+   "adianta_s": -0.2
+  },
+  {
+   "inicio": 61.2,
+   "fim": 61.800000000000004,
+   "linhas": [
+    {
+     "x": 0.2944,
+     "y": 0.4906,
+     "w": 0.4111,
+     "h": 0.0234,
+     "txt": "seu concorrente",
+     "legenda": true
+    }
+   ],
+   "texto": "seu concorrente",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    45
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.0,
+   "largura": 41.1,
+   "duracao": 0.6,
+   "adianta_s": -0.14
+  },
+  {
+   "inicio": 61.8,
+   "fim": 62.2,
+   "linhas": [
+    {
+     "x": 0.3462,
+     "y": 0.4863,
+     "w": 0.2851,
+     "h": 0.0334,
+     "txt": "que já tem",
+     "legenda": true
+    }
+   ],
+   "texto": "que já tem",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    64
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 48.9,
+   "largura": 28.5,
+   "duracao": 0.4,
+   "adianta_s": -0.1
+  },
+  {
+   "inicio": 62.2,
+   "fim": 63.0,
+   "linhas": [
+    {
+     "x": 0.2778,
+     "y": 0.4891,
+     "w": 0.4472,
+     "h": 0.025,
+     "txt": "um conteudo bom",
+     "legenda": true
+    }
+   ],
+   "texto": "um conteudo bom",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 44.7,
+   "duracao": 0.8,
+   "adianta_s": 0.02
+  },
+  {
+   "inicio": 63.2,
+   "fim": 63.400000000000006,
+   "linhas": [
+    {
+     "x": 0.2306,
+     "y": 0.4875,
+     "w": 0.5444,
+     "h": 0.0297,
+     "txt": "vai ser potencializado",
+     "legenda": true
+    }
+   ],
+   "texto": "vai ser potencializado",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    57
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.3,
+   "largura": 54.4,
+   "duracao": 0.2,
+   "adianta_s": -0.26
+  },
+  {
+   "inicio": 63.4,
+   "fim": 63.6,
+   "linhas": [
+    {
+     "x": 0.2577,
+     "y": 0.4857,
+     "w": 0.5178,
+     "h": 0.0332,
+     "txt": "ai ser potencializado",
+     "legenda": true
+    }
+   ],
+   "texto": "ai ser potencializado",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    64
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 51.7,
+   "largura": 51.8,
+   "duracao": 0.2,
+   "adianta_s": null
+  },
+  {
+   "inicio": 63.6,
+   "fim": 64.2,
+   "linhas": [
+    {
+     "x": 0.23,
+     "y": 0.486,
+     "w": 0.5455,
+     "h": 0.0332,
+     "txt": "vai ser potencializado",
+     "legenda": true
+    }
+   ],
+   "texto": "vai ser potencializado",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    64
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.3,
+   "largura": 54.5,
+   "duracao": 0.6,
+   "adianta_s": -0.66
+  },
+  {
+   "inicio": 64.2,
+   "fim": 64.60000000000001,
+   "linhas": [
+    {
+     "x": 0.3552,
+     "y": 0.4861,
+     "w": 0.2813,
+     "h": 0.0293,
+     "txt": "ainda mais",
+     "legenda": true
+    }
+   ],
+   "texto": "ainda mais",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    56
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 49.6,
+   "largura": 28.1,
+   "duracao": 0.4,
+   "adianta_s": -0.18
+  },
+  {
+   "inicio": 64.6,
+   "fim": 65.0,
+   "linhas": [
+    {
+     "x": 0.3916,
+     "y": 0.4888,
+     "w": 0.2197,
+     "h": 0.0256,
+     "txt": "com a lA",
+     "legenda": true
+    }
+   ],
+   "texto": "com a lA",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    49
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 22.0,
+   "duracao": 0.4,
+   "adianta_s": -0.02
+  },
+  {
+   "inicio": 65.0,
+   "fim": 65.60000000000001,
+   "linhas": [
+    {
+     "x": 0.3167,
+     "y": 0.4891,
+     "w": 0.3694,
+     "h": 0.025,
+     "txt": "e eu não tenho",
+     "legenda": true
+    }
+   ],
+   "texto": "e eu não tenho",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 36.9,
+   "duracao": 0.6,
+   "adianta_s": 0.02
+  },
+  {
+   "inicio": 65.6,
+   "fim": 66.2,
+   "linhas": [
+    {
+     "x": 0.3184,
+     "y": 0.4871,
+     "w": 0.3632,
+     "h": 0.0382,
+     "txt": "a influência",
+     "legenda": true
+    }
+   ],
+   "texto": "a influência",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    73
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.6,
+   "x_centro": 50.0,
+   "largura": 36.3,
+   "duracao": 0.6,
+   "adianta_s": -0.14
+  },
+  {
+   "inicio": 66.8,
+   "fim": 67.2,
+   "linhas": [
+    {
+     "x": 0.3222,
+     "y": 0.4859,
+     "w": 0.35,
+     "h": 0.0312,
+     "txt": "ou a beleza",
+     "legenda": true
+    }
+   ],
+   "texto": "ou a beleza",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    60
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.7,
+   "largura": 35.0,
+   "duracao": 0.4,
+   "adianta_s": -0.06
+  },
+  {
+   "inicio": 67.2,
+   "fim": 67.60000000000001,
+   "linhas": [
+    {
+     "x": 0.3333,
+     "y": 0.4833,
+     "w": 0.3333,
+     "h": 0.0417,
+     "txt": "da kendall",
+     "legenda": true
+    }
+   ],
+   "texto": "da kendall",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    80
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.4,
+   "x_centro": 50.0,
+   "largura": 33.3,
+   "duracao": 0.4,
+   "adianta_s": -0.02
+  },
+  {
+   "inicio": 67.6,
+   "fim": 68.0,
+   "linhas": [
+    {
+     "x": 0.3439,
+     "y": 0.4769,
+     "w": 0.3095,
+     "h": 0.0494,
+     "txt": "e não",
+     "legenda": true
+    }
+   ],
+   "texto": "e não",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    95
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.9,
+   "largura": 30.9,
+   "duracao": 0.4,
+   "adianta_s": 0.06
+  },
+  {
+   "inicio": 68.0,
+   "fim": 68.4,
+   "linhas": [
+    {
+     "x": 0.3556,
+     "y": 0.4875,
+     "w": 0.2833,
+     "h": 0.0266,
+     "txt": "eu não vou",
+     "legenda": true
+    }
+   ],
+   "texto": "eu não vou",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    51
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 49.7,
+   "largura": 28.3,
+   "duracao": 0.4,
+   "adianta_s": 0.02
+  },
+  {
+   "inicio": 68.4,
+   "fim": 69.2,
+   "linhas": [
+    {
+     "x": 0.2667,
+     "y": 0.4875,
+     "w": 0.4667,
+     "h": 0.0312,
+     "txt": "te entregar tequila",
+     "legenda": true
+    }
+   ],
+   "texto": "te entregar tequila",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    60
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.0,
+   "largura": 46.7,
+   "duracao": 0.8,
+   "adianta_s": -0.04
+  },
+  {
+   "inicio": 69.2,
+   "fim": 69.4,
+   "linhas": [
+    {
+     "x": 0.2935,
+     "y": 0.486,
+     "w": 0.4157,
+     "h": 0.0333,
+     "txt": "na porta de casa",
+     "legenda": true
+    }
+   ],
+   "texto": "na porta de casa",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    64
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.1,
+   "largura": 41.6,
+   "duracao": 0.2,
+   "adianta_s": -0.12
+  },
+  {
+   "inicio": 69.4,
+   "fim": 69.60000000000001,
+   "linhas": [
+    {
+     "x": 0.2856,
+     "y": 0.4872,
+     "w": 0.4206,
+     "h": 0.0311,
+     "txt": "n porta de casa",
+     "legenda": true
+    }
+   ],
+   "texto": "n porta de casa",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    60
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 49.6,
+   "largura": 42.1,
+   "duracao": 0.2,
+   "adianta_s": null
+  },
+  {
+   "inicio": 69.6,
+   "fim": 70.0,
+   "linhas": [
+    {
+     "x": 0.2938,
+     "y": 0.4872,
+     "w": 0.4151,
+     "h": 0.031,
+     "txt": "na porta de casa",
+     "legenda": true
+    }
+   ],
+   "texto": "na porta de casa",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    60
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.1,
+   "largura": 41.5,
+   "duracao": 0.4,
+   "adianta_s": -0.52
+  },
+  {
+   "inicio": 70.0,
+   "fim": 70.60000000000001,
+   "linhas": [
+    {
+     "x": 0.2583,
+     "y": 0.2641,
+     "w": 0.3389,
+     "h": 0.025,
+     "txt": "mas eu tenho",
+     "legenda": true
+    }
+   ],
+   "texto": "mas eu tenho",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 27.7,
+   "x_centro": 42.8,
+   "largura": 33.9,
+   "duracao": 0.6,
+   "adianta_s": -0.08
+  },
+  {
+   "inicio": 70.6,
+   "fim": 71.2,
+   "linhas": [
+    {
+     "x": 0.2583,
+     "y": 0.2641,
+     "w": 0.3361,
+     "h": 0.025,
+     "txt": "mas eu tenho",
+     "legenda": true
+    },
+    {
+     "x": 0.2556,
+     "y": 0.2938,
+     "w": 0.3528,
+     "h": 0.0281,
+     "txt": "algo que pode",
+     "legenda": true
+    }
+   ],
+   "texto": "mas eu tenho / algo que pode",
+   "palavras": 6,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48,
+    54
+   ],
+   "hierarquia": 1.12,
+   "y_centro": 29.3,
+   "x_centro": 42.9,
+   "largura": 35.3,
+   "duracao": 0.6,
+   "adianta_s": -0.68
+  },
+  {
+   "inicio": 71.2,
+   "fim": 71.60000000000001,
+   "linhas": [
+    {
+     "x": 0.2583,
+     "y": 0.2641,
+     "w": 0.3361,
+     "h": 0.025,
+     "txt": "mas eu tenho",
+     "legenda": true
+    },
+    {
+     "x": 0.2556,
+     "y": 0.2938,
+     "w": 0.3528,
+     "h": 0.0281,
+     "txt": "algo que pode",
+     "legenda": true
+    },
+    {
+     "x": 0.2525,
+     "y": 0.3192,
+     "w": 0.3673,
+     "h": 0.0366,
+     "txt": "realmente",
+     "legenda": true
+    }
+   ],
+   "texto": "mas eu tenho / algo que pode / realmente",
+   "palavras": 7,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48,
+    54,
+    70
+   ],
+   "hierarquia": 1.46,
+   "y_centro": 31.0,
+   "x_centro": 43.1,
+   "largura": 36.7,
+   "duracao": 0.4,
+   "adianta_s": -1.28
+  },
+  {
+   "inicio": 71.6,
+   "fim": 72.2,
+   "linhas": [
+    {
+     "x": 0.2583,
+     "y": 0.2641,
+     "w": 0.3361,
+     "h": 0.025,
+     "txt": "mas eu tenho",
+     "legenda": true
+    },
+    {
+     "x": 0.2556,
+     "y": 0.2938,
+     "w": 0.3528,
+     "h": 0.0281,
+     "txt": "algo que pode",
+     "legenda": true
+    },
+    {
+     "x": 0.2524,
+     "y": 0.3191,
+     "w": 0.3674,
+     "h": 0.0369,
+     "txt": "realmente",
+     "legenda": true
+    },
+    {
+     "x": 0.1361,
+     "y": 0.4422,
+     "w": 0.6278,
+     "h": 0.0531,
+     "txt": "transformar",
+     "legenda": true
+    }
+   ],
+   "texto": "mas eu tenho / algo que pode / realmente / transformar",
+   "palavras": 8,
+   "n_linhas": 4,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48,
+    54,
+    71,
+    102
+   ],
+   "hierarquia": 2.12,
+   "y_centro": 38.0,
+   "x_centro": 43.6,
+   "largura": 62.8,
+   "duracao": 0.6,
+   "adianta_s": -1.68
+  },
+  {
+   "inicio": 72.2,
+   "fim": 72.8,
+   "linhas": [
+    {
+     "x": 0.2583,
+     "y": 0.2641,
+     "w": 0.3361,
+     "h": 0.025,
+     "txt": "mas eu tenho",
+     "legenda": true
+    },
+    {
+     "x": 0.2556,
+     "y": 0.2938,
+     "w": 0.3528,
+     "h": 0.0281,
+     "txt": "algo que pode",
+     "legenda": true
+    },
+    {
+     "x": 0.2524,
+     "y": 0.3191,
+     "w": 0.3674,
+     "h": 0.0369,
+     "txt": "realmente",
+     "legenda": true
+    },
+    {
+     "x": 0.1361,
+     "y": 0.4422,
+     "w": 0.6278,
+     "h": 0.0531,
+     "txt": "transformar",
+     "legenda": true
+    },
+    {
+     "x": 0.2941,
+     "y": 0.497,
+     "w": 0.498,
+     "h": 0.0466,
+     "txt": "seu negócio.",
+     "legenda": true
+    }
+   ],
+   "texto": "mas eu tenho / algo que pode / realmente / transformar / seu negócio.",
+   "palavras": 10,
+   "n_linhas": 5,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48,
+    54,
+    71,
+    102,
+    89
+   ],
+   "hierarquia": 2.12,
+   "y_centro": 40.4,
+   "x_centro": 45.8,
+   "largura": 62.8,
+   "duracao": 0.6,
+   "adianta_s": null
+  },
+  {
+   "inicio": 72.8,
+   "fim": 73.2,
+   "linhas": [
+    {
+     "x": 0.4027,
+     "y": 0.4873,
+     "w": 0.1974,
+     "h": 0.0269,
+     "txt": "se você",
+     "legenda": true
+    }
+   ],
+   "texto": "se você",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    52
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 50.1,
+   "largura": 19.7,
+   "duracao": 0.4,
+   "adianta_s": -0.14
+  },
+  {
+   "inicio": 73.2,
+   "fim": 74.0,
+   "linhas": [
+    {
+     "x": 0.3222,
+     "y": 0.4891,
+     "w": 0.3556,
+     "h": 0.025,
+     "txt": "tá cansado de",
+     "legenda": true
+    }
+   ],
+   "texto": "tá cansado de",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.0,
+   "largura": 35.6,
+   "duracao": 0.8,
+   "adianta_s": -0.14
+  },
+  {
+   "inicio": 74.0,
+   "fim": 74.60000000000001,
+   "linhas": [
+    {
+     "x": 0.1694,
+     "y": 0.2344,
+     "w": 0.5583,
+     "h": 0.0375,
+     "txt": "criar conteúdo",
+     "legenda": true
+    }
+   ],
+   "texto": "criar conteúdo",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    72
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 25.3,
+   "x_centro": 44.9,
+   "largura": 55.8,
+   "duracao": 0.6,
+   "adianta_s": -0.12
+  },
+  {
+   "inicio": 74.6,
+   "fim": 75.2,
+   "linhas": [
+    {
+     "x": 0.1694,
+     "y": 0.2344,
+     "w": 0.5583,
+     "h": 0.0375,
+     "txt": "criar conteúdo",
+     "legenda": true
+    },
+    {
+     "x": 0.172,
+     "y": 0.2743,
+     "w": 0.4365,
+     "h": 0.0451,
+     "txt": "e não ter",
+     "legenda": true
+    }
+   ],
+   "texto": "criar conteúdo / e não ter",
+   "palavras": 5,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    72,
+    87
+   ],
+   "hierarquia": 1.2,
+   "y_centro": 27.7,
+   "x_centro": 41.9,
+   "largura": 55.8,
+   "duracao": 0.6,
+   "adianta_s": -0.72
+  },
+  {
+   "inicio": 75.2,
+   "fim": 75.60000000000001,
+   "linhas": [
+    {
+     "x": 0.1667,
+     "y": 0.2359,
+     "w": 0.5583,
+     "h": 0.0359,
+     "txt": "criar conteudo",
+     "legenda": true
+    },
+    {
+     "x": 0.1693,
+     "y": 0.273,
+     "w": 0.4392,
+     "h": 0.0461,
+     "txt": "e não ter",
+     "legenda": true
+    },
+    {
+     "x": 0.1721,
+     "y": 0.3184,
+     "w": 0.4502,
+     "h": 0.0445,
+     "txt": "resultado",
+     "legenda": true
+    }
+   ],
+   "texto": "criar conteudo / e não ter / resultado",
+   "palavras": 6,
+   "n_linhas": 3,
+   "caixa": "minúsculas",
+   "altura_px": [
+    69,
+    89,
+    85
+   ],
+   "hierarquia": 1.28,
+   "y_centro": 29.9,
+   "x_centro": 41.1,
+   "largura": 55.8,
+   "duracao": 0.4,
+   "adianta_s": -1.32
+  },
+  {
+   "inicio": 75.6,
+   "fim": 76.2,
+   "linhas": [
+    {
+     "x": 0.1667,
+     "y": 0.2359,
+     "w": 0.5583,
+     "h": 0.0359,
+     "txt": "criar conteudo",
+     "legenda": true
+    },
+    {
+     "x": 0.1693,
+     "y": 0.273,
+     "w": 0.4391,
+     "h": 0.0461,
+     "txt": "e não ter",
+     "legenda": true
+    },
+    {
+     "x": 0.1692,
+     "y": 0.3181,
+     "w": 0.4532,
+     "h": 0.0451,
+     "txt": "resultado",
+     "legenda": true
+    },
+    {
+     "x": 0.3189,
+     "y": 0.3577,
+     "w": 0.5511,
+     "h": 0.0628,
+     "txt": "em vendas,",
+     "legenda": true
+    }
+   ],
+   "texto": "criar conteudo / e não ter / resultado / em vendas,",
+   "palavras": 8,
+   "n_linhas": 4,
+   "caixa": "minúsculas",
+   "altura_px": [
+    69,
+    89,
+    87,
+    121
+   ],
+   "hierarquia": 1.75,
+   "y_centro": 32.8,
+   "x_centro": 45.6,
+   "largura": 55.8,
+   "duracao": 0.6,
+   "adianta_s": -1.72
+  },
+  {
+   "inicio": 76.2,
+   "fim": 76.8,
+   "linhas": [
+    {
+     "x": 0.35,
+     "y": 0.4891,
+     "w": 0.2944,
+     "h": 0.025,
+     "txt": "cá estou eu",
+     "legenda": true
+    }
+   ],
+   "texto": "cá estou eu",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.7,
+   "largura": 29.4,
+   "duracao": 0.6,
+   "adianta_s": 0.04
+  },
+  {
+   "inicio": 76.8,
+   "fim": 77.60000000000001,
+   "linhas": [
+    {
+     "x": 0.2111,
+     "y": 0.4844,
+     "w": 0.5778,
+     "h": 0.0391,
+     "txt": "com meu próprio",
+     "legenda": true
+    }
+   ],
+   "texto": "com meu próprio",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    75
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.4,
+   "x_centro": 50.0,
+   "largura": 57.8,
+   "duracao": 0.8,
+   "adianta_s": -0.02
+  },
+  {
+   "inicio": 77.6,
+   "fim": 77.8,
+   "linhas": [
+    {
+     "x": 0.2111,
+     "y": 0.4844,
+     "w": 0.5778,
+     "h": 0.0391,
+     "txt": "com meu próprio",
+     "legenda": true
+    },
+    {
+     "x": 0.1472,
+     "y": 0.5172,
+     "w": 0.6333,
+     "h": 0.0453,
+     "txt": "delivery system",
+     "legenda": true
+    }
+   ],
+   "texto": "com meu próprio / delivery system",
+   "palavras": 5,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    75,
+    87
+   ],
+   "hierarquia": 1.16,
+   "y_centro": 52.3,
+   "x_centro": 48.2,
+   "largura": 63.3,
+   "duracao": 0.2,
+   "adianta_s": -0.82
+  },
+  {
+   "inicio": 77.8,
+   "fim": 78.0,
+   "linhas": [
+    {
+     "x": 0.1722,
+     "y": 0.4859,
+     "w": 0.6139,
+     "h": 0.0375,
+     "txt": "ccom meu próprio",
+     "legenda": true
+    }
+   ],
+   "texto": "ccom meu próprio",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    72
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.5,
+   "x_centro": 47.9,
+   "largura": 61.4,
+   "duracao": 0.2,
+   "adianta_s": null
+  },
+  {
+   "inicio": 78.0,
+   "fim": 78.2,
+   "linhas": [
+    {
+     "x": 0.2074,
+     "y": 0.475,
+     "w": 0.5778,
+     "h": 0.05,
+     "txt": "com meu próprio",
+     "legenda": true
+    },
+    {
+     "x": 0.1407,
+     "y": 0.5164,
+     "w": 0.6444,
+     "h": 0.0461,
+     "txt": "delivery system",
+     "legenda": true
+    }
+   ],
+   "texto": "com meu próprio / delivery system",
+   "palavras": 5,
+   "n_linhas": 2,
+   "caixa": "minúsculas",
+   "altura_px": [
+    96,
+    89
+   ],
+   "hierarquia": 1.08,
+   "y_centro": 51.9,
+   "x_centro": 48.0,
+   "largura": 64.4,
+   "duracao": 0.2,
+   "adianta_s": -1.22
+  },
+  {
+   "inicio": 78.4,
+   "fim": 79.0,
+   "linhas": [
+    {
+     "x": 0.3,
+     "y": 0.4891,
+     "w": 0.4056,
+     "h": 0.0297,
+     "txt": "para te entregar",
+     "legenda": true
+    }
+   ],
+   "texto": "para te entregar",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    57
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.4,
+   "x_centro": 50.3,
+   "largura": 40.6,
+   "duracao": 0.6,
+   "adianta_s": null
+  },
+  {
+   "inicio": 79.0,
+   "fim": 79.60000000000001,
+   "linhas": [
+    {
+     "x": 0.2772,
+     "y": 0.4885,
+     "w": 0.4484,
+     "h": 0.0366,
+     "txt": "esse presente",
+     "legenda": true
+    }
+   ],
+   "texto": "esse presente",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    70
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.7,
+   "x_centro": 50.1,
+   "largura": 44.8,
+   "duracao": 0.6,
+   "adianta_s": -0.12
+  },
+  {
+   "inicio": 81.6,
+   "fim": 82.4,
+   "linhas": [
+    {
+     "x": 0.325,
+     "y": 0.4891,
+     "w": 0.3528,
+     "h": 0.025,
+     "txt": "eu vou revelar",
+     "legenda": true
+    }
+   ],
+   "texto": "eu vou revelar",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 35.3,
+   "duracao": 0.8,
+   "adianta_s": 0.02
+  },
+  {
+   "inicio": 82.4,
+   "fim": 82.60000000000001,
+   "linhas": [
+    {
+     "x": 0.4,
+     "y": 0.4922,
+     "w": 0.2028,
+     "h": 0.0219,
+     "txt": "em uma",
+     "legenda": true
+    }
+   ],
+   "texto": "em uma",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    42
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.1,
+   "largura": 20.3,
+   "duracao": 0.2,
+   "adianta_s": -0.18
+  },
+  {
+   "inicio": 82.6,
+   "fim": 83.2,
+   "linhas": [
+    {
+     "x": 0.2389,
+     "y": 0.4812,
+     "w": 0.5278,
+     "h": 0.0422,
+     "txt": "masterclass",
+     "legenda": true
+    }
+   ],
+   "texto": "masterclass",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    81
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.3,
+   "largura": 52.8,
+   "duracao": 0.6,
+   "adianta_s": -0.12
+  },
+  {
+   "inicio": 83.2,
+   "fim": 83.60000000000001,
+   "linhas": [
+    {
+     "x": 0.2472,
+     "y": 0.4844,
+     "w": 0.5028,
+     "h": 0.0484,
+     "txt": "no zoom",
+     "legenda": true
+    }
+   ],
+   "texto": "no zoom",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    93
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.9,
+   "x_centro": 49.9,
+   "largura": 50.3,
+   "duracao": 0.4,
+   "adianta_s": -0.18
+  },
+  {
+   "inicio": 83.6,
+   "fim": 84.4,
+   "linhas": [
+    {
+     "x": 0.3083,
+     "y": 0.4875,
+     "w": 0.3806,
+     "h": 0.0266,
+     "txt": "como eu uso IA",
+     "legenda": true
+    }
+   ],
+   "texto": "como eu uso IA",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    51
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 49.9,
+   "largura": 38.1,
+   "duracao": 0.8,
+   "adianta_s": -0.08
+  },
+  {
+   "inicio": 84.4,
+   "fim": 84.60000000000001,
+   "linhas": [
+    {
+     "x": 0.3083,
+     "y": 0.4875,
+     "w": 0.3806,
+     "h": 0.0266,
+     "txt": "como eu uso lA",
+     "legenda": true
+    }
+   ],
+   "texto": "como eu uso lA",
+   "palavras": 4,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    51
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.1,
+   "x_centro": 49.9,
+   "largura": 38.1,
+   "duracao": 0.2,
+   "adianta_s": -0.88
+  },
+  {
+   "inicio": 84.6,
+   "fim": 85.4,
+   "linhas": [
+    {
+     "x": 0.2717,
+     "y": 0.4867,
+     "w": 0.4593,
+     "h": 0.0307,
+     "txt": "pra criar conteúdo",
+     "legenda": true
+    }
+   ],
+   "texto": "pra criar conteúdo",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    59
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 45.9,
+   "duracao": 0.8,
+   "adianta_s": -0.14
+  },
+  {
+   "inicio": 85.4,
+   "fim": 85.8,
+   "linhas": [
+    {
+     "x": 0.3978,
+     "y": 0.487,
+     "w": 0.2039,
+     "h": 0.0322,
+     "txt": "pra mim",
+     "legenda": true
+    }
+   ],
+   "texto": "pra mim",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    62
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.0,
+   "largura": 20.4,
+   "duracao": 0.4,
+   "adianta_s": -0.12
+  },
+  {
+   "inicio": 85.8,
+   "fim": 86.4,
+   "linhas": [
+    {
+     "x": 0.3056,
+     "y": 0.4891,
+     "w": 0.3917,
+     "h": 0.025,
+     "txt": "e meus clientes",
+     "legenda": true
+    }
+   ],
+   "texto": "e meus clientes",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 39.2,
+   "duracao": 0.6,
+   "adianta_s": -0.18
+  },
+  {
+   "inicio": 86.4,
+   "fim": 87.0,
+   "linhas": [
+    {
+     "x": 0.35,
+     "y": 0.4891,
+     "w": 0.3028,
+     "h": 0.0281,
+     "txt": "pra receber",
+     "legenda": true
+    }
+   ],
+   "texto": "pra receber",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    54
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.3,
+   "x_centro": 50.1,
+   "largura": 30.3,
+   "duracao": 0.6,
+   "adianta_s": -0.08
+  },
+  {
+   "inicio": 87.0,
+   "fim": 87.2,
+   "linhas": [
+    {
+     "x": 0.4107,
+     "y": 0.4871,
+     "w": 0.1759,
+     "h": 0.0298,
+     "txt": "o link",
+     "legenda": true
+    }
+   ],
+   "texto": "o link",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    57
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 49.9,
+   "largura": 17.6,
+   "duracao": 0.2,
+   "adianta_s": -0.24
+  },
+  {
+   "inicio": 87.2,
+   "fim": 87.60000000000001,
+   "linhas": [
+    {
+     "x": 0.3498,
+     "y": 0.4867,
+     "w": 0.306,
+     "h": 0.0312,
+     "txt": "e participar",
+     "legenda": true
+    }
+   ],
+   "texto": "e participar",
+   "palavras": 2,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    60
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.3,
+   "largura": 30.6,
+   "duracao": 0.4,
+   "adianta_s": -0.14
+  },
+  {
+   "inicio": 87.6,
+   "fim": 88.4,
+   "linhas": [
+    {
+     "x": 0.3074,
+     "y": 0.4858,
+     "w": 0.3825,
+     "h": 0.0355,
+     "txt": "da aula comigo",
+     "legenda": true
+    }
+   ],
+   "texto": "da aula comigo",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    68
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.4,
+   "x_centro": 49.9,
+   "largura": 38.2,
+   "duracao": 0.8,
+   "adianta_s": -0.12
+  },
+  {
+   "inicio": 88.4,
+   "fim": 89.0,
+   "linhas": [
+    {
+     "x": 0.3222,
+     "y": 0.4891,
+     "w": 0.3583,
+     "h": 0.025,
+     "txt": "é só comentar",
+     "legenda": true
+    }
+   ],
+   "texto": "é só comentar",
+   "palavras": 3,
+   "n_linhas": 1,
+   "caixa": "minúsculas",
+   "altura_px": [
+    48
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.2,
+   "x_centro": 50.1,
+   "largura": 35.8,
+   "duracao": 0.6,
+   "adianta_s": -0.12
+  },
+  {
+   "inicio": 89.0,
+   "fim": 90.0,
+   "linhas": [
+    {
+     "x": 0.2167,
+     "y": 0.4719,
+     "w": 0.5722,
+     "h": 0.0563,
+     "txt": "KENDALL",
+     "legenda": true
+    }
+   ],
+   "texto": "KENDALL",
+   "palavras": 1,
+   "n_linhas": 1,
+   "caixa": "MAIÚSCULAS",
+   "altura_px": [
+    108
+   ],
+   "hierarquia": 1.0,
+   "y_centro": 50.0,
+   "x_centro": 50.3,
+   "largura": 57.2,
+   "duracao": 1.0,
+   "adianta_s": -0.02
+  }
+ ]
+}
