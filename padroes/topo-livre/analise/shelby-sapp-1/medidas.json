@@ -1,0 +1,22 @@
+{
+ "arquivo": "shelby-sapp-1.mp4",
+ "duracao_s": 66.96,
+ "cortes_cena": [
+  66.8
+ ],
+ "planos_n": 2,
+ "plano_mediano_s": 66.8,
+ "cortes_por_min": 0.9,
+ "silencios": [],
+ "lufs": -14.3,
+ "cor": {
+  "brilho_medio": 97.1,
+  "saturacao_media": 12.9
+ },
+ "palavras_n": 236,
+ "palavras_por_min": 212.5,
+ "primeira_palavra_s": 0.0,
+ "pausas_maior_0_3s": 10,
+ "pausa_max_s": 0.44,
+ "gancho_texto": "Welcome to Sales Maxing 101. Sales is a transfer of energy and belief. So if you struggle with"
+}

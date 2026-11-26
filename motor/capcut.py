@@ -19,7 +19,7 @@ cache/textos.json -> legendas, título, textos):
     como vídeo com transparência (.mov);
   - legendas (uma linha = um texto), título do começo, etiquetas/nomes (com o fundo) e a palavra do final como TEXTO;
   - música e efeitos sonoros, cada um na sua faixa, no momento, no volume e com o sumiço suave do Studio.
-Não sai igual: o movimento do texto, o efeito negativo, o preto e branco, o "palavra a palavra" da legenda composta,
+Não sai igual: o movimento do texto, as animações das imagens (ficam paradas no lugar final), o efeito negativo, o preto e branco, o "palavra a palavra" da legenda composta,
 a sombra do texto e a flutuação das fotos. Molde do formato: motor/capcut_modelo.json (CapCut do Mac). No Windows
 ainda não foi testado. Sem caminho pessoal: o endereço da pasta de projetos é calculado no computador de quem baixa.
 """
@@ -147,7 +147,7 @@ def previsao(pd):
             m += 20
     except Exception:
         pass
-    if precisa_montar(pd):
+    if com_layouts(pd) and precisa_montar(pd):     # estilos de cartões: o clique sempre remonta o texto (segundos)
         m += 20
     return f"uns {m} min"
 
@@ -288,15 +288,15 @@ def imagem_com_zoom(src, cam, dur, destino):
     return w, h, sobra
 
 
-def video_pronto(src, cam, de, dur, destino):
+def video_pronto(src, cam, de, dur, destino, com_som=False):
     """vídeo à frente recortado e no tamanho da caixa, só o pedaço usado; repete se for mais curto que o trecho
     (o Studio faz o mesmo: -stream_loop)."""
     u0, v0, u1, v1 = cam["corte"]
     bx, by, bw, bh = cam["caixa"]
     vf = f"crop=iw*{u1 - u0:.5f}:ih*{v1 - v0:.5f}:iw*{u0:.5f}:ih*{v0:.5f},scale={bw}:{bh},setsar=1"
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-stream_loop", "-1", "-ss", f"{de:.3f}", "-t", f"{dur:.3f}",
-                    "-i", src, "-vf", vf, "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
-                    "-pix_fmt", "yuv420p", destino], check=True)
+                    "-i", src, "-vf", vf] + (["-c:a", "aac", "-b:a", "192k"] if com_som else ["-an"])
+                   + ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", destino], check=True)
 
 
 def recorte_pronto(sub, cam, de, dur, destino):
@@ -496,14 +496,10 @@ def serve(P):
 def marcar_painel(pd, **k):
     """grava o estado do projeto do CapCut no painel.json (o servidor e o próprio gerador): a página lê dali."""
     fp = os.path.join(pd, "painel.json")
-    try:
-        d = json.load(open(fp, encoding="utf-8"))
-    except Exception:
-        d = {}
-    d["capcut"] = dict(d.get("capcut") or {}, **k)
-    with open(fp + ".tmp", "w", encoding="utf-8") as fh:
-        json.dump(d, fh, ensure_ascii=False, indent=1)
-    os.replace(fp + ".tmp", fp)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import json_seguro   # sob a trava entre programas; arquivo que não abre NUNCA vira {} (até 2026-11-21 apagava o painel)
+    with json_seguro.editar(fp) as d:
+        d["capcut"] = dict(d.get("capcut") or {}, **k)
 
 
 def gerar(pj, avisar=print):
@@ -532,7 +528,12 @@ def _gerar(P, avisar):
     falta = restaurar.restaurar(P.dir, avisar=avisar)   # o vídeo cortado, o mapa do rosto, as imagens, o recorte
     if falta:
         raise RuntimeError("; ".join(falta))
-    if precisa_montar(P.dir):
+    if not com_layouts(P.dir):
+        # estilos de cartões: os dados do CapCut só são feitos agora, no clique, a partir do vídeo como ele está
+        # (Amanda, 2026-11-22); cada passo da montagem pula sozinho o que não mudou
+        avisar("preparando os textos e as camadas pro CapCut…")
+        restaurar.montar(P.dir, capcut=True)
+    elif precisa_montar(P.dir):
         avisar("montando o vídeo de novo pra ler as camadas…")
         restaurar.montar(P.dir)
     E = P.edicao()
@@ -583,15 +584,23 @@ def _gerar(P, avisar):
         def seg_midia(c, de, dur):
             """foto, print ou vídeo à frente: o arquivo pronto (recortado, cantos, sombra) e o segmento no lugar do Studio."""
             bx, by, bw, bh = c["caixa"]
+            if c.get("animacao"):   # animações das mídias (2026-11-17): no CapCut a imagem fica parada no lugar final
+                _av = f"{mmss(de)}: a animação das imagens desse momento ficou parada no CapCut (cada imagem no lugar final)"
+                if _av not in avisos:
+                    avisos.append(_av)
             arq = aroll if c["arquivo"] == "aroll" else os.path.join(assets, c["arquivo"])
             if not os.path.exists(arq):
                 avisos.append(f"{mmss(de)}: a imagem {os.path.basename(arq)} não está no computador e ficou de fora")
                 return None
+            vol_mid = 0.0
             if c["video"]:
                 cont["video"] += 1
                 f = f"video-{cont['video']:02d}.mp4"
                 ini = de if c["arquivo"] == "aroll" else float(c.get("inicio") or 0)
-                video_pronto(arq, c, ini, dur, os.path.join(med, f))
+                # "Com o som do vídeo" (2026-11-18): o clipe leva o som, no mesmo volume da mistura do vídeo
+                _sm = next((x for x in AU.get("midias") or [] if x.get("arquivo") == c["arquivo"] and abs(x.get("de", -9) - de) < 0.1), None)
+                vol_mid = round(10 ** (_sm["ganho_db"] / 20) * ganho, 4) if _sm else 0.0
+                video_pronto(arq, c, ini, dur, os.path.join(med, f), com_som=bool(_sm))
                 mid = C.video(no_capcut(f), "video", bw, bh, dur)
                 larg, alt, sobra, modelo = bw, bh, 0, "video"
             elif c.get("zoom_lento"):
@@ -608,7 +617,7 @@ def _gerar(P, avisar):
                 modelo = "foto"
             esc = escala_para(larg, alt, larg)
             x, y = posicao(bx - sobra + larg / 2, by - sobra + alt / 2)
-            s = C.segmento(modelo, mid, de, dur, refs=C.extras(modelo), volume=0.0,
+            s = C.segmento(modelo, mid, de, dur, refs=C.extras(modelo), volume=vol_mid if modelo == "video" and c["video"] else 0.0,
                            clip={"alpha": float(c.get("alpha", 1.0)), "flip": {"horizontal": False, "vertical": False},
                                  "rotation": float(c.get("inclinacao") or 0),
                                  "scale": {"x": esc, "y": esc}, "transform": {"x": x, "y": y}})
@@ -629,6 +638,10 @@ def _gerar(P, avisar):
             sem_recorte = rec is not None and not os.path.exists(sub)
             if sem_recorte:   # tela verde sem o recorte: ela aparece inteira, nunca some do trecho
                 avisos.append(f"{mmss(de)}: a tela verde ficou com você inteira (o recorte não está no computador)")
+            if any(c.get("tipo") == "midia" and c.get("degrade") for c in cams):   # Topo mesclado / Tela dividida (2026-11-18)
+                avisos.append(f"{mmss(de)}: o degradê entre a imagem e o seu vídeo não vai pro CapCut (a imagem entra com a borda reta)")
+            if pes and pes.get("desliza_y"):   # Topo/Embaixo maior (2026-11-17): no CapCut ela fica no lugar de sempre
+                avisos.append(f"{mmss(de)}: no Topo/Embaixo maior você ficou no lugar de sempre no CapCut (no vídeo você desliza); arraste o seu vídeo pra baixo ou pra cima")
             jan = pes["janela_ini"] if pes else [0, 0, 1]
             z, x, y = janela_para_clip(jan)
             s = C.segmento("video", vid_ar, de, dur, fonte_de=de, refs=C.extras("video"),
@@ -832,6 +845,11 @@ def _gerar(P, avisar):
                     z.write(c_, os.path.relpath(c_, tmp), compress_type=zipfile.ZIP_STORED
                             if f.lower().endswith((".mp4", ".mov", ".png", ".jpg", ".mp3", ".wav", ".m4a")) else zipfile.ZIP_DEFLATED)
         os.replace(parte, saida)
+        try:      # efeitos dos quadros "Só você falando" (motor/efeitos_visuais.py): o CapCut não tem como fazer
+            for _c in json.load(open(P.path("cache", "efeitos_visuais.json"), encoding="utf-8")):
+                avisos.append(f"{int(_c['de'] // 60)}:{int(_c['de'] % 60):02d}: o efeito \"{_c['nome']}\" não vai pro CapCut")
+        except (OSError, ValueError):
+            pass
         return saida, avisos
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

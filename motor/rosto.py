@@ -22,7 +22,7 @@ import numpy as np
 import sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from config import HYPERFRAMES_VERSION
+from config import HYPERFRAMES_VERSION, hyperframes
 
 
 def tem_vision():
@@ -51,7 +51,7 @@ if "--rapido" in sys.argv:
         tmp = tempfile.mkdtemp(); clip, matte = os.path.join(tmp, "q.mp4"), os.path.join(tmp, "q.webm")
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", video, "-an", "-vf", "fps=2,scale=540:960",
                         "-c:v", "libx264", "-crf", "18", clip], check=True)
-        subprocess.run(["npx", "-y", f"hyperframes@{HYPERFRAMES_VERSION}", "remove-background", clip, "-o", matte], capture_output=True, check=True)
+        subprocess.run([*hyperframes(), "remove-background", clip, "-o", matte], capture_output=True, check=True)
         sys.argv = [sys.argv[0], clip, matte, saida, "--fps", "2"]
 ap = argparse.ArgumentParser()
 ap.add_argument("video"); ap.add_argument("recorte"); ap.add_argument("saida")

@@ -9,19 +9,45 @@ A trava de um processo que já morreu (computador reiniciou) não conta.
 import contextlib, json, os, time
 
 NOMES = {"ajuste": "refazendo o vídeo com as suas mudanças (Salvar e refazer)",
-         "capcut": "preparando o projeto do CapCut"}
+         "capcut": "preparando o projeto do CapCut",
+         "entrega": "fazendo o vídeo final",
+         "inserir": "pondo no vídeo a mídia que pausa a sua fala"}      # 2026-11-19: nunca dois renders da entrega do mesmo vídeo
 
 
 def _arq(pd):
     return os.path.join(pd, "cache", "trabalhando.json")
 
 
-def _vivo(pid):
+def vivo(pid):
+    """o processo ainda existe? No Windows, os.kill(pid, 0) NÃO pergunta: encerra o processo (2026-11-19: a trava do
+    CapCut/Salvar e refazer e a entrega matariam o outro trabalho em vez de esperar). Lá pergunta
+    ao sistema (OpenProcess + GetExitCodeProcess)."""
     try:
-        os.kill(int(pid), 0)
-        return True
-    except (OSError, ValueError, TypeError):
+        pid = int(pid)
+    except (ValueError, TypeError):
         return False
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        import ctypes
+        k = ctypes.windll.kernel32
+        h = k.OpenProcess(0x1000, False, pid)          # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return False
+        codigo = ctypes.c_ulong()
+        ok = k.GetExitCodeProcess(h, ctypes.byref(codigo))
+        k.CloseHandle(h)
+        return bool(ok) and codigo.value == 259         # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+        return True
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+
+
+_vivo = vivo
 
 
 def quem(pd):

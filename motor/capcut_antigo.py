@@ -4,7 +4,10 @@ O gerar.py desses padrões deixa o navegador quebrar e medir os textos (CSS). Aq
 Python, com a fonte do vídeo, e grava no formato que o motor/capcut.py lê:
   cache/capcut_camadas.json  {trechos: [{de, camadas: [pessoa com o zoom]}], extras: [{de, ate, camada}], video_base, avisos}
   cache/capcut_textos.json   {fonte, textos: [{tipo: "legenda", de, ate, palavras: [{txt, x, y, w, h, px, oy, cor}], fonte?}]}
-(nomes próprios: nada do storyboard, da conferência ou do Ajuste fino lê estes arquivos).
+(nomes próprios: nada do storyboard, da conferência ou do Ajuste fino lê estes arquivos). Só são feitos quando ela clica
+em "Baixar projeto pro CapCut" (Amanda, 2026-11-22: "tudo que seja relacionado ao Capcut seja montado apenas caso o
+usuário clicar"): o motor/capcut.py remonta com VE_CAPCUT=1 e o gerar.py chama o `exportar`. Em toda montagem sai só o
+lugar de cada cartão (`gravar_cartoes` -> cache/cartoes.json), que o Ajuste fino e a prévia da aba Mídias usam.
 
 O que entra: o seu vídeo com o zoom de cada corte; as legendas, o título (e o subtítulo), as palavras-chave, cada uma no
 lugar e no tamanho do Studio; os cards, a colagem do título, as imagens da caixa do topo e os cartões de frase (fundo como
@@ -67,8 +70,14 @@ def estatica(arq, peso):
     return out
 
 
+INCLINAR = None      # (arquivo da fonte do vídeo, Projeto) quando cada grossura tem o seu arquivo (Escolhas, 2026-11-16)
+
+
 def fonte(arq, px, peso=None):
-    a = estatica(arq, peso) if PASTA_FONTES else arq
+    if INCLINAR and arq == INCLINAR[0]:
+        a = INCLINAR[1].fonte_peso(peso)        # família de arquivos ou itálico do motor: o arquivo daquele peso
+    else:
+        a = estatica(arq, peso) if PASTA_FONTES else arq
     f = ImageFont.truetype(a, max(1, round(px)))
     f.arq = a
     return f
@@ -157,14 +166,47 @@ def midia(arquivo, caixa, corte=(0, 0, 1, 1), raio=0, sombra=False, alpha=1.0, e
             "inclinacao": 0, "zoom_lento": None, "entra": entra, "alpha": alpha}
 
 
+# ---------------------------------------------------------------- o lugar dos cartões
+def cartoes(P, c):
+    """o lugar de cada cartão (foto, print, notícia) na tela, como o gerar.py desenha: sem fonte nenhuma (rápido)."""
+    import regras
+    CARD, out = c["S"]["cards"], []
+    for n, ((a, b, cd), (_, _, _, ct, ch)) in enumerate(zip(c["cards"], c["card_pos"])):
+        arq = os.path.join(P.assets, cd["arquivo"])
+        if cd["tipo"] == "noticia":
+            im = cv2.imread(arq)
+            ih, iw = im.shape[:2] if im is not None else (1, 1)
+            bw = min(CARD["largura"] * W, ch * H * iw / ih)
+            bh, corte, raio = bw * ih / iw, (0, 0, 1, 1), CARD.get("raio_noticia_px", 0)
+        else:
+            bw = (CARD["largura_pequeno"] if cd["tipo"] == "card-pequeno" else CARD["largura"]) * W
+            bh, raio = ch * H, CARD.get("raio_px", 0)
+            im = cv2.imread(arq)
+            if im is not None:      # foto com formato muito diferente entra inteira (o gerar.py faz igual)
+                bw, bh = regras.caixa_card(im.shape[1], im.shape[0], bw, bh)
+            corte = corte_cover(arq, bw, bh)
+        ant = c["cards"][n - 1][1] if n else -1
+        ent = CARD.get("entrada", {}).get("duracao", 0)
+        out.append({"de": a, "ate": b, "camada": midia(cd["arquivo"], ((W - bw) / 2, ct * H, bw, bh), corte, raio,
+                                                          str(CARD.get("sombra", "none")) != "none",
+                                                          entra=[0, ent, 0] if ent and abs(ant - a) > 0.05 else None)})
+    return out
+
+
+def gravar_cartoes(P, c):
+    """toda montagem: cache/cartoes.json (o Ajuste fino arrasta a foto e a aba Mídias desenha o cartão por ele)."""
+    json.dump({"cartoes": cartoes(P, c)}, open(P.path("cache", "cartoes.json"), "w", encoding="utf-8"), ensure_ascii=False)
+
+
 # ---------------------------------------------------------------- exportar
 def exportar(P, c):
-    global PASTA_FONTES
+    global PASTA_FONTES, INCLINAR
     PASTA_FONTES = P.path("cache", "fontes")
+    INCLINAR = (c["FONTE"], P) if getattr(P, "por_peso", False) else None
     D, E, S, M = c["D"], c["E"], c["S"], c["M"]
     TELA, CORES, ZOOM = c["TELA"], c["CORES"], c["ZOOM"]
     FONTE = c["FONTE"]
-    peso_base = None if c["FONTE_MARCA"] else S["fonte"].get("peso")
+    peso_base = S["fonte"].get("peso")      # a grossura das Escolhas já está no S (config.Projeto); vale também pra fonte da marca
     CAP, TIT, KW, CARD = S["legenda"], S["titulo"], S["palavras_chave"], S["cards"]
     cxs = (TELA["seguro_esquerda"] + TELA["seguro_direita"]) / 2 * W       # centro entre as margens seguras
     seg_w = (TELA["seguro_direita"] - TELA["seguro_esquerda"]) * W
@@ -190,6 +232,9 @@ def exportar(P, c):
         z = any(z0 <= a < z1 for z0, z1 in ZOOM.get("trechos", []))
         j = jan_zoom if z else [0, 0, 1]
         trechos.append({"de": round(a, 3), "camadas": [{"tipo": "pessoa", "janela_ini": j, "janela_fim": j, "pb": False}]})
+    for c_ in E.get("cards") or []:   # "Com o som do vídeo" (2026-11-18): nos estilos de cartões o som não vai pro CapCut
+        if isinstance(c_, dict) and c_.get("som"):
+            avisos.append(f"{mmss(c_['de'])}: o som do vídeo desse momento não foi pro CapCut (o vídeo entrou mudo)")
     if E.get("topo_mesclado") or E.get("texto_atras"):
         avisos.append("o fundo com imagem no alto e o texto atrás de você vieram juntos com o seu vídeo, numa camada só "
                       "(eles precisam de você recortada por cima)")
@@ -212,19 +257,22 @@ def exportar(P, c):
     # ---- título do começo
     T = c["T"]
     COL = TIT.get("colagem")
-    if T and COL and T.get("colagem"):
+    if T and COL and (T.get("colagem") or TIT.get("largura_alvo")):      # = gerar.py (2026-11-19)
         cw = COL["largura"]
         gap = (1 - COL["quantidade"] * cw) / (COL["quantidade"] + 1)
-        for i, im in enumerate(T["colagem"]):
+        for i, im in enumerate(T.get("colagem") or []):
             bx, by, bw, bh = (gap + i * (cw + gap)) * W, COL["topo"] * H, cw * W, COL["altura"] * H
             extras.append({"de": T["de"], "ate": T["ate"], "camada": midia(im, (bx, by, bw, bh),
                                                                            corte_cover(os.path.join(P.assets, im), bw, bh))})
-        texto, MAXL, lt = " ".join(T["linhas"]), TIT.get("caracteres_por_linha", 99), []
-        for w_ in texto.split():
-            if lt and len(lt[-1] + " " + w_) <= MAXL:
-                lt[-1] += " " + w_
-            else:
-                lt.append(w_)
+        texto, MAXL = " ".join(T["linhas"]), TIT.get("caracteres_por_linha", 99)
+        if TIT.get("maiusculas") and not getattr(P, "caixa", None):     # = gerar.py
+            texto = texto.upper()
+        from config import largura_texto_fn as _ltf      # as mesmas linhas do gerar.py (regras.linhas_titulo)
+        lt = regras.linhas_titulo(texto, _ltf(FONTE, TIT.get("peso"), TIT.get("largura_fonte"), TIT.get("altura_letras", 0.047) * H),
+                                  regras.largura_titulo_centrado(TELA, TIT["largura_alvo"], TIT["topo_letras"] + 3 * TIT.get("altura_letras", 0.047) * TIT.get("entrelinha_letras", 1.28)) * W,
+                                  TIT.get("uma_linha_min", 0), MAXL)      # = gerar.py e a prévia
+        if TIT.get("largura_fonte"):
+            avisos.append(f"{mmss(T['de'])}: no CapCut o título do começo sai com a letra na largura normal (no vídeo ela é mais larga)")
         f100 = fonte(FONTE, 100, TIT.get("peso", peso_base))
         cap100 = tinta(f100, "H")[0]
         fs = 100 * TIT.get("altura_letras", 0.047) * H / cap100
@@ -247,7 +295,11 @@ def exportar(P, c):
         textos.append({"tipo": "legenda", "de": T["de"], "ate": T["ate"], "palavras": pals})
         if T.get("subtitulo"):
             fsu = fonte(FONTE, 100, TIT.get("subtitulo_peso"))
-            ps = 100 * TIT["subtitulo_largura"] * W / max(1, larg(fsu, T["subtitulo"], 0))
+            if TIT.get("subtitulo_referencia"):      # tamanho fixo, só diminui se não couber (Amanda, 2026-11-19)
+                ps = 100 * TIT["subtitulo_largura"] * W / max(1, larg(fsu, TIT["subtitulo_referencia"], 0))
+                ps = min(ps, ps * _alvo * W / max(1, larg(fonte(FONTE, ps, TIT.get("subtitulo_peso")), T["subtitulo"], 0)))
+            else:
+                ps = 100 * TIT["subtitulo_largura"] * W / max(1, larg(fsu, T["subtitulo"], 0))
             fsu = fonte(FONTE, ps, TIT.get("subtitulo_peso"))
             s2, d2 = fsu.getmetrics()
             ia, _ = tinta(fsu, T["subtitulo"])
@@ -335,26 +387,8 @@ def exportar(P, c):
         if k.get("efeito") == "negativo":
             avisos.append(f"{mmss(a)}: o efeito negativo da palavra-chave não vai pro CapCut (ela ficou na cor de destaque)")
 
-    # ---- cards (fotos, prints, notícias)
-    for n, ((a, b, cd), (_, _, _, ct, ch)) in enumerate(zip(c["cards"], c["card_pos"])):
-        arq = os.path.join(P.assets, cd["arquivo"])
-        if cd["tipo"] == "noticia":
-            im = cv2.imread(arq)
-            ih, iw = im.shape[:2] if im is not None else (1, 1)
-            bw = min(CARD["largura"] * W, ch * H * iw / ih)
-            bh, corte, raio = bw * ih / iw, (0, 0, 1, 1), CARD.get("raio_noticia_px", 0)
-        else:
-            bw = (CARD["largura_pequeno"] if cd["tipo"] == "card-pequeno" else CARD["largura"]) * W
-            bh, raio = ch * H, CARD.get("raio_px", 0)
-            im = cv2.imread(arq)
-            if im is not None:      # foto com formato muito diferente entra inteira (o gerar.py faz igual)
-                bw, bh = regras.caixa_card(im.shape[1], im.shape[0], bw, bh)
-            corte = corte_cover(arq, bw, bh)
-        ant = c["cards"][n - 1][1] if n else -1
-        ent = CARD.get("entrada", {}).get("duracao", 0)
-        extras.append({"de": a, "ate": b, "camada": midia(cd["arquivo"], ((W - bw) / 2, ct * H, bw, bh), corte, raio,
-                                                          str(CARD.get("sombra", "none")) != "none",
-                                                          entra=[0, ent, 0] if ent and abs(ant - a) > 0.05 else None)})
+    # ---- cards (fotos, prints, notícias): a mesma conta do lugar de cada cartão que toda montagem grava
+    extras += cartoes(P, c)
 
     # ---- caixa do topo (topo-livre): imagens e cartões de frase
     CX = S.get("caixa_topo")

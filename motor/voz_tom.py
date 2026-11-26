@@ -12,6 +12,12 @@ Não confundir com motor/voz.py (acerto pelo volume, todo padrão).
 fala_ativa(arquivo, cfg) → (t, ativo, volume_db, piso_db), por janela de 10 ms.
 """
 import subprocess
+try:   # as pastas onde o editor instala o ffmpeg e o ffprobe (~/.local/bin) entram no PATH (config.garantir_path)
+    import os as _os, sys as _sys
+    _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+    import config as _config_path  # noqa: F401
+except Exception:
+    pass
 import numpy as np
 
 PASSO = 0.01          # 10 ms

@@ -12,13 +12,17 @@ E avisa (não tira, porque precisa do olho do Claude):
 O olho do Claude continua obrigatório: antes de mostrar, montar a folha com todas as capas e tirar capa apelativa, cartaz,
 infográfico, meme desenhado, ilustração, foto de banco/IA, tela preta (regras no CLAUDE.md, critério editorial).
 
-Uso: python motor/midias_conferir.py projetos/<slug>
+Uso: python motor/midias_conferir.py projetos/<slug> [--so <lugar>]   (--so: confere e grava só aquele lugar)
 """
 import json, os, re, sys
 
 PROJ = sys.argv[1]
 ARQ = os.path.join(PROJ, "midias.json")
 D = json.load(open(ARQ, encoding="utf-8"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import midias_arquivo as _MA
+D0 = _MA.foto(D)
+SO = sys.argv[sys.argv.index("--so") + 1] if "--so" in sys.argv else None
 
 EN = re.compile(r"\b(the|and|with|your|you|how|what|why|for|this|that|of|to|is|are|my|best|ideas|tips|guide|ultimate)\b", re.I)
 PT = re.compile(r"[ãõçáéíóúâêô]|\b(de|do|da|que|com|para|pra|uma|um|você|não|seu|sua|como)\b", re.I)
@@ -33,7 +37,10 @@ def capa_youtube(o):
 
 tirados, desmarcados, avisos = 0, [], []
 for L in D.get("lugares", []):
+    if SO and L.get("id") != SO:
+        continue
     esc, novo, ne = L.get("escolha"), [], None
+    velho_novo = {}   # índice antigo -> novo (as escolhas dela andam junto quando uma opção sai)
     for j, o in enumerate(L.get("opcoes", [])):
         fora = False
         if o.get("tipo") == "imagem" and capa_youtube(o):
@@ -47,6 +54,7 @@ for L in D.get("lugares", []):
             continue
         if j == esc:
             ne = len(novo)
+        velho_novo[j] = len(novo)
         novo.append(o)
         if o.get("tipo") in ("voce", "claude") or o.get("seu"):
             continue
@@ -60,12 +68,22 @@ for L in D.get("lugares", []):
     L["opcoes"] = novo
     if esc is not None:
         L["escolha"] = ne
+    if L.get("escolhas"):   # várias escolhidas: os números acompanham; a que saiu, sai da lista (e ela é avisada)
+        _antes = list(L["escolhas"])
+        L["escolhas"] = [velho_novo[j] for j in L["escolhas"] if j in velho_novo] or None
+        if len(L["escolhas"] or []) < len(_antes) and L["id"] not in desmarcados:
+            desmarcados.append(L["id"])
+        if not L["escolhas"]:
+            L.pop("escolhas")
+        elif L.get("escolha") is None:     # a 1ª saiu: a próxima escolhida vira a principal
+            L["escolha"] = L["escolhas"][0]
     if len([o for o in novo if o.get("tipo") not in ("voce", "claude")]) < 2:
         avisos.append(f"{L['id']}: só {len(novo)} opção(ões) — buscar mais (TikTok/Instagram por tema)")
 if desmarcados:
     D["enviado"] = None
     D.setdefault("avisos_conferencia", []).append({"desmarcados": desmarcados})
-json.dump(D, open(ARQ, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+# só o que a conferência mudou entra; o resto (cliques dela, outro script) fica (midias_arquivo.salvar_juntando)
+D = _MA.salvar_juntando(ARQ, D0, D)
 print(f"conferência do painel: {tirados} thumbnail(s) do YouTube tirada(s)"
       + (f"; DESMARCADAS (avisar a pessoa pra escolher de novo): {', '.join(desmarcados)}" if desmarcados else ""))
 for a in avisos:

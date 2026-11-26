@@ -1,0 +1,313 @@
+"""Pedidos da página que esperam a confirmação no chat do Claude (Amanda, 2026-11-22: "o chat aqui no claude app, com os
+botões de escolhas rápidas, ser o principal").
+
+A página é onde ela escolhe. Avançar de etapa, enviar e refazer começam com um clique na página, que vira um PEDIDO
+(painel.json -> "pedidos"); a aba fica congelada com o aviso "Confirme no chat do Claude para continuar" e o botão
+de cancelar. O Claude só age num pedido aberto, depois que ela clica no botão do chat. Sem vigia: nada acorda o Claude
+sozinho e o Claude nunca "olha a página" sem um clique dela.
+
+  python motor/pedidos.py projetos/<slug> ver               os pedidos abertos e o que ela já fez em cada etapa
+  python motor/pedidos.py projetos/<slug> comecar <id>      o Claude começou (a página mostra "o Claude começou")
+  python motor/pedidos.py projetos/<slug> atender <id>      terminou (o painel.py pronto também fecha sozinho)
+  python motor/pedidos.py projetos/<slug> cancelar <id>     cancelar pelo chat: volta a etapa a como estava antes do clique
+  python motor/pedidos.py todos                             os vídeos com pedido esperando confirmação
+
+Quem grava: só este programa (pelo servidor ou pela linha de comando), sempre sob a trava (json_seguro.editar).
+A página nunca grava a chave "pedidos" (o POST do painel só mexe em plano/storyboard/preview/entrega).
+"""
+import json, os, sys, time, uuid
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import json_seguro
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ETAPAS = ["escolhas", "midias", "storyboard", "preview", "entrega"]
+
+# cada clique que vira pedido: a etapa, o botão do chat que confirma e o botão da página que cancela
+TIPOS = {
+    "aprovar_escolhas":    {"etapa": "escolhas",   "botao": "Aprovei as escolhas",    "cancelar": "Cancelar aprovação"},
+    "comentar_escolhas":   {"etapa": "escolhas",   "botao": "Mandei comentários",     "cancelar": "Cancelar envio"},   # só no plano completo, que sai depois da aprovação
+    "enviar_midias":       {"etapa": "midias",     "botao": "Enviei minhas escolhas", "cancelar": "Cancelar envio"},
+    "aprovar_storyboard":  {"etapa": "storyboard", "botao": "Aprovei o storyboard",    "cancelar": "Cancelar aprovação"},
+    "comentar_storyboard": {"etapa": "storyboard", "botao": "Mandei comentários",     "cancelar": "Cancelar envio"},
+    "aprovar_preview":     {"etapa": "preview",    "botao": "Aprovei o vídeo",        "cancelar": "Cancelar aprovação"},
+    "comentar_preview":    {"etapa": "preview",    "botao": "Mandei mudanças",        "cancelar": "Cancelar envio"},
+    "refazer":             {"etapa": "preview",    "botao": "Mandei mudanças",        "cancelar": "Descartar mudanças"},
+    "voltar":              {"etapa": "preview",    "botao": "Mandei mudanças",        "cancelar": "Descartar mudanças"},
+    # desistir das mudanças feitas depois do "Quero mexer" (2026-11-26): tudo volta a como estava (ajuste.py desistir)
+    "desistir":            {"etapa": "escolhas",   "botao": "Desisti das mudanças",   "cancelar": "Continuar mexendo"},
+    "aprovar_entrega":     {"etapa": "entrega",    "botao": "Aprovei capa e legenda", "cancelar": "Cancelar aprovação"},
+    "comentar_entrega":    {"etapa": "entrega",    "botao": "Mandei comentários",     "cancelar": "Cancelar envio"},
+}
+# a chave do painel.json de cada etapa (a aba Escolhas é "plano" no painel.json)
+CHAVE = {"escolhas": "plano", "storyboard": "storyboard", "preview": "preview", "entrega": "entrega"}
+ABERTOS = ("esperando", "em_andamento", "descartando")
+GUARDAR_FEITOS = 20
+
+
+def _pj(pj):
+    return os.path.join(pj, "painel.json")
+
+
+def _agora():
+    return time.strftime("%d/%m/%Y %H:%M"), int(time.time() * 1000)
+
+
+def _ler(f):
+    try:
+        return json.load(open(f, encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def abertos(pj, d=None):
+    d = d if d is not None else _ler(_pj(pj))
+    return [p for p in d.get("pedidos") or [] if p.get("estado") in ABERTOS]
+
+
+def _fechar(d, p, estado, nota=""):
+    p = dict(p, estado=estado, fechado=_agora()[0], **({"nota": nota} if nota else {}))
+    # comentário do vídeo atendido fica na lista como "✓ atendido" e sai da conta do botão (Amanda, 2026-11-26: o comentário
+    # já feito continuava contando e o "Aprovar o vídeo" não aparecia)
+    if estado == "atendido" and p.get("tipo") == "comentar_preview":
+        for n in (d.get("preview") or {}).get("notas") or []:
+            n.setdefault("feito", p["fechado"])
+    d["pedidos"] = [x for x in d.get("pedidos") or [] if x.get("id") != p["id"]]
+    d["feitos"] = ((d.get("feitos") or []) + [p])[-GUARDAR_FEITOS:]
+    return p
+
+
+def criar(pj, tipo, extra=None):
+    """o clique da página. Um pedido aberto da mesma etapa que o Claude ainda não começou é trocado pelo novo (ela clicou
+    de novo); com o Claude já trabalhando na etapa, o clique é recusado (a aba está congelada)."""
+    if tipo not in TIPOS:
+        raise ValueError(f"pedido desconhecido: {tipo}")
+    t = TIPOS[tipo]
+    quando, ts = _agora()
+    with json_seguro.editar(_pj(pj)) as d:
+        for p in abertos(pj, d):
+            if p["etapa"] == t["etapa"]:
+                if p["estado"] != "esperando":
+                    raise ValueError("o Claude já está trabalhando nesta etapa: espere ele terminar")
+                _fechar(d, p, "trocado", "ela clicou de novo")
+        p = {"id": uuid.uuid4().hex[:8], "tipo": tipo, **t, "estado": "esperando", "quando": quando, "quando_ts": ts,
+             **(extra or {})}
+        d.setdefault("pedidos", []).append(p)
+        # o aviso "trabalhando" de antes (provisório) não vale mais: o relógio só aparece quando o Claude começa
+        if (d.get("trabalhando") or {}).get("provisorio"):
+            d.pop("trabalhando", None)
+    return p
+
+
+def _achar(d, pid):
+    p = next((x for x in d.get("pedidos") or [] if x.get("id") == pid), None)
+    if not p:
+        f = next((x for x in reversed(d.get("feitos") or []) if x.get("id") == pid), None)
+        raise ValueError(f"esse pedido já foi {'cancelado' if f and f['estado'] in ('cancelado', 'descartado') else 'fechado'}"
+                         if f else "pedido não encontrado")
+    return p
+
+
+def comecar(pj, pid):
+    with json_seguro.editar(_pj(pj)) as d:
+        p = _achar(d, pid)
+        if p["estado"] == "descartando":
+            raise ValueError("ela pediu pra descartar este pedido")
+        p["estado"], p["comecou"] = "em_andamento", _agora()[0]
+    return p
+
+
+def atender(pj, pid, estado="atendido", nota=""):
+    with json_seguro.editar(_pj(pj)) as d:
+        return _fechar(d, _achar(d, pid), estado, nota)
+
+
+def atender_etapa(pj, aba):
+    """painel.py pronto: a etapa ficou pronta, os pedidos em andamento que levaram até ela estão atendidos."""
+    et = "escolhas" if aba == "plano" else aba
+    ant = ETAPAS[ETAPAS.index(et) - 1] if et in ETAPAS and ETAPAS.index(et) > 0 else None
+    with json_seguro.editar(_pj(pj)) as d:
+        for p in abertos(pj, d):
+            if p["estado"] == "em_andamento" and p["etapa"] in (et, ant):
+                _fechar(d, p, "atendido")
+
+
+def _desfazer(pj, d, p):
+    """o clique dela volta atrás: a etapa fica como estava antes do clique (a aprovação ou o envio some)."""
+    if p["tipo"] == "desistir":             # cancelar o desistir não desfaz nada: ela continua mexendo
+        return
+    if p["etapa"] == "midias":
+        f = os.path.join(pj, "midias.json")
+        if os.path.exists(f):
+            with json_seguro.editar(f) as md:
+                md["enviado"] = None
+        return
+    if p["tipo"] in ("refazer", "voltar"):
+        a = d.setdefault("ajuste", {})
+        if p.get("estado") == "esperando":       # descartar antes de o Claude começar: as mudanças são perdidas
+            a["rascunho"] = [] if p["tipo"] == "refazer" else a.get("rascunho") or []
+        return
+    k = CHAVE[p["etapa"]]
+    e = d.get(k) or {}
+    e["aprovado"] = None
+    e.pop("confirmado", None)
+    d[k] = e
+
+
+def cancelar(pj, pid, pela="pagina"):
+    """pela página: só antes de o Claude começar (ou o "Descartar mudanças" do Salvar e refazer, que para o trabalho na
+    hora e põe de volta a cópia de antes: motor/ajuste.py executar). Pelo chat (pela="claude"): o Claude já parou o trabalho dele num ponto
+    seguro; o pedido sai e a etapa volta a como estava antes do clique."""
+    with json_seguro.editar(_pj(pj)) as d:
+        p = _achar(d, pid)
+        if p["estado"] == "descartando":
+            return p
+        if p["estado"] == "em_andamento" and p["tipo"] in ("refazer", "voltar"):
+            p["estado"] = "descartando"            # o ajuste.py executar para na hora e põe a cópia de antes no lugar
+            p["pediu_descartar"] = _agora()[0]
+            return p
+        if p["estado"] == "em_andamento" and pela != "claude":
+            raise ValueError("o Claude já começou: pra parar, peça no chat do Claude")
+        _desfazer(pj, d, p)
+        if (d.get("trabalhando") or {}).get("provisorio"):
+            d.pop("trabalhando", None)
+        return _fechar(d, p, "cancelado", "pela página" if pela != "claude" else "pelo chat")
+
+
+def ultimo_fechado(pj):
+    f = _ler(_pj(pj)).get("feitos") or []
+    return f[-1] if f else None
+
+
+# ------------------------------------------------------------------ o que ela já fez em cada etapa
+def estado(pj, etapa):
+    """o que a página gravou em cada etapa (painel.json / midias.json)."""
+    pn = _ler(_pj(pj))
+    if etapa == "escolhas":
+        pl = pn.get("plano") or {}
+        return {"aprovado": pl.get("aprovado"), "geral": pl.get("geral"), "notas": pl.get("notas")}
+    if etapa == "midias":
+        md = _ler(os.path.join(pj, "midias.json"))
+        import midias_pedidos as _mp      # comentário numa observação, ainda não atendido
+        return {"enviado": md.get("enviado"), "pedidos": sorted((l["id"], l["nota"].strip()) for l in _mp.pendentes(md))}
+    if etapa in ("storyboard", "preview", "entrega"):
+        x = pn.get(etapa) or {}
+        e = {"aprovado": x.get("aprovado"), "notas": x.get("notas")}
+        if etapa == "preview":
+            aj = pn.get("ajuste") or {}
+            e.update({"pede_claude": aj.get("pede_claude"), "erro": aj.get("estado") == "erro"})
+        return e
+    raise SystemExit(f"etapa desconhecida: {etapa}")
+
+
+def _quando(v):
+    """'17/11/2026 21:49' (o que a página grava) -> número pra comparar; sem data legível = 0."""
+    import re
+    m = re.search(r"(\d{1,2})/(\d{1,2})/(\d{4})\D+(\d{1,2}):(\d{2})", str(v or ""))
+    if not m:
+        return 0
+    dd, mo, a, h, mi = map(int, m.groups())
+    return (((a * 100 + mo) * 100 + dd) * 100 + h) * 100 + mi
+
+
+def vez(pj):
+    """(etapas com resposta que ainda vale, a última delas). Refazer uma etapa anterior zera as seguintes: uma aprovação
+    de etapa seguinte MAIS VELHA que um envio de etapa anterior não vale mais (as Escolhas aprovadas de novo não zeram as
+    Mídias: a escolha das fotos não muda; se o estilo mudou, o aplicar_midias.py e o storyboard.py recusam sozinhos)."""
+    resp = {}
+    for e in ETAPAS:
+        x = estado(pj, e)
+        ap = x.get("aprovado") or x.get("enviado")
+        if ap or (e == "preview" and x.get("pede_claude")):
+            resp[e] = (x, ap, _quando(ap))
+    validas, piso = [], 0
+    for e in ETAPAS:
+        if e not in resp:
+            continue
+        x, ap, q = resp[e]
+        if q and piso and q < piso and e != "midias":
+            continue
+        if q and any(resp[a][2] > q for a in ETAPAS[:ETAPAS.index(e)] if a in resp and not (e == "midias" and a == "escolhas")):
+            continue
+        validas.append(e)
+        piso = max(piso, q)
+    return validas, (validas[-1] if validas else None)
+
+
+def ver(pj):
+    """o que o Claude lê quando ela clica num botão do chat: os pedidos abertos primeiro, depois cada etapa."""
+    pn = _ler(_pj(pj))
+    out = []
+    ab = abertos(pj, pn)
+    for p in ab:
+        o = {"esperando": "esperando a confirmação dela no chat",
+             "em_andamento": "o Claude já começou",
+             "descartando": "ela pediu pra DESCARTAR: o ajuste.py executar para na hora e o vídeo volta como estava (se ele não está rodando, rode o executar)"}[p["estado"]]
+        extra = f", {p['comentarios']} comentário(s)" if p.get("comentarios") else ""
+        extra += f", versão {p['n']}" if p.get("n") else ""
+        out.append(f"PEDIDO {p['id']}: {p['tipo']} ({p['etapa']}{extra}), clicado {p['quando']} — {o}; botão do chat: “{p['botao']}”")
+    if not ab:
+        f = (pn.get("feitos") or [])[-1:]
+        if f and f[0]["estado"] in ("cancelado", "descartado"):
+            out.append(f"SEM PEDIDO ABERTO. O último ({f[0]['tipo']}, {f[0]['quando']}) foi {f[0]['estado']} {f[0].get('nota', '')}: "
+                       "dizer a ela que foi cancelado e qual é o próximo passo na página")
+        else:
+            out.append("SEM PEDIDO ABERTO: nenhum clique na página esperando o chat. Se ela clicou num botão do chat, dizer "
+                       "qual botão da página falta clicar (o pedido nasce do clique na página)")
+    validas, ultima = vez(pj)
+    for e in ETAPAS:
+        x = estado(pj, e)
+        ap = x.get("aprovado") or x.get("enviado")
+        com = str(ap or "").startswith("com comentários") or bool(x.get("pede_claude"))
+        if ap and e not in validas:
+            txt = "aprovação antiga (de antes de ela refazer uma etapa anterior): não vale, pedir de novo"
+        else:
+            txt = "mandou comentários (ler e ajustar)" if com else ("aprovou" if e != "midias" else "enviou") if ap else "ainda não respondeu"
+        out.append(f"{e}: {txt}")
+    t = pn.get("trabalhando")
+    out.append(f"página: {('aviso de trabalho — ' + t.get('texto', '')) if t else 'sem trabalho do Claude em andamento'}")
+    falta = [e for e in ETAPAS[:ETAPAS.index(ultima)] if e not in validas] if ultima else []
+    if falta:
+        out.append(f"=> falta ela {'aprovar' if falta[0] != 'midias' else 'enviar'} {falta[0]} na página (mudou depois e "
+                   f"a aprovação zerou): pedir isso, com os botões da etapa")
+    elif ultima and estado(pj, "midias").get("pedidos"):
+        ps = estado(pj, "midias")["pedidos"]
+        out.append(f"=> comentário(s) da aba Mídias ({', '.join(i for i, _ in ps)}): atender com motor/midias_pedidos.py "
+                   "<pj> comecar / ver / acrescentar ou responder — o storyboard só depois")
+    elif ultima == "escolhas" and _ler(os.path.join(pj, "midias.json")).get("lugares") and not t:
+        out.append("=> a aba Mídias já está pronta: a vez é dela (escolher e clicar em Enviar escolhas)")
+    elif ultima:
+        prox = ETAPAS[ETAPAS.index(ultima) + 1] if ultima != "entrega" else None
+        out.append(f"=> ela já passou de {ultima}" + (f"; próximo: preparar {prox} (só com o pedido confirmado no chat)" if prox else "; vídeo aprovado"))
+    return "\n".join(out)
+
+
+def todos():
+    """os vídeos com pedido esperando confirmação (conversa nova: o Claude confirma o vídeo antes e só olha o dele)."""
+    raiz = os.path.join(RAIZ, "projetos")
+    out = []
+    for s in sorted(os.listdir(raiz)) if os.path.isdir(raiz) else []:
+        pj = os.path.join(raiz, s)
+        for p in abertos(pj) if os.path.isfile(_pj(pj)) else []:
+            out.append(f"{s}: {p['tipo']} ({p['estado']}, {p['quando']}) — botão “{p['botao']}”")
+    return "\n".join(out) or "nenhum pedido esperando"
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["todos"]:
+        print(todos()); sys.exit(0)
+    _p, _c = os.path.abspath(sys.argv[1]), sys.argv[2]
+    try:
+        if _c == "ver":
+            print(ver(_p))
+        elif _c == "comecar":
+            print("começou:", comecar(_p, sys.argv[3])["tipo"])
+        elif _c == "atender":
+            print("atendido:", atender(_p, sys.argv[3])["tipo"])
+        elif _c == "cancelar":
+            r = cancelar(_p, sys.argv[3], pela="claude")
+            print(("descartando (o ajuste.py executar para na hora e volta como estava): " if r["estado"] == "descartando" else "cancelado: ") + r["tipo"])
+        else:
+            sys.exit(__doc__)
+    except ValueError as e:
+        sys.exit(f"PARADO: {e}")

@@ -1,6 +1,6 @@
 {
   "nome": "topo-livre",
-  "versao": "0.2",
+  "versao": "0.3",
   "_sobre": "Padrão topo-livre (clientes). Valores lidos pelo motor; regras e porquês em PLAYBOOK.md. Fontes livres (OFL).",
   "fonte": {
     "arquivo": "fontes/TikTokSans-Variable.ttf",
@@ -37,19 +37,23 @@
       "quantidade": 3,
       "largura": 0.29,
       "topo": 0.12,
-      "altura": 0.16
+      "altura": 0.167
     },
     "duracao_s": 2.0,
     "bloqueia_legenda": false,
     "sombra": "none",
-    "topo_letras": 0.263,
+    "topo_letras": 0.276,
     "subtitulo_largura": 0.78,
+    "subtitulo_referencia": "to sell ANYTHING to anyone with psychology",
+    "_subtitulo": "Amanda, 2026-11-19: o subtítulo tem tamanho fixo, como no vídeo da Shelby: o tamanho em que a frase dela (subtitulo_referencia) ocupa 78% da largura, medido no quadro de 1 s, vale pra qualquer texto; só diminui quando não cabe na largura do título. Pela altura das maiúsculas (1,72%) não dá: a fonte da Shelby tem minúsculas bem mais baixas e a TikTok Sans ficaria 13% mais larga. Antes ele enchia 78% da largura e um subtítulo curto ficava enorme.",
     "subtitulo_folga": 0.009,
-    "_medidas": "ref-topo-livre1 a 0,3 s: colagem 12–28%; título letras 26,3–31% (sobre a base da colagem), 92% da largura; subtítulo 0,9% abaixo, 78% da largura; sem sombra",
-    "altura_letras": 0.047,
+    "_medidas": "shelby-sapp-1 a 1 s (2026-11-19): título 27,6–31,4% (letras 3,75%), 91,5% da largura, grossura 600, largura normal; colagem 12–28,7% (as fotos descem 1% pra dentro da 1ª linha do título, ~28% da altura das letras: Amanda, 2026-11-19, \"Sim, como a Shelby\")",
+    "altura_letras": 0.0375,
     "caracteres_por_linha": 18,
-    "entrelinha_letras": 1.42,
-    "subtitulo_max_caracteres": 45
+    "entrelinha_letras": 1.2,
+    "subtitulo_max_caracteres": 45,
+    "uma_linha_min": 0.6,
+    "_largura_e_linhas": "Amanda, 2026-11-19, medido pixel a pixel no vídeo da Shelby (referencias/shelby-sapp-1.mp4, 1 s): letras de 3,75% da altura, topo a 27,6%, 91,5% da largura, grossura 600 na largura normal (a tinta e a largura batem exatamente; a 700 e a largura 115% eram um erro de comparação a olho). O tamanho se adapta ao número de letras: uma linha só, a letra diminuída pra caber na largura, enquanto ela tiver pelo menos 60% de 3,75%; senão 2 linhas equilibradas, mais juntas (entrelinha_letras 1,2: o espaço entre as linhas é 20% da altura das letras) (regras.linhas_titulo; a mesma conta no vídeo, no CapCut e na prévia)."
   },
   "legenda": {
     "posicao": 0.8,
@@ -66,7 +70,88 @@
     "linhas_max": 2,
     "caracteres_por_linha": 31,
     "equilibrar_linhas": true,
-    "prender_ligacao": true
+    "prender_ligacao": true,
+    "variacoes": {
+      "simples": {
+        "texto": "Simples",
+        "explica": "uma frase curta por vez, como sempre neste estilo",
+        "palavra_por_palavra": null,
+        "palavras_por_linha": null,
+        "_sobre": "a legenda de sempre deste estilo (nada muda)"
+      },
+      "blocos2": {
+        "linhas_max": 2,
+        "palavras_por_linha": 3,
+        "palavras_max": 6,
+        "linha_inteira": false,
+        "palavra_por_palavra": {
+          "entrada": {
+            "duracao": 0.25,
+            "desfoque_px": 10
+          },
+          "saida": {
+            "duracao": 0.18,
+            "desfoque_px": 8
+          }
+        },
+        "destaque": {
+          "escala": 1.94,
+          "intervalo_max_s": 4.0,
+          "intervalo_min_s": 2.5,
+          "alternar_sozinha": true,
+          "ate_palavras": 2,
+          "escala_min": 1.4
+        },
+        "altura_x": 0.514,
+        "folga_linhas": 0.65,
+        "espaco_palavras": 0.2,
+        "folga_minima": 0.06,
+        "ultima_palavra_min_s": 0.4,
+        "entrelinha": 1.0,
+        "equilibrar_linhas": false,
+        "caracteres_por_linha": 22,
+        "texto": "Blocos com 2 linhas",
+        "explica": "palavra por palavra, com uma palavra de destaque maior; no máximo 2 linhas",
+        "_sobre": "o jeito do Elegante (legendas_blocos.py + o trecho 'PP' do gerar.py), na fonte e no tamanho deste estilo (Amanda, 2026-11-19); altura_x 0.514 medida na fonte do estilo"
+      },
+      "blocos3": {
+        "linhas_max": 3,
+        "palavras_por_linha": 3,
+        "palavras_max": 9,
+        "linha_inteira": false,
+        "palavra_por_palavra": {
+          "entrada": {
+            "duracao": 0.25,
+            "desfoque_px": 10
+          },
+          "saida": {
+            "duracao": 0.18,
+            "desfoque_px": 8
+          }
+        },
+        "destaque": {
+          "escala": 1.94,
+          "intervalo_max_s": 4.0,
+          "intervalo_min_s": 2.5,
+          "alternar_sozinha": true,
+          "ate_palavras": 2,
+          "escala_min": 1.4
+        },
+        "altura_x": 0.514,
+        "folga_linhas": 0.65,
+        "espaco_palavras": 0.2,
+        "folga_minima": 0.06,
+        "ultima_palavra_min_s": 0.4,
+        "entrelinha": 1.0,
+        "equilibrar_linhas": false,
+        "caracteres_por_linha": 22,
+        "texto": "Blocos com 3 linhas",
+        "explica": "palavra por palavra, com uma palavra de destaque maior",
+        "_sobre": "o jeito do Elegante (legendas_blocos.py + o trecho 'PP' do gerar.py), na fonte e no tamanho deste estilo (Amanda, 2026-11-19); altura_x 0.514 medida na fonte do estilo"
+      }
+    },
+    "estilo_padrao": "simples",
+    "_divisao": "Divisão da legenda nas Escolhas (Amanda, 2026-11-19): Simples (a de sempre, de fábrica), Blocos com 2 linhas e Blocos com 3 linhas, do jeito do Elegante."
   },
   "caixa_topo": {
     "topo": 0.17,
@@ -273,5 +358,17 @@
       "texto": "Efeito negativo",
       "explica": "letras que invertem a cor do vídeo atrás"
     }
-  ]
+  ],
+  "apresentacao": {
+    "nome": "Shelby Sapp (TikTok)",
+    "resumo": "título grande no alto da tela, você falando e fotos em cartão",
+    "legenda": "legenda simples",
+    "jeito_amostra": "CARD",
+    "_sobre": "como o estilo aparece pra pessoa na aba Escolhas (motor/estilo_info.py; Amanda, 2026-11-18): nome e resumo pelo resultado, a legenda em poucas palavras e o jeito de mostrar da prévia do celular",
+    "exemplo": {
+      "origem": "shelbysapptiktok.mp4",
+      "de": 0.0,
+      "ate": 12.0
+    }
+  }
 }

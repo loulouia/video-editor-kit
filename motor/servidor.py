@@ -10,19 +10,146 @@ CAPCUT_RODANDO = set()
 _ccm_tv = lambda: __import__("trava")   # trava.py: um CapCut rodando fora do botão (Claude no chat) também conta    # vídeos com o projeto do CapCut sendo preparado agora (some se o servidor reinicia)
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+RECORTANDO = set()     # (vídeo, lugar) com o recorte da prévia sendo feito agora
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from painel import escolhas_valendo   # perguntas da aba Escolhas que valem pro padrão marcado
+from painel import escolhas_valendo, trabalho_vivo   # trabalho_vivo: andamento real da entrega (2026-11-19)
 import armazem                        # modo local (pastas no Mac) ou modo Drive (Drive da pessoa + cópia de trabalho no Mac)
+
+_BLOCOS_CACHE = {}
+_ULTIMA_INS = {}     # quando as inserções de cada vídeo foram trazidas do Drive pela última vez
+_TRAZENDO_INS = set()     # vídeos com as inserções sendo trazidas do Drive agora (por trás: a página nunca espera)
+
+
+def blocos_previa(pv, pd, pid, var):
+    """os blocos da legenda em blocos (Elegante; Blocos 2/3 linhas do Amanda 2 e do Shelby Sapp) da frase do celular, feitos
+    pelo MOTOR (legendas_blocos.py --json, a mesma divisão e os mesmos destaques do vídeo; 2026-11-19), sobre a fala inteira
+    e recortados no trecho do celular: [[i, j, {"linhas", "destaques", "sozinha"}]] com índices nas palavras do celular.
+    None quando a frase do celular não é do vídeo cortado (aí a página usa a aproximação de antes)."""
+    pf = pv.get("palavras") or []
+    if not pf:
+        return None
+    # a fala de onde saiu a frase do celular: o vídeo cortado ou, antes do corte, o bruto (2026-11-19: antes do corte o
+    # celular usava a divisão aproximada da página)
+    fw = os.path.join(pd, "transcricao", "aroll.words.json" if "aroll" in str(pv.get("fonte") or "") else "bruto.words.json")
+    fp = os.path.join(RAIZ, "padroes", pid, "padrao.json")
+    mb = os.path.join(RAIZ, "motor", "legendas_blocos.py")
+    try:
+        chave = (pd, pid, var, fw, json.dumps(pf), pv.get("inicio"), *(round(os.path.getmtime(f), 3) for f in (fw, fp, mb)))
+    except OSError:
+        return None
+    if chave in _BLOCOS_CACHE:
+        return _BLOCOS_CACHE[chave]
+    if len(_BLOCOS_CACHE) > 50:
+        _BLOCOS_CACHE.clear()
+    try:
+        with open(fw, encoding="utf-8") as fh:
+            W = json.load(fh)
+        t1 = float(pv.get("inicio") or 0) + pf[0][0]
+        i0 = next(i for i, w in enumerate(W) if abs(w["s"] - t1) < 0.2 and w["w"] == pf[0][1]
+                  and [x["w"] for x in W[i:i + len(pf)]] == [p[1] for p in pf])
+        env = dict(os.environ, VE_PADRAO_FIXO=fp, VE_LEGENDA_ESTILO=var or "", VE_PALAVRAS=fw)
+        r = subprocess.run([sys.executable, "-I", mb, pd, "--json"], capture_output=True, text=True, env=env, timeout=60)
+        todos = json.loads(r.stdout.strip().splitlines()[-1])
+    except Exception:
+        _BLOCOS_CACHE[chave] = None
+        return None
+    n, out = len(pf), []
+    for item in todos:
+        if len(item) < 4:
+            continue
+        txt, i, j, m = item
+        if j < i0 or i > i0 + n - 1:
+            continue
+        toks = txt.split()
+        toks = toks if len(toks) == j - i + 1 else [W[k]["w"].strip() for k in range(i, j + 1)]   # como o gerar.py (tok_de)
+        dentro = lambda k: i0 <= k <= i0 + n - 1
+        linhas = [[k - i0 for k in ln if dentro(k)] for ln in m.get("linhas") or []]
+        linhas = [ln for ln in linhas if ln]
+        a_, b_ = max(i, i0), min(j, i0 + n - 1)
+        out.append([a_ - i0, b_ - i0,
+                    {"tok": toks[a_ - i:b_ - i + 1], "linhas": linhas, "destaques": [k - i0 for k in m.get("destaques", []) if dentro(k)],
+                     "sozinha": [k - i0 for k in m.get("sozinha", []) if dentro(k)]}])
+    _BLOCOS_CACHE[chave] = out
+    return out
+
+
+_GRUPOS_CACHE = {}
+
+
+def grupos_previa(pv, L, pd):
+    """(guardado: a página pergunta a cada 2 s; só refaz quando a fala, a frase ou a legenda do estilo mudam)"""
+    try:
+        fw = os.path.join(pd, "transcricao", "aroll.words.json" if "aroll" in str(pv.get("fonte") or "") else "bruto.words.json")
+        chave = (pd, json.dumps(pv.get("palavras")), pv.get("inicio"), json.dumps(L, sort_keys=True, default=str), os.path.getmtime(fw))
+    except Exception:
+        return _grupos_previa(pv, L, pd)
+    if chave not in _GRUPOS_CACHE:
+        _GRUPOS_CACHE.clear() if len(_GRUPOS_CACHE) > 50 else None
+        _GRUPOS_CACHE[chave] = _grupos_previa(pv, L, pd)
+    return _GRUPOS_CACHE[chave]
+
+
+def _grupos_previa(pv, L, pd):
+    """os blocos da legenda da frase do celular, divididos pelo MOTOR (legendas_texto.dividir) sobre a fala INTEIRA, como
+    o vídeo faz, e recortados no trecho do celular (2026-11-19: dividindo só o trecho, o último bloco saía diferente).
+    Devolve [[texto, i, j]] com i, j contados nas palavras do celular."""
+    import legendas_texto
+    pf = pv.get("palavras") or []
+    ws = [{"w": w} for _, w in pf]
+    try:
+        rel = "transcricao/aroll.words.json" if "aroll" in str(pv.get("fonte") or "") else "transcricao/bruto.words.json"
+        with open(os.path.join(pd, rel), encoding="utf-8") as fh:
+            W = json.load(fh)
+        t1 = float(pv.get("inicio") or 0) + pf[0][0]
+        i0 = next(i for i, w in enumerate(W) if abs(w["s"] - t1) < 0.2 and w["w"] == pf[0][1]
+                  and [x["w"] for x in W[i:i + len(pf)]] == [p[1] for p in pf])
+    except Exception:
+        return legendas_texto.dividir(ws, L)
+    n, out = len(pf), []
+    for _, i, j in legendas_texto.dividir(W, L):  # noqa
+        a, b = max(i, i0), min(j, i0 + n - 1)
+        if a <= b:
+            out.append([legendas_texto.fmt(W[a:b + 1], L).rstrip(","), a - i0, b - i0])
+    return out
+   # perguntas da aba Escolhas que valem pro padrão marcado
 # uma gravação do painel.json por vez (Amanda, 2026-11-15: "Aprovei o preview" e a aprovação sumiu): o botão de aprovar
 # manda duas gravações juntas (a aprovação e a espera provisória); as duas liam o arquivo antigo e a última apagava a outra
 PAINEL_LOCK = threading.RLock()
+
+PREVIA_TEXTO = {}     # texto na hora no Ajuste fino: {slug: {rodando, de_novo, chave, erro}}, uma cópia por vez por vídeo
+
+
+def _previa_texto_rodar(slug, pd):
+    st = PREVIA_TEXTO[slug]
+    while True:
+        st["de_novo"] = False
+        try:
+            with open(os.path.join(pd, "painel.json"), encoding="utf-8") as fh:
+                a = json.load(fh).get("ajuste") or {}
+            if a.get("estado") == "refazendo":       # nunca junto com o Salvar e refazer
+                st["erro"] = None
+            else:
+                r = subprocess.run([sys.executable, "-I", os.path.join(RAIZ, "motor", "ajuste.py"), pd, "previa_texto"],
+                                   capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=180)
+                st["erro"] = (r.stderr or r.stdout)[-300:] if r.returncode else None
+                if not r.returncode:
+                    st["chave"] = (r.stdout.strip().splitlines() or [""])[-1] or None
+        except Exception as e:  # noqa: BLE001
+            st["erro"] = str(e)
+        if not st["de_novo"]:
+            break
+    st["rodando"] = False
 PORTA = int(sys.argv[1]) if len(sys.argv) > 1 else 8787
 
 _jobs = {}
-_ULTIMA_INS = {}     # quando as inserções de cada vídeo foram trazidas do Drive pela última vez
 _jobs_lock = threading.Lock()
 
 
+
+
+def preview_pronto(pd):
+    """o preview já saiu? (composicao/preview.json, gravado pelo preview.py; ou um preview.mp4 de antes de 2026-11-17)"""
+    return os.path.isfile(os.path.join(pd, "composicao", "preview.json")) or os.path.isfile(os.path.join(pd, "composicao", "preview.mp4"))
 
 def gancho_de(S):
     """medidas do título do começo de um padrão pra prévia da aba Escolhas (as mesmas do vídeo): textos.gancho, ou o
@@ -41,7 +168,14 @@ def gancho_de(S):
             g["maiusculas"] = True
         if t.get("largura_alvo"):            # título no tamanho fixo das letras (topo-livre), até 18 letras por linha
             g["encher"] = {"alvo": t["largura_alvo"], "letras": t.get("altura_letras", .047), "topo": t.get("topo_letras", t.get("posicao", .27)),
-                           "entre": t.get("entrelinha_letras", 1.28), "chars": t.get("caracteres_por_linha", 99)}
+                           "entre": t.get("entrelinha_letras", 1.28), "chars": t.get("caracteres_por_linha", 99),
+                           # Shelby Sapp (2026-11-19): uma linha só enquanto couber, a letra mais larga, a colagem e o subtítulo
+                           "min": t.get("uma_linha_min", 0), "largura": t.get("largura_fonte")}
+            if t.get("colagem"):
+                g["colagem"] = t["colagem"]
+            if t.get("subtitulo_largura"):
+                g["sub"] = {"largura": t["subtitulo_largura"], "folga": t.get("subtitulo_folga", .009), "peso": t.get("subtitulo_peso", 300),
+                            "ref": t.get("subtitulo_referencia", "")}
     if not g:
         return None
     tl = tela_segura(S)
@@ -100,7 +234,7 @@ def meus_videos():
         pn = ler(pd, "painel.json") or {}
         md = ler(pd, "midias.json") or {}
         sb = os.path.isfile(os.path.join(pd, "storyboard", "momentos.json"))
-        pv = os.path.isfile(os.path.join(pd, "composicao", "preview.mp4"))
+        pv = preview_pronto(pd)
         pl, st, pw, en = pn.get("plano") or {}, pn.get("storyboard") or {}, pn.get("preview") or {}, pn.get("entrega") or {}
         ent = pj.get("entregas") or []
         capa = (ent[-1].get("capa") or {}).get("arquivo") if ent else None
@@ -109,7 +243,7 @@ def meus_videos():
                 v = (12, "voce", "Aprovar a capa e a legenda do post", "entrega", "Abrir a entrega") if not coment(en.get("aprovado")) else \
                     (12, "eu", "Estou ajustando a capa com o seu comentário", "entrega", "Ver a entrega")
             else:
-                v = (12, "entregue", "Vídeo, capa e legenda na pasta editados", "entrega", "Abrir")
+                v = (12, "entregue", "Vídeo e legenda na pasta editados", "entrega", "Abrir")
         elif pv:
             v = (12, "eu", "Estou montando o vídeo final", "preview", "Ver a prévia") if aprov(pw.get("aprovado")) else \
                 (11, "eu", "Estou ajustando a prévia com os seus comentários", "preview", "Ver a prévia") if coment(pw.get("aprovado")) else \
@@ -127,8 +261,8 @@ def meus_videos():
                 (8, "voce", "Responder as escolhas", "plano", "Abrir as escolhas")
         else:
             v = (6, "eu", "Estou preparando o vídeo (cortes e velocidade)", "plano", "Abrir")
-        tb = pn.get("trabalhando")
-        if tb and tb.get("texto") and not ent:         # Claude trabalhando: o vídeo está com ele, e a lista diz em quê
+        tb = trabalho_vivo(pd, pn.get("trabalhando"))   # com o andamento real do render da entrega (2026-11-19)
+        if tb and tb.get("texto") and (not ent or tb.get("render")):     # -v2: a lista também diz que está fazendo         # Claude trabalhando: o vídeo está com ele, e a lista diz em quê
             v = (v[0], "eu", "Estou " + tb["texto"] + (f" ({tb['tempo']})" if tb.get("tempo") else ""), tb.get("aba") or v[3], v[4])
         foto = capa if capa and os.path.isfile(os.path.join(pd, capa)) else None
         if not foto:
@@ -144,8 +278,9 @@ def meus_videos():
             gancho = (ent[-1].get("capa") or {}).get("titulo") or ""
         videos.append({"slug": slug, "titulo": pj.get("titulo") or slug, "gancho": gancho.strip("“”\""), "padrao": pj.get("padrao"),
                        "etapa": v[0], "quem": v[1], "falta": v[2], "aba": v[3], "botao": v[4], "foto": foto,
-                       "trabalhando": pn.get("trabalhando"),   # o que o Claude está fazendo agora (pílula de cima)
-                       "fundo": pn.get("fundo"),   # o que o Claude faz por trás SEM travar a aba (painel.py fundo)
+                       "trabalhando": tb,   # o que o Claude está fazendo agora (pílula de cima), com o andamento real
+                       "fundo": pn.get("fundo"),
+                       "estilo_novo": pn.get("estilo_novo"),   # criando um estilo com ela pelo chat (painel.py estilo-novo)   # o que o Claude faz por trás SEM travar a aba (painel.py fundo)
                        "entregue_em": (ent[-1].get("data") or "")[:10] if ent else None,
                        # quadradinhos da Semana: vídeo entregue · capa aprovada · legenda aprovada (o "postado" vem do semana.json)
                        "entregue": bool(ent), "capa_ok": bool(capa) and aprov(en.get("aprovado")),
@@ -192,6 +327,38 @@ def marca_ler(m):
         return None
 
 
+def velocidades(pd):
+    """a velocidade sugerida por cada estilo pra fala dela (motor/velocidade.py, a mesma conta do vídeo)."""
+    try:
+        import velocidade
+        return velocidade.de_cada_estilo(pd)
+    except Exception:
+        return {}
+
+
+def previa_velocidade(pd):
+    """a velocidade em que o vídeo do celular das Escolhas já está (o vídeo cortado já vem acelerado; o bruto, 1×):
+    a página toca a prévia na velocidade escolhida dividindo por esta."""
+    try:
+        pv = json.load(open(os.path.join(pd, "escolhas", "previa.json"), encoding="utf-8"))
+        if pv.get("velocidade_fonte"):
+            return pv["velocidade_fonte"]
+        if str(pv.get("fonte", "")).endswith("aroll.mp4"):
+            return json.load(open(os.path.join(pd, "timeline.json"), encoding="utf-8")).get("speed") or 1.0
+    except Exception:
+        pass
+    return 1.0
+
+
+def estilos_salvos(m):
+    """estilos salvos da marca ("Salvar minhas escolhas como estilo", motor/estilos.py); nunca quebra a página."""
+    try:
+        import estilos
+        return estilos.listar(m) if m else []
+    except Exception:
+        return []
+
+
 def marca_paleta(m):
     mj = marca_ler(m) or {}
     return {"slug": m, "cores": CORES_INICIAIS + [c for c in mj.get("cores", []) if c.get("hex", "").lower() not in
@@ -199,30 +366,236 @@ def marca_paleta(m):
             "fontes": [f for f in mj.get("fontes", []) if os.path.isfile(os.path.join(RAIZ, "marcas", m, f.get("arquivo", "-")))]}
 
 
+def info_fonte(arq, url_base, raiz, S=None):
+    """grossura e itálico que a fonte tem (aba Escolhas, cartão "Grossura da fonte", 2026-11-16): a faixa do arquivo,
+    o peso da legenda no padrão (base dos − e +) e a irmã itálica/normal, com o endereço pra prévia carregar."""
+    try:
+        from config import opcoes_fonte
+        o = opcoes_fonte(arq)
+    except Exception:
+        return None
+    url = lambda f: url_fonte(f, url_base, raiz)
+    lg = (S or {}).get("legenda") or {}
+    base = lg.get("peso") or ((S or {}).get("fonte") or {}).get("peso") or o["min"]
+    from config import familia_fonte, prender_peso, faixa_familia
+    # família de arquivos (Regular, Bold...): cada grossura com o seu arquivo, nos dois estilos, pra prévia desenhar igual
+    faces = []
+    fx_ = faixa_familia(arq)
+    if not fx_["variavel"]:
+        # cada grossura de 100 em 100, nos dois estilos: a página só baixa a que usa (/fonte-peso faz igual ao motor)
+        u = url(arq).replace("/fonte/", "/fonte-peso/padroes/", 1).replace("/marca-fonte/", "/fonte-peso/marcas/", 1) \
+            .replace("/fonte-sistema/", "/fonte-peso/sistema/_/", 1)
+        for it in (False, True):
+            if it and not o["pode_italico"]:
+                continue
+            if not it and not o["pode_normal"]:
+                continue
+            faces += [{"peso": w, "italico": it, "url": f"{u}?w={w}&it={int(it)}"}
+                      for w in (fx_["pesos"] or range(fx_["min"], fx_["max"] + 1, 100))]
+    return {"min": o["min"], "max": o["max"], "pesos": o["pesos"], "base": prender_peso(base, faixa_familia(arq)),
+            "italico": o["italico"], "pode_normal": o["pode_normal"], "url_italico": url(o["irma_italico"]),
+            "url_normal": url(o["irma_normal"]), "faces": faces, "familia": nome_familia_bonito(arq)}
+
+
+def nome_familia_bonito(arq):
+    try:
+        from fontTools.ttLib import TTFont
+        import re as _re
+        from config import _NOMES_PESO
+        f = TTFont(arq, lazy=True)
+        nm = f["name"].getDebugName(16) or f["name"].getDebugName(1) or ""
+        f.close()
+        return _re.sub(_NOMES_PESO, "", nm).strip()
+    except Exception:
+        return ""
+
+
+PESO_NOMES_S = {100: "Fininha", 200: "Extraleve", 300: "Leve", 400: "Normal", 500: "Média", 600: "Seminegrito",
+                700: "Negrito", 800: "Extranegrito", 900: "Preta"}
+FONTE_MAX_MB = 60       # um pacote inteiro (18 arquivos da Helvetica Now Display ~ 3 MB; famílias grandes com .otf ~ 20 MB)
+
+
+def guardar_fontes(mslug, nome, body):
+    """grava na pasta de fontes da marca um .otf/.ttf ou as fontes de dentro de um .zip (o pacote da fonte), cada família
+    na sua pasta (fontes/<família>/). Devolve os caminhos gravados. Nunca grava outra coisa do .zip."""
+    import io, zipfile
+    from config import nome_familia
+    if not body or len(body) > FONTE_MAX_MB * 1_000_000:
+        raise ValueError(f"o arquivo tem que ter até {FONTE_MAX_MB} MB")
+    if body[:4] == b"PK\x03\x04":
+        z = zipfile.ZipFile(io.BytesIO(body))
+        itens = [(os.path.basename(i.filename), z.read(i)) for i in z.infolist()
+                 if not i.is_dir() and i.filename.lower().endswith((".otf", ".ttf")) and "__MACOSX" not in i.filename
+                 and not os.path.basename(i.filename).startswith(".") and i.file_size < 15_000_000]
+    else:
+        if not nome.lower().endswith((".otf", ".ttf")):
+            raise ValueError("mande o pacote da fonte (.zip) ou um arquivo .otf ou .ttf")
+        itens = [(nome, body)]
+    pasta_m = os.path.join(RAIZ, "marcas", mslug, "fontes")
+    out = []
+    for n, dados in itens:
+        if dados[:4] not in (b"OTTO", b"\x00\x01\x00\x00", b"true"):
+            continue
+        base_, ext = os.path.splitext(n)
+        seguro = re.sub(r"[^A-Za-z0-9._-]+", "-", base_).strip("-") or "fonte"
+        os.makedirs(pasta_m, exist_ok=True)
+        tmp = os.path.join(pasta_m, f".{seguro}{ext.lower()}.parte")
+        with open(tmp, "wb") as fh:
+            fh.write(dados)
+        try:
+            fam = nome_familia_bonito(tmp) or "fonte"
+            nome_familia(tmp)
+        except Exception:
+            os.remove(tmp)
+            continue
+        pasta = os.path.join(pasta_m, re.sub(r"[^A-Za-z0-9._-]+", "-", fam).strip("-") or "fonte")
+        os.makedirs(pasta, exist_ok=True)
+        destino = os.path.join(pasta, f"{seguro}{ext.lower()}")
+        os.replace(tmp, destino)
+        out.append(destino)
+    return out
+
+
+def nome_familia_bonito_tmp(body):
+    import io
+    try:
+        from fontTools.ttLib import TTFont
+        f = TTFont(io.BytesIO(body), lazy=True)
+        return f["name"].getDebugName(16) or f["name"].getDebugName(1) or ""
+    except Exception:
+        return ""
+
+
+def _fsis():
+    from config import fontes_sistema       # Montserrat, TikTok Sans, Instrument Serif, Inter (motor/fontes, 2026-11-18)
+    return fontes_sistema()
+
+
+JEITOS_ATUALIZANDO = set()
+PREVIA_SOM = set()
+VIDEO_PREVIA = {}   # o pedaço de vídeo da prévia do Ajuste fino sendo baixado: destino -> "baixando" | "erro:<motivo>"
+
+
+def versao_do_video(pd):
+    """a "versão" da página do vídeo: a data do arquivo mais novo que ela mostra. Mudou = a página baixa tudo de novo.
+    A MESMA conta na resposta inteira (/api/video/<slug>) e na pergunta leve "mudou?" (/api/video/<slug>/mudou)."""
+    vigiar = ["painel.json", "midias.json", "edicao.json", "projeto.json", "storyboard/momentos.json",
+              "entrega/capa.jpg", "entrega/legenda.txt",
+              "composicao/index.html", "composicao/preview.mp4", "composicao/preview.json", "transcricao/aroll.words.json"]
+    versao = max((os.path.getmtime(os.path.join(pd, r)) for r in vigiar if os.path.isfile(os.path.join(pd, r))), default=0)
+    md = os.path.join(pd, "cache", "midias")
+    if os.path.isdir(md):
+        versao = max([versao] + [os.path.getmtime(os.path.join(md, f)) for f in os.listdir(md)])
+    # quadros do storyboard refeitos (ou que voltaram) também atualizam a página aberta
+    for r in ("storyboard/q", "composicao/assets/aroll_comp_leve.mp4"):
+        if os.path.exists(os.path.join(pd, r)):
+            versao = max(versao, os.path.getmtime(os.path.join(pd, r)))
+    return versao
+
+
+def previa_com_som(slug, pd):
+    """prévia do celular das Escolhas sem som (vídeo feito antes de 2026-11-13; Amanda 2026-11-18: "ouvir sua fala com a
+    legenda não está funcionando"): refaz com som em segundo plano (motor/previa_som.py, ~3 s), uma vez por vídeo; as
+    respostas dela continuam e a página pega os vídeos novos sozinha."""
+    if slug in PREVIA_SOM:
+        return
+    PREVIA_SOM.add(slug)
+    def faz():
+        try:
+            import previa_som
+            if previa_som.precisa(pd):
+                previa_som.consertar(pd, PAINEL_LOCK)
+        except Exception as e:
+            print("[previa_som]", repr(e), flush=True)
+    threading.Thread(target=faz, daemon=True).start()
+
+
+ESTILOS_EM_DIA = set()
+
+
+def estilos_em_dia(slug, pd):
+    """estilo novo do editor num vídeo cuja aba Escolhas foi montada antes dele (Amanda, 2026-11-18: o C0290 só tinha 3
+    dos 5 estilos): acrescenta em segundo plano o estilo, a miniatura e as perguntas dele (motor/estilos_em_dia.py), uma
+    vez por vídeo enquanto o servidor está ligado; as respostas dela e a etapa ficam como estão."""
+    if slug in ESTILOS_EM_DIA:
+        return
+    ESTILOS_EM_DIA.add(slug)
+    def faz():
+        try:
+            import estilos_em_dia as _ed
+            if _ed.faltam(pd) or _ed.miniaturas_velhas(pd) or _ed.legendas_faltando(pd):
+                _ed.completar(pd, PAINEL_LOCK)
+        except Exception as e:
+            print("[estilos_em_dia]", repr(e), flush=True)
+    threading.Thread(target=faz, daemon=True).start()
+
+
+def jeitos_em_dia(slug, D):
+    """jeito de mostrar novo do editor (Topo mesclado, Tela dividida…) num vídeo cuja aba Mídias foi montada antes
+    (Amanda, 2026-11-18: "não está aparecendo a opção de tela dividida aqui"): ao abrir a aba, se algum lugar não tem
+    um jeito que o estilo oferece, o motor completa a lista em segundo plano (midias_quadros.py --jeitos, ~2 s; não
+    mexe nas escolhas) e a página se atualiza sozinha."""
+    try:
+        pd = os.path.join(RAIZ, "projetos", slug)
+        pid = json.load(open(os.path.join(pd, "projeto.json"), encoding="utf-8")).get("padrao")
+        S = json.load(open(os.path.join(RAIZ, "padroes", pid, "padrao.json"), encoding="utf-8"))
+        if S.get("modo") == "narrado":
+            return
+        from config import estilos_de, tem_layouts_proprios
+        quer = {e["codigo"] for e in estilos_de(S) if not e.get("pendente") and not (e.get("so_cartoes") and tem_layouts_proprios(S))}
+        falta = set().union(*[quer - {e.get("codigo") for e in L.get("estilos") or []} for L in D.get("lugares", []) if L.get("estilos")] or [set()])
+        chave = (slug, frozenset(falta))      # uma vez por jeito que falta (nunca em laço, mesmo se um não entrar)
+        # sem os pontos do "+ Inserir só uma mídia aqui" (vídeo montado antes dele, 2026-11-24): o mesmo --jeitos faz
+        _pts = D.get("pontos_insert")       # pelo id do momento (os de antes eram tempos: refaz)
+        if (not falta and isinstance(_pts, list) and all(isinstance(x, str) for x in _pts)) or chave in JEITOS_ATUALIZANDO:
+            return
+        JEITOS_ATUALIZANDO.add(chave)
+        threading.Thread(target=lambda: subprocess.run([sys.executable, "-I", os.path.join(RAIZ, "motor", "midias_quadros.py"), pd, "--jeitos"],
+                                                       capture_output=True, timeout=300), daemon=True).start()
+    except Exception:
+        pass
+
+
+def url_fonte(f, url_base, raiz):
+    """endereço de um arquivo de fonte pra página: dentro de um padrão (/fonte/<padrão>/...) ou de uma marca
+    (/marca-fonte/<marca>/...) — as grossuras que ela manda ficam na pasta de fontes da marca."""
+    if not f:
+        return None
+    q = lambda rel: "/".join(urllib.parse.quote(x) for x in rel.replace(os.sep, "/").split("/"))
+    rf = os.path.abspath(f)
+    fs = os.path.join(RAIZ, "motor", "fontes") + os.sep      # fontes do sistema (2026-11-18)
+    if rf.startswith(fs):
+        return "/fonte-sistema/" + q(os.path.relpath(rf, fs))
+    for tipo, pre in (("padroes", "/fonte/"), ("marcas", "/marca-fonte/")):
+        b = os.path.join(RAIZ, tipo) + os.sep
+        if rf.startswith(b):
+            nome, rel = os.path.relpath(rf, b).split(os.sep, 1)
+            return pre + urllib.parse.quote(nome) + "/" + q(rel)
+    return url_base + q(os.path.relpath(f, raiz))
+
+
+# MÚSICA ENVIADA NAS ESCOLHAS (Amanda, 2026-11-16): "Com música" + "+ Enviar música". O arquivo vai pra biblioteca
+# (_audio/musicas/, a mesma de todos os vídeos) e fica escolhido neste vídeo. Limite de 50 MB: uma faixa de 4 min tem
+# ~10 MB em mp3 (320 kbps) e ~40 MB em wav (16 bits, 44,1 kHz, estéreo); o Reels tem no máximo alguns minutos.
+MUSICA_EXT = (".mp3", ".m4a", ".aac", ".wav", ".flac")
+MUSICA_MAX_MB = 50
+
+
+def musicas_biblioteca():
+    pasta = os.path.join(RAIZ, "_audio", "musicas")
+    return sorted(f for f in os.listdir(pasta) if f.lower().endswith(MUSICA_EXT) and not f.startswith(".")) if os.path.isdir(pasta) else []
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write(f"  {args[0]} {args[1]}\n")
-
-    def _origem(self):
-        """Só a página do próprio editor pode chamar o servidor (http://localhost:<porta> ou 127.0.0.1). Um site qualquer
-        aberto no navegador não consegue mandar comandos pra cá (antes: Access-Control-Allow-Origin "*")."""
-        return f"http://localhost:{PORTA}"
-
-    def _permitido(self):
-        host = (self.headers.get("Host") or "").lower()
-        if host not in (f"localhost:{PORTA}", f"127.0.0.1:{PORTA}", "localhost", "127.0.0.1"):
-            return False                                       # protege contra "DNS rebinding"
-        origem = self.headers.get("Origin")
-        if origem and origem.lower() not in (f"http://localhost:{PORTA}", f"http://127.0.0.1:{PORTA}"):
-            return False
-        return True
 
     def _json(self, data, status=200):
         body = json.dumps(data, ensure_ascii=False, indent=1).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", len(body))
-        self.send_header("Access-Control-Allow-Origin", self._origem())
+        self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         self.wfile.write(body)
 
@@ -249,7 +622,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
                 self.send_header("Content-Length", length)
                 self.send_header("Accept-Ranges", "bytes")
-                self.send_header("Access-Control-Allow-Origin", self._origem())
+                self.send_header("Access-Control-Allow-Origin", "*")
                 self.end_headers()
                 with open(path, "rb") as f:
                     f.seek(start)
@@ -261,7 +634,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Length", size)
         self.send_header("Cache-Control", "no-cache")   # arquivo refeito com o mesmo nome aparece novo
         self.send_header("Accept-Ranges", "bytes")
-        self.send_header("Access-Control-Allow-Origin", self._origem())
+        self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         with open(path, "rb") as f:
             while True:
@@ -271,10 +644,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.wfile.write(chunk)
 
     def do_OPTIONS(self):
-        if not self._permitido():
-            self.send_error(403); return
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", self._origem())
+        self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
@@ -294,7 +665,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", len(body))
         self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
-        self.send_header("Access-Control-Allow-Origin", self._origem())
+        self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         self.wfile.write(body)
 
@@ -302,15 +673,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         return os.path.realpath(full).startswith(os.path.realpath(base))
 
     def do_GET(self):
-        if not self._permitido():
-            self.send_error(403); return
         path = urllib.parse.urlparse(self.path).path
 
         if path in ("/", ""):        # dashboard único: a lista "Meus vídeos" do lado + o vídeo escolhido (Amanda, 2026-11-10)
             self._file(os.path.join(RAIZ, "motor", "video.html"))   # a mesma página do vídeo, sem vídeo escolhido
-            return
-        if path in ("/antigo", "/antigo/"):   # a página de edição antiga continua aqui
-            self._file(os.path.join(RAIZ, "motor", "dashboard.html"))
             return
         if path in ("/semana", "/semana/"):      # o quadro da semana (a mesma página, etapa Semana)
             self._file(os.path.join(RAIZ, "motor", "video.html"))
@@ -412,6 +778,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path == "/logo-loulou.png":      # logo LOULOU Studios do cabeçalho
             self._file(os.path.join(RAIZ, "motor", "logo-loulou.png"))
             return
+        if path == "/legenda_pp.js":        # encaixe das linhas da legenda em blocos: o MESMO arquivo do vídeo (2026-11-19)
+            self._file(os.path.join(RAIZ, "motor", "legenda_pp.js"))
+            return
         if path == "/janela.js":            # janelas de aviso/confirmação no visual do sistema (nunca as do navegador)
             self._file(os.path.join(RAIZ, "motor", "janela.js"))
             return
@@ -431,6 +800,35 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._file(os.path.join(RAIZ, "motor", "video.html"))
             return
 
+        # a pergunta leve "mudou?" da página do vídeo, a cada 2 s (Amanda, 2026-11-23: "precisa perguntar 'mudou?' a cada 2
+        # segundos?"): só a versão, a data da página e o que anda sem mudar a versão (o andamento do vídeo final e a lista
+        # do que segue por trás, cache/andamento.json e cache/guardar.json). Mudou a versão: a página pede tudo
+        # (/api/video/<slug>), uma vez. Antes eram 76 a 200 mil letras a cada 2 s, quase sempre iguais.
+        m = re.match(r"/api/video/([^/]+)/mudou$", path)
+        if m:
+            pd = os.path.join(RAIZ, "projetos", m.group(1))
+            if not os.path.isdir(pd) or not self._seguro(pd, os.path.join(RAIZ, "projetos")):
+                self._json({"error": "vídeo não encontrado"}, 404)
+                return
+            vivo = {}
+            try:
+                with open(os.path.join(pd, "painel.json"), encoding="utf-8") as fh:
+                    tb = (json.load(fh) or {}).get("trabalhando")
+                tbv = trabalho_vivo(pd, tb) if tb else None
+                if tbv:
+                    vivo["trabalhando"] = tbv
+                gf = os.path.join(pd, "cache", "guardar.json")
+                if os.path.isfile(gf):
+                    with open(gf, encoding="utf-8") as fh:
+                        gd = json.load(fh)
+                    if isinstance(gd, dict):
+                        vivo["guardar"] = gd
+            except (OSError, ValueError):
+                pass       # arquivo sendo gravado agora: a próxima pergunta pega
+            self._json({"versao": versao_do_video(pd), "pagina": os.path.getmtime(os.path.join(RAIZ, "motor", "video.html")),
+                        "painel": vivo})
+            return
+
         m = re.match(r"/api/video/([^/]+)$", path)
         if m:
             slug = m.group(1)
@@ -438,30 +836,30 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if not os.path.isdir(pd):
                 self._json({"error": "vídeo não encontrado"}, 404)
                 return
+            previa_com_som(slug, pd)
+            estilos_em_dia(slug, pd)
             def ler(rel):
                 f = os.path.join(pd, rel)
                 if os.path.isfile(f):
                     with open(f, encoding="utf-8") as fh:
                         return json.load(fh)
                 return None
-            vigiar = ["painel.json", "midias.json", "edicao.json", "projeto.json", "storyboard/momentos.json",
-                      "entrega/capa.jpg", "entrega/legenda.txt",
-                      "composicao/index.html", "composicao/preview.mp4", "transcricao/aroll.words.json"]
-            versao = max((os.path.getmtime(os.path.join(pd, r)) for r in vigiar if os.path.isfile(os.path.join(pd, r))), default=0)
-            md = os.path.join(pd, "cache", "midias")
-            if os.path.isdir(md):
-                versao = max([versao] + [os.path.getmtime(os.path.join(md, f)) for f in os.listdir(md)])
-            # quadros do storyboard refeitos (ou que voltaram) também atualizam a página aberta
-            for r in ("storyboard/q", "composicao/assets/aroll_comp_leve.mp4"):
-                if os.path.exists(os.path.join(pd, r)):
-                    versao = max(versao, os.path.getmtime(os.path.join(pd, r)))
+            versao = versao_do_video(pd)
             pj = ler("projeto.json") or {}
             ed_dir = os.path.join(RAIZ, "editados")
             # vídeos entregues: o que o entregar.py registrou em projeto.json (o nome vem do bruto, que pode não ter o slug)
             # + arquivos de editados/ com o slug no nome
-            entregues = sorted({os.path.basename(e["arquivo"]) for e in pj.get("entregas", []) if e.get("arquivo")
-                                and (armazem.modo() == "drive" or os.path.isfile(os.path.join(ed_dir, os.path.basename(e["arquivo"]))))}
-                               | ({f for f in os.listdir(ed_dir) if slug.lower() in f.lower()} if os.path.isdir(ed_dir) else set()))
+            # NA ORDEM EM QUE FORAM ENTREGUES (2026-11-26, Amanda: "O vídeo entregue nao é a ultima versao que fiz"): em
+            # ordem alfabética "<nome>.mp4" vinha depois de "<nome>-v2.mp4" e a página mostrava/baixava a 1ª versão
+            _reg = {os.path.basename(e["arquivo"]): 1 for e in pj.get("entregas", []) if e.get("arquivo")
+                    and (armazem.modo() == "drive" or os.path.isfile(os.path.join(ed_dir, os.path.basename(e["arquivo"]))))}
+            _reg = list(_reg)     # na ordem das entregas, sem repetir (o dicionário guarda a ordem)
+            _sol = sorted(({f for f in os.listdir(ed_dir) if slug.lower() in f.lower()} if os.path.isdir(ed_dir) else set()) - set(_reg),
+                          key=lambda f: os.path.getmtime(os.path.join(ed_dir, f)))
+            entregues = list(dict.fromkeys(_sol + _reg))     # o último = a entrega mais nova
+            # o vídeo final ficou atrás das mudanças salvas depois dele (Amanda, 2026-11-26: "não tem a opção de eu já
+            # querer que você refaça a nova versão"): a Preview oferece fazer a versão nova e a Entrega avisa
+            _velho = entregues and __import__("ajuste").final_velho(pd, os.path.join(ed_dir, entregues[-1]))
             nomes, titulos, falas, tela_verde, com_recorte = {}, {}, [], [], set()
             pf = os.path.join(RAIZ, "padroes", pj.get("padrao", ""), "padrao.json")
             if pj.get("padrao") and os.path.isfile(pf):
@@ -473,7 +871,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         if v.get("recorte"):
                             com_recorte.add(v.get("codigo"))
                         if any(c.get("tipo") == "recorte" and c.get("altura_pct") for c in v.get("camadas", [])):
-                            tela_verde.append(v.get("codigo"))   # aba Plano: escolher onde ela fica
+                            tela_verde.append(v.get("codigo"))   # aba Escolhas: escolher onde ela fica
             for l in (ler("midias.json") or {}).get("lugares", []):
                 if l.get("escolha") is not None:
                     o = l["opcoes"][l["escolha"]]
@@ -552,11 +950,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if _fa:
                     fonte_padrao = f"/fonte/{pj['padrao']}/{_fa}"
             # aba Escolhas com a escolha do padrão: a fonte de cada padrão (a prévia escreve o gancho na do padrão marcado)
-            fontes_padroes = {}
+            fontes_padroes, fontes_info = {}, {}
             legendas_simples, ganchos_padroes = {}, {}
             legendas_padroes = {}   # padrão com legenda palavra por palavra (basico): a prévia do celular desenha o bloco dele
             telas_cor_padroes = {}  # padrão narrado (produzido): a cor da tela com a data/valor, trocável nas Escolhas
             narrados_padroes = {}
+            zooms_padroes = {}      # zooms dinâmicos de cada estilo: sempre / escolha / nao
+            efeitos_padroes = {}    # glow / negativo que cada estilo sabe fazer
+            destaque_padroes = {}   # o estilo tem palavras em destaque? (o estilo Amanda e o narrado não)
+            bordas_padroes = {}     # cantos das fotos de cada padrão: a escolha vem marcada com o do padrão (2026-11-17)
             for _pf in glob.glob(os.path.join(RAIZ, "padroes", "*", "padrao.json")):
                 try:
                     with open(_pf, encoding="utf-8") as fh:
@@ -565,7 +967,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     _fa = (_sj.get("fonte") or {}).get("arquivo")
                     if _fa:
                         fontes_padroes[_pid] = f"/fonte/{_pid}/{_fa}"
+                        fontes_info[_pid] = info_fonte(os.path.join(RAIZ, "padroes", _pid, _fa), f"/fonte/{_pid}/",
+                                                       os.path.join(RAIZ, "padroes", _pid), _sj)
                     ganchos_padroes[_pid] = gancho_de(_sj)
+                    from config import bordas_padrao
+                    bordas_padroes[_pid] = bordas_padrao(_sj)
+                    destaque_padroes[_pid] = __import__("config").tem_palavras_destaque(_sj)   # palavras em destaque (2026-11-19)
+                    efeitos_padroes[_pid] = __import__("config").efeitos_legenda(_sj)        # efeitos da legenda (2026-11-19)
+                    zooms_padroes[_pid] = __import__("config").zooms_dinamicos_de(_sj)       # zooms dinâmicos (2026-11-19)
                     if (_sj.get("tela_cor") or {}).get("cor"):
                         telas_cor_padroes[_pid] = _sj["tela_cor"]["cor"]
                     if _sj.get("modo") == "narrado":      # prévia do celular do padrão narrado (video.html -> legNarradoPrevia)
@@ -583,11 +992,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                                            "freq": (_sj["papel"].get("ondula") or {}).get("frequencia", 0.05),
                                                            "forca": (_sj["papel"].get("ondula") or {}).get("forca_px", 2.8)}}
                     _lg = _sj.get("legenda") or {}
+                    # divisão da legenda (2026-11-19): estilo com variações em blocos (Amanda 2, Shelby Sapp) também manda
+                    # os valores dos blocos (a de 3 linhas por cima da legenda dele); a página usa quando ela escolhe blocos
+                    _vpp = [k for k, v in (_lg.get("variacoes") or {}).items() if isinstance(v, dict) and v.get("palavra_por_palavra")]
+                    _lg_base_pp = bool(_lg.get("palavra_por_palavra"))
+                    if not _lg_base_pp and _vpp:
+                        _lg = dict(_lg, **{k: v for k, v in _lg["variacoes"]["blocos3" if "blocos3" in _vpp else _vpp[0]].items()
+                                            if k not in ("texto", "explica", "_sobre")})
                     if _lg.get("palavra_por_palavra"):
                         from config import tela_segura
                         _ts = tela_segura(_sj)
-                        legendas_padroes[_pid] = {
+                        legendas_padroes[_pid] = {"pp_vars": _vpp, "base_pp": _lg_base_pp,
                             "px": _lg.get("tamanho_px", 99), "posicao": _lg.get("posicao", 0.65), "espacamento": _lg.get("espacamento", "0"),
+                            "peso": _lg.get("peso") or (_sj.get("fonte") or {}).get("peso") or 400,
                             "escala": (_lg.get("destaque") or {}).get("escala", 1), "sombra": _lg.get("sombra", ""), "glow": _lg.get("glow", ""),
                             "entrada": (_lg.get("palavra_por_palavra") or {}).get("entrada") or {}, "cor": _sj.get("cor_texto") or "#fff",
                             "estilo_padrao": _lg.get("estilo_padrao"), "esq": _ts["seguro_esquerda"] * 100, "dir": _ts["seguro_direita"] * 100,
@@ -595,13 +1012,34 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             "dir_alto": _ts.get("seguro_direita_alto", _ts["seguro_direita"]) * 100, "icones": _ts.get("icones_topo", 0),
                             "variacoes": {k: {"linhas_max": v.get("linhas_max"), "linha_inteira": bool(v.get("linha_inteira"))}
                                           for k, v in (_lg.get("variacoes") or {}).items()}}
-                    else:
+                        # os blocos feitos pelo MOTOR pra frase do celular, um por divisão em blocos, com os valores que o
+                        # encaixe das linhas usa (legenda_pp.js, o mesmo do vídeo; 2026-11-19)
+                        _pv = ler("escolhas/previa.json") or {}
+                        _bruto = _sj.get("legenda") or {}
+                        _vars = [k for k, v in (_bruto.get("variacoes") or {}).items() if isinstance(v, dict)
+                                 and (v.get("palavra_por_palavra") or _lg_base_pp)] or [None]
+                        _bl = {}
+                        for _v in _vars:
+                            _lv = dict(_bruto, **{k: x for k, x in ((_bruto.get("variacoes") or {}).get(_v) or {}).items()
+                                                  if k not in ("texto", "explica", "_sobre")})
+                            _it = blocos_previa(_pv, pd, _pid, _v)
+                            if _it is not None:
+                                _ds = _lv.get("destaque") or {}
+                                _bl[_v or ""] = {"itens": _it, "px": _lv.get("tamanho_px", 99), "escala": _ds.get("escala", 1),
+                                                 "escala_min": _ds.get("escala_min", 1.4), "espaco": _lv.get("espaco_palavras", 0.25),
+                                                 "folga_linhas": _lv.get("folga_linhas", 0.65), "folga_minima": _lv.get("folga_minima", 0.06),
+                                                 "linha_inteira": bool(_lv.get("linha_inteira")), "posicao": _lv.get("posicao", 0.65),
+                                                 "peso": _lv.get("peso") or (_sj.get("fonte") or {}).get("peso") or 400,
+                                                 "espacamento": _lv.get("espacamento", "0")}
+                        legendas_padroes[_pid]["blocos"] = _bl
+                    _lg = _sj.get("legenda") or {}
+                    if not _lg_base_pp:
                         # os outros padrões: a prévia do celular desenha a legenda do jeito dele (Amanda, 2026-11-13:
                         # "o player da miniatura mostra uma prévia de cada opção selecionada na aba Escolhas")
                         from config import tela_segura
                         _ts = tela_segura(_sj)
                         _bs = ((_sj.get("layouts") or {}).get("bases") or [{}])
-                        _cp, _kw, _fo = _lg.get("composta") or {}, _sj.get("palavras_chave") or {}, _sj.get("fonte") or {}
+                        _cp, _kw, _fo = _lg.get("composta") or {}, __import__("config").palavras_chave_de(_sj), _sj.get("fonte") or {}
                         _lar = str(_lg.get("largura", "100%"))
                         legendas_simples[_pid] = {
                             "px": _lg.get("tamanho_px", 48), "peso": _lg.get("peso") or _fo.get("peso") or 700,
@@ -625,6 +1063,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                    "min": _kw.get("principal_min_px", 100), "max": _kw.get("principal_max_px", 220),
                                    "alvo": _kw.get("largura_alvo_px", 680), "esp_p": _kw.get("espacamento_pequena", "0"),
                                    "esp_g": _kw.get("espacamento_principal", "0"), "sombra": _kw.get("sombra", "")} if _kw else None}
+                        # os blocos da frase do celular divididos pelo MOTOR (legendas_texto.dividir, a mesma conta do vídeo;
+                        # 2026-11-19: a cópia em JavaScript da página dividia diferente)
+                        _pv = ler("escolhas/previa.json") or {}
+                        _pf = _pv.get("palavras") or []
+                        if _pf:
+                            legendas_simples[_pid]["grupos"] = grupos_previa(_pv, _lg, pd)
                 except Exception:
                     pass
             # fotos e vídeos dela pra este vídeo (insercoes/<nome do bruto>/): a aba Escolhas mostra quantos já tem
@@ -653,17 +1097,29 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         "previsao": _ccm.previsao(pd) if not (_cc or {}).get("estado") == "gerando" else None}
             except Exception:
                 pass
+            # ENTREGA (2026-11-19): o andamento do render e o que segue por trás ficam em arquivos próprios (fora da
+            # "versão", que redesenharia a página inteira a cada 10 s); entram aqui na resposta. Entrega que morreu no
+            # meio (a trava sumiu) nunca deixa a página presa em "fazendo o seu vídeo final".
+            if (_pn or {}).get("trabalhando"):
+                _tbv = trabalho_vivo(pd, _pn["trabalhando"])
+                _pn = dict(_pn, trabalhando=_tbv) if _tbv else {k: v for k, v in _pn.items() if k != "trabalhando"}
+            _gd = ler("cache/guardar.json")
+            if isinstance(_gd, dict):
+                _pn = dict(_pn, guardar=_gd)
             self._json({"slug": slug, "versao": versao, "painel": _pn, "projeto": pj,
                         "pagina": os.path.getmtime(os.path.join(RAIZ, "motor", "video.html")),
                         "layouts": nomes, "tela_verde": tela_verde, "capcut_info": _ccx, "titulos": titulos, "palavras": [[w["s"], w["w"]] for w in ws],
                         "edicao": ler("edicao.json"), "storyboard": ler("storyboard/momentos.json"),
                         "plano_md": open(os.path.join(pd, "plano.md"), encoding="utf-8").read() if os.path.isfile(os.path.join(pd, "plano.md")) else None,
                         "preview": os.path.isfile(os.path.join(pd, "composicao", "index.html")),
-                        "preview_mp4": os.path.isfile(os.path.join(pd, "composicao", "preview.mp4")), "entregues": entregues, "post": post, "insercoes": n_ins,
-                        "quadro_base": quadro_base, "fonte_padrao": fonte_padrao, "gancho_estilo": gancho_estilo, "fontes_padroes": fontes_padroes, "legendas_padroes": legendas_padroes, "telas_cor_padroes": telas_cor_padroes, "narrados_padroes": narrados_padroes, "legendas_simples": legendas_simples, "ganchos_padroes": ganchos_padroes,
-                        "previa_frase": (ler("escolhas/previa.json") or {}).get("palavras") or [], "palavras_amostra": [] if ws else [w["w"] for w in (ler("transcricao/bruto.words.json") or [])[:400]],"paleta": marca_paleta(pj.get("marca") or ""), "alternativas": alternativas,
+                        "preview_mp4": preview_pronto(pd), "entregues": entregues, "post": post, "final_velho": bool(_velho), "insercoes": n_ins,   # preview_mp4 = nome antigo: o preview está pronto (com ou sem mp4)
+                        "quadro_base": quadro_base, "fonte_padrao": fonte_padrao, "gancho_estilo": gancho_estilo, "fontes_padroes": fontes_padroes, "fontes_info": fontes_info, "musicas": musicas_biblioteca(), "musica_max_mb": MUSICA_MAX_MB, "fontes_sistema": _fsis(), "fontes_marca_info": {**{f["arquivo"]: info_fonte(os.path.join(RAIZ, "motor", "fontes", f["arquivo"][len("sistema/"):]), "/fonte-sistema/", os.path.join(RAIZ, "motor", "fontes")) for f in _fsis()}, **{f["arquivo"]: info_fonte(os.path.join(RAIZ, "marcas", pj.get("marca") or "", f["arquivo"]), f"/marca-fonte/{pj.get('marca') or ''}/", os.path.join(RAIZ, "marcas", pj.get("marca") or "")) for f in marca_paleta(pj.get("marca") or "")["fontes"]}}, "legendas_padroes": legendas_padroes, "telas_cor_padroes": telas_cor_padroes, "narrados_padroes": narrados_padroes, "bordas_padroes": bordas_padroes, "destaque_padroes": destaque_padroes, "efeitos_padroes": efeitos_padroes, "zooms_padroes": zooms_padroes, "estilos_info": __import__("estilo_info").todos(), "sem_estilo": __import__("sem_estilo").opcoes(), "legendas_simples": legendas_simples, "ganchos_padroes": ganchos_padroes,
+                        "previa_frase": (ler("escolhas/previa.json") or {}).get("palavras") or [], "palavras_amostra": [] if ws else [w["w"] for w in (ler("transcricao/bruto.words.json") or [])[:400]],"paleta": marca_paleta(pj.get("marca") or ""), "estilos_salvos": estilos_salvos(pj.get("marca") or ""), "velocidades": velocidades(pd), "previa_velocidade": previa_velocidade(pd), "alternativas": alternativas,
                         "midias": os.path.isfile(os.path.join(pd, "midias.json")),
                         "midias_enviado": bool(_md.get("enviado")),
+                        "desistir": __import__("ajuste").marca_mexer(pd),   # o "Desistir das mudanças" (2026-11-26)
+                        "min_etapas": __import__("painel").minutos_etapas(pd),   # o aviso de mexer numa aba de antes
+                        "midias_pedidos": len(__import__("midias_pedidos").pendentes(_md)),   # comentários da aba Mídias ainda sem resposta
                         "disco_gb": round(shutil.disk_usage(os.path.expanduser("~")).free / 1e9, 1)})   # bolinha verde da etapa Mídias na pílula
             return
 
@@ -679,15 +1135,28 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 from config import escalar_legenda      # tamanho da legenda escolhido nas Escolhas (a mesma conta do motor)
                 _S = escalar_legenda(_S, g("esc") or 1)
                 fonte = os.path.join(pbase, (_S.get("fonte") or {}).get("arquivo", ""))
-                if g("marca") and g("fonte_marca"):
-                    mb = os.path.join(RAIZ, "marcas", g("marca"))
-                    fm = os.path.join(mb, g("fonte_marca"))
-                    if self._seguro(fm, mb) and os.path.isfile(fm):
+                if g("fonte_marca"):
+                    from config import arquivo_fonte_escolhida
+                    fm = arquivo_fonte_escolhida(g("fonte_marca"), os.path.join(RAIZ, "marcas", g("marca") or "_"))
+                    if fm:
                         fonte = fm
-                if not self._seguro(fonte, pbase) and not fonte.startswith(os.path.join(RAIZ, "marcas")):
+                if not self._seguro(fonte, pbase) and not fonte.startswith((os.path.join(RAIZ, "marcas"), os.path.join(RAIZ, "motor", "fontes"))):
                     raise ValueError("fonte")
+                # grossura e itálico das Escolhas (2026-11-16): a mesma conta do motor (config.Projeto)
+                from config import resolver_fonte, faixa_familia, ajustar_pesos, passo_peso, arquivo_peso
+                _it = {"1": True, "0": False}.get(g("it"))
+                fonte, _incl = resolver_fonte(fonte, _it)
+                if passo_peso(g("pd")) or _it is not None:
+                    _S = ajustar_pesos(_S, passo_peso(g("pd")), faixa_familia(fonte))
+                _lg = _S.get("legenda") or {}
+                fonte = arquivo_peso(fonte, _lg.get("peso") or (_S.get("fonte") or {}).get("peso"), _incl)
                 import previa_legenda
-                body = previa_legenda.png(_S, g("txt")[:200], fonte, g("cor") or None, g("dest") or None)
+                _tx = g("txt")[:200]
+                if g("cx") in ("normal", "maiusculas", "minusculas"):     # maiúsculas/minúsculas (Detalhes da fonte)
+                    from config import caixa_txt
+                    _tx = caixa_txt(_tx, g("cx"))
+                    _S = dict(_S, legenda=dict(_S.get("legenda") or {}, minusculas=False, maiusculas=False))
+                body = previa_legenda.png(_S, _tx, fonte, g("cor") or None, g("dest") or None)
             except Exception as e:
                 self.send_error(400, str(e)[:80])
                 return
@@ -700,6 +1169,47 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
 
         # fontes da marca (as que ela subiu na aba Escolhas)
+        # A FONTE NUMA GROSSURA (Escolhas, 2026-11-16): o arquivo da grossura (da família, ou feito pelo motor engrossando
+        # ou afinando o traço) e o itálico (a irmã, ou inclinada), a mesma conta do motor (config.arquivo_peso), pra prévia
+        # do celular desenhar igual ao vídeo. /fonte-peso/<padroes|marcas>/<nome>/<arquivo>?w=600&it=1
+        m = re.match(r"/fonte-peso/(padroes|marcas|sistema)/([^/]+)/(.+)$", path)
+        if m:
+            base = os.path.join(RAIZ, "motor", "fontes") if m.group(1) == "sistema" else \
+                os.path.join(RAIZ, m.group(1), urllib.parse.unquote(m.group(2)))
+            full = os.path.join(base, urllib.parse.unquote(m.group(3)))
+            try:
+                if not (self._seguro(full, base) and os.path.isfile(full)):
+                    raise ValueError("fonte")
+                qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                w = int((qs.get("w") or ["400"])[0])
+                it = (qs.get("it") or ["0"])[0] == "1"
+                from config import resolver_fonte, arquivo_peso, faixa_fonte
+                arq, incl = resolver_fonte(full, it) if it != faixa_fonte(full)["italico"] else (full, False)
+                self._file(arquivo_peso(arq, w, incl))
+            except Exception:
+                self.send_error(404)
+            return
+
+        m = re.match(r"/estilo-exemplo/([^/]+)/(exemplo\.(?:mp4|jpg))$", path)   # vídeo de exemplo de cada estilo (2026-11-19)
+        if m:
+            base = os.path.join(RAIZ, "padroes", urllib.parse.unquote(m.group(1)), "exemplo")
+            full = os.path.join(base, m.group(2))
+            if self._seguro(full, os.path.join(RAIZ, "padroes")) and os.path.isfile(full):
+                self._file(full)
+            else:
+                self.send_error(404)
+            return
+
+        m = re.match(r"/fonte-sistema/(.+)$", path)       # fontes do sistema (motor/fontes, 2026-11-18)
+        if m:
+            base = os.path.join(RAIZ, "motor", "fontes")
+            full = os.path.join(base, urllib.parse.unquote(m.group(1)))
+            if self._seguro(full, base) and os.path.isfile(full):
+                self._file(full)
+            else:
+                self.send_error(404)
+            return
+
         m = re.match(r"/marca-fonte/([^/]+)/(.+)$", path)
         if m:
             base = os.path.join(RAIZ, "marcas", urllib.parse.unquote(m.group(1)))
@@ -721,7 +1231,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_error(404)
             return
 
-        # músicas da biblioteca (_audio/musicas/), pra ouvir as sugestões na aba Plano
+        # músicas da biblioteca (_audio/musicas/), pra ouvir as sugestões na aba Escolhas
         m = re.match(r"/musica/(.+)$", path)
         if m:
             base = os.path.join(RAIZ, "_audio", "musicas")
@@ -769,7 +1279,93 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._json({"error": "midias.json não encontrado"}, 404)
                 return
             with open(fp, encoding="utf-8") as f:
-                self._json(json.load(f))
+                D = json.load(f)
+            jeitos_em_dia(m.group(1), D)
+            self._json(D)
+            return
+
+        # a conta da animação de UM momento, quando ela escolhe a animação na aba Mídias (Amanda, 2026-11-23: "só se o
+        # usuário clicar na opção de animação para visualizar"): a mesma conta da montagem, com o rosto que a prévia usa
+        # o vídeo trocado tocando na prévia do Ajuste fino (Amanda, 2026-11-23: "Sim, tocar na hora"): o vídeo já no
+        # computador toca do ponto; senão o pedaço é baixado em segundo plano (o servidor atende um pedido por vez: nunca
+        # baixar dentro do pedido) e a página pergunta de novo até ele chegar
+        m = re.match(r"/api/projeto/([^/]+)/ajuste/video$", path)
+        if m:
+            pd = os.path.join(RAIZ, "projetos", m.group(1))
+            q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).items()}
+            try:
+                if not os.path.isdir(pd) or not self._seguro(pd, os.path.join(RAIZ, "projetos")):
+                    raise ValueError("vídeo não encontrado")
+                sys.path.insert(0, os.path.join(RAIZ, "motor"))
+                import ajuste as _AJ
+                from config import Projeto
+                ini = q.get("ini")
+                dur = max(0.5, float(q.get("dur") or 3))
+                tipo, cam, comeco = _AJ.video_previa(Projeto(pd), q.get("lugar"), q.get("de_lugar"), q.get("link", ""),
+                                                     int(float(ini)) if ini not in (None, "", "null") else None, dur)
+                if tipo == "arquivo":
+                    real = os.path.realpath(cam)
+                    if real.startswith(os.path.realpath(pd) + os.sep):
+                        url = f"/projeto/{m.group(1)}/" + urllib.parse.quote(os.path.relpath(real, os.path.realpath(pd)))
+                    else:
+                        url = "/insercoes/" + urllib.parse.quote(os.path.relpath(real, os.path.realpath(os.path.join(RAIZ, "insercoes"))))
+                    self._json({"url": url, "inicio": comeco})
+                elif tipo == "baixar":
+                    st = VIDEO_PREVIA.get(cam)
+                    if st and st.startswith("erro"):
+                        self._json({"erro": st[5:]})
+                    else:
+                        if st is None:
+                            VIDEO_PREVIA[cam] = "baixando"
+                            def _baixa(dest=cam, link=q.get("link", ""), a=comeco, z=comeco + int(round(dur + 1))):
+                                import midias_trecho as _MT
+                                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                                e = _MT._baixar(link, a, z, dest + ".parte.mp4")
+                                if not e and os.path.exists(dest + ".parte.mp4"):
+                                    os.replace(dest + ".parte.mp4", dest)
+                                    VIDEO_PREVIA.pop(dest, None)
+                                else:
+                                    VIDEO_PREVIA[dest] = "erro:" + (e or "não baixou")
+                            threading.Thread(target=_baixa, daemon=True).start()
+                        self._json({"baixando": True})
+                else:
+                    self._json({"nada": cam})
+            except Exception as e:
+                self._json({"error": str(e)}, 400)
+            return
+
+        m = re.match(r"/insercoes/(.+)$", path)
+        if m:   # os arquivos das inserções (só pra tocar na prévia do Ajuste fino)
+            full = os.path.join(RAIZ, "insercoes", urllib.parse.unquote(m.group(1)))
+            if self._seguro(full, os.path.join(RAIZ, "insercoes")):
+                self._file(full)
+                return
+            self.send_error(403)
+            return
+
+        m = re.match(r"/api/projeto/([^/]+)/midias/animacao$", path)
+        if m:
+            pd = os.path.join(RAIZ, "projetos", m.group(1))
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try:
+                if not os.path.isdir(pd) or not self._seguro(pd, os.path.join(RAIZ, "projetos")):
+                    raise ValueError("vídeo não encontrado")
+                sys.path.insert(0, os.path.join(RAIZ, "motor"))
+                import animacoes
+                from config import Projeto, tela_segura
+                P_ = Projeto(pd)
+                tipo, lid = (q.get("tipo") or [""])[0], (q.get("lugar") or [""])[0]
+                if tipo not in animacoes.POR_ID:
+                    raise ValueError("animação desconhecida")
+                with open(os.path.join(pd, "midias.json"), encoding="utf-8") as fh:
+                    l = next((x for x in json.load(fh).get("lugares", []) if x.get("id") == lid), None)
+                if not l or l.get("de") is None or l.get("ate") is None:
+                    raise ValueError("momento não encontrado")
+                du = max(l["ate"] - l["de"], 0.5)
+                rosto = animacoes.rosto_do_lugar(pd, l, P_.S, P_.edicao() if os.path.exists(os.path.join(pd, "edicao.json")) else {})
+                self._json({"planos": animacoes.planos(tipo, rosto, tela_segura(P_.S), du), "dur": round(du, 2)})
+            except Exception as e:
+                self._json({"error": str(e)}, 400)
             return
 
         m = re.match(r"/projeto/([^/]+)/(.+)$", path)
@@ -798,6 +1394,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
             full = os.path.join(RAIZ, "marcas", marca, ap)
             if self._seguro(full, os.path.join(RAIZ, "marcas", marca)):
                 self._file(full)
+                return
+            self.send_error(403)
+            return
+
+        m = re.match(r"/api/projeto/([^/]+)/ajuste/previa-texto$", path)     # texto na hora: pronto? qual a chave?
+        if m:
+            st = PREVIA_TEXTO.get(m.group(1)) or {}
+            existe = os.path.isfile(os.path.join(RAIZ, "projetos", m.group(1), "cache", "_sombra", "composicao", "index.html"))
+            self._json({"rodando": bool(st.get("rodando")), "chave": st.get("chave") if existe else None, "erro": st.get("erro")})
+            return
+
+        m = re.match(r"/previa-texto/([^/]+)/(.+)$", path)     # a composição da cópia com o texto novo (Ajuste fino)
+        if m:
+            slug, cp = m.group(1), urllib.parse.unquote(m.group(2))
+            base = os.path.join(RAIZ, "projetos", slug, "cache", "_sombra", "composicao")
+            full = os.path.join(base, cp)
+            if self._seguro(full, base):
+                if cp == "index.html" and os.path.isfile(full):
+                    self._serve_composition(full)
+                else:
+                    self._file(full)
                 return
             self.send_error(403)
             return
@@ -834,12 +1451,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 bruto_nome = pj.get("bruto", "")
                 nome_sem_ext = os.path.splitext(bruto_nome)[0]
                 ins_local = os.path.join(ins_dir, nome_sem_ext)
+                # POR TRÁS (Amanda, 2026-11-26: "ficaram trabalhando por 4h"): o servidor atende um pedido por vez; trazer
+                # as fotos do Drive aqui dentro parava a página inteira enquanto o Drive demorava (até 30 min)
+                # (as duas linhas registradas das clientes ficam iguais: a condição e o garantir_pasta)
                 if armazem.modo() == "drive" and time.time() - _ULTIMA_INS.get(nome_sem_ext, 0) > 20:
                     _ULTIMA_INS[nome_sem_ext] = time.time()
-                    try:
-                        armazem.garantir_pasta("insercoes/" + nome_sem_ext)
-                    except Exception:
-                        pass
+                    if nome_sem_ext not in _TRAZENDO_INS:
+                        _TRAZENDO_INS.add(nome_sem_ext)
+
+                        def _traz(nome_sem_ext=nome_sem_ext):
+                            try:
+                                armazem.garantir_pasta("insercoes/" + nome_sem_ext)
+                            except Exception:
+                                pass
+                            finally:
+                                _TRAZENDO_INS.discard(nome_sem_ext)
+                                _ULTIMA_INS[nome_sem_ext] = time.time()
+                        threading.Thread(target=_traz, daemon=True).start()
+                result["trazendo_do_drive"] = nome_sem_ext in _TRAZENDO_INS
                 if os.path.isdir(ins_local):
                     result["insercoes_pasta"] = ins_local
                     result["insercoes_arquivos"] = sorted(os.listdir(ins_local))
@@ -870,7 +1499,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             nome = m.group(1)
             pd = os.path.join(RAIZ, "padroes", nome)
             if not os.path.isdir(pd):
-                self._json({"error": "Padrão não encontrado"}, 404)
+                self._json({"error": "Estilo não encontrado"}, 404)
                 return
             result = {"slug": nome}
             pj = os.path.join(pd, "padrao.json")
@@ -962,12 +1591,48 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self):
-        if not self._permitido():
-            self.send_error(403); return
         path = urllib.parse.urlparse(self.path).path
+        if re.match(r"/api/projeto/[^/]+/musica$", path) and int(self.headers.get("Content-Length", 0)) > MUSICA_MAX_MB * 1024 * 1024:
+            self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            self._json({"error": f"a música passa de {MUSICA_MAX_MB} MB: mande em mp3 ou m4a"}, 400)
+            return
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
 
-        m = re.match(r"/api/marca/([^/]+)/(cor|fonte)$", path)
+        m = re.match(r"/api/projeto/([^/]+)/musica$", path)
+        if m:   # "+ Enviar música" da aba Escolhas: guarda na biblioteca e devolve o nome (a página marca como escolhida)
+            try:
+                nome = os.path.basename(urllib.parse.unquote(self.headers.get("X-Nome", "musica.mp3")))
+                base_, ext = os.path.splitext(nome)
+                if ext.lower() not in MUSICA_EXT or not body:
+                    raise ValueError("mande a música em mp3, m4a, aac, wav ou flac")
+                pasta = os.path.join(RAIZ, "_audio", "musicas")
+                os.makedirs(pasta, exist_ok=True)
+                seguro = re.sub(r"[^\w.-]+", "-", base_, flags=re.UNICODE).strip("-") or "musica"
+                arq, n = f"{seguro}{ext.lower()}", 2
+                while os.path.exists(os.path.join(pasta, arq)):
+                    if os.path.getsize(os.path.join(pasta, arq)) == len(body):
+                        break          # a mesma música enviada de novo: usa a que já está lá
+                    arq, n = f"{seguro}-{n}{ext.lower()}", n + 1
+                destino = os.path.join(pasta, arq)
+                if not os.path.exists(destino):
+                    with open(destino + ".parte", "wb") as fh:
+                        fh.write(body)
+                    pr = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "format=duration",
+                                         "-of", "csv=p=0", destino + ".parte"], capture_output=True, text=True)
+                    try:
+                        dur = float(pr.stdout.strip() or 0)
+                    except ValueError:
+                        dur = 0
+                    if pr.returncode or dur <= 0:
+                        os.remove(destino + ".parte")
+                        raise ValueError("esse arquivo não parece uma música")
+                    os.replace(destino + ".parte", destino)
+                self._json({"ok": True, "arquivo": arq, "musicas": musicas_biblioteca()})
+            except Exception as e:
+                self._json({"error": str(e)}, 400)
+            return
+
+        m = re.match(r"/api/marca/([^/]+)/(cor|fonte|grossura)$", path)
         if m:   # paleta da marca: "+ nova cor" (JSON {"hex", "nome"}) ou fonte .otf/.ttf enviada (corpo = o arquivo)
             mslug = urllib.parse.unquote(m.group(1))
             fj = os.path.join(RAIZ, "marcas", mslug, "marca.json")
@@ -986,27 +1651,84 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         cs.append({"nome": (c.get("nome") or hx.upper())[:30], "hex": hx.upper()})
                     novo = {"hex": hx.upper()}
                 else:
+                    # FONTE E PACOTE DA FONTE (Amanda, 2026-11-16: "as grossuras vão no pacote da fonte"): um .otf/.ttf ou o
+                    # .zip do pacote inteiro (Thin, Regular, Bold, Italic...). Cada família vira UMA fonte da lista; os outros
+                    # arquivos dela são as grossuras do cartão "Grossura da fonte" (config.familia_fonte).
+                    # "grossura" = só arquivos da família pedida (X-Familia), sem fonte nova na lista.
                     nome = os.path.basename(urllib.parse.unquote(self.headers.get("X-Nome", "fonte.otf")))
-                    base_, ext = os.path.splitext(nome)
-                    if ext.lower() not in (".otf", ".ttf") or not body or len(body) > 15_000_000:
-                        raise ValueError("mande um arquivo .otf ou .ttf")
-                    if body[:4] not in (b"OTTO", b"\x00\x01\x00\x00", b"true"):
-                        raise ValueError("esse arquivo não parece uma fonte")
-                    seguro = re.sub(r"[^A-Za-z0-9._-]+", "-", base_).strip("-") or "fonte"
-                    pasta = os.path.join(RAIZ, "marcas", mslug, "fontes")
-                    os.makedirs(pasta, exist_ok=True)
-                    arq = f"{seguro}{ext.lower()}"
-                    with open(os.path.join(pasta, arq), "wb") as fh:
-                        fh.write(body)
+                    fam_q = urllib.parse.unquote(self.headers.get("X-Familia", "")).strip() if m.group(2) == "grossura" else ""
+                    novos = guardar_fontes(mslug, nome, body)
+                    from config import nome_familia, faixa_fonte
+                    fora = [f for f in novos if fam_q and nome_familia(f) != fam_q.lower()]
+                    for f in fora:
+                        os.remove(f)
+                    novos = [f for f in novos if f not in fora]
+                    if not novos:
+                        raise ValueError(f"esse arquivo é de outra fonte ({nome_familia_bonito(fora[0])}), não da {fam_q}" if fora
+                                         else "não achei nenhuma fonte (.otf ou .ttf) nesse arquivo")
+                    mbase = os.path.join(RAIZ, "marcas", mslug)
                     fs = mj.setdefault("fontes", [])
-                    if not any(f.get("arquivo") == f"fontes/{arq}" for f in fs):
-                        fs.append({"nome": base_.replace("-", " ").replace("_", " ")[:40], "arquivo": f"fontes/{arq}"})
-                    novo = {"arquivo": f"fontes/{arq}"}
+                    rel = lambda f: os.path.relpath(f, mbase).replace(os.sep, "/")
+                    arquivo = None
+                    if m.group(2) == "fonte":
+                        fams = {}
+                        for f in novos:
+                            fams.setdefault(nome_familia(f), []).append(f)
+                        for fam, arqs in fams.items():
+                            ja = next((x for x in fs if os.path.isfile(os.path.join(mbase, x.get("arquivo", "-")))
+                                       and nome_familia(os.path.join(mbase, x["arquivo"])) == fam), None)
+                            if ja:
+                                arquivo = ja["arquivo"]
+                                continue
+                            # a da lista = a normal (sem itálico) mais perto do 400; as outras viram as grossuras dela
+                            esc_ = min(arqs, key=lambda f: (faixa_fonte(f)["italico"], abs(faixa_fonte(f)["padrao"] - 400)))
+                            fs.append({"nome": (nome_familia_bonito(esc_) or os.path.splitext(nome)[0])[:40], "arquivo": rel(esc_)})
+                            arquivo = rel(esc_)
+                    novo = {"arquivo": arquivo, "grossuras": len(novos),
+                            "nomes": sorted({PESO_NOMES_S.get(faixa_fonte(f)["padrao"], str(faixa_fonte(f)["padrao"]))
+                                             + (" itálico" if faixa_fonte(f)["italico"] else "") for f in novos})}
                 with open(fj, "w", encoding="utf-8") as fh:
                     json.dump(mj, fh, ensure_ascii=False, indent=2)
                 self._json({"ok": True, "paleta": marca_paleta(mslug), **novo})
             except Exception as e:
                 self._json({"error": str(e)}, 400)
+            return
+
+        m = re.match(r"/api/projeto/([^/]+)/estilos$", path)
+        if m:   # ESTILOS SALVOS (Amanda, 2026-11-18; motor/estilos.py): {"acao": "salvar", "nome"} salva as escolhas de
+            # agora do vídeo (lidas do painel.json gravado); "atualizar"/"renomear"/"apagar" com "id"
+            try:
+                import estilos
+                c = json.loads(body or b"{}")
+                slug_ = urllib.parse.unquote(m.group(1))
+                pd_ = os.path.join(RAIZ, "projetos", slug_)
+                if not self._seguro(pd_, os.path.join(RAIZ, "projetos")) or not os.path.isfile(os.path.join(pd_, "projeto.json")):
+                    raise ValueError("vídeo não encontrado")
+                with open(os.path.join(pd_, "projeto.json"), encoding="utf-8") as fh:
+                    marca_ = json.load(fh).get("marca") or ""
+                with PAINEL_LOCK:
+                    try:
+                        with open(os.path.join(pd_, "painel.json"), encoding="utf-8") as fh:
+                            plano_ = json.load(fh).get("plano")
+                    except Exception:
+                        plano_ = None
+                    acao = c.get("acao")
+                    if acao == "salvar":
+                        r_ = estilos.salvar(marca_, c.get("nome"), plano_, slug_)
+                    elif acao == "atualizar":
+                        r_ = estilos.atualizar(marca_, c.get("id"), plano_)
+                    elif acao == "renomear":
+                        r_ = estilos.renomear(marca_, c.get("id"), c.get("nome"))
+                    elif acao == "apagar":
+                        r_ = estilos.apagar(marca_, c.get("id"))
+                    else:
+                        raise ValueError("pedido desconhecido")
+                self._json({"ok": True, "estilo": r_, "estilos_salvos": estilos.listar(marca_)})
+            except (ValueError, RuntimeError) as e:
+                self._json({"error": str(e)}, 400)
+            except Exception as e:
+                self._json({"error": "não consegui guardar o estilo agora; tente de novo, e se continuar me conte no chat"}, 500)
+                print("[estilos]", repr(e), flush=True)
             return
 
         m = re.match(r"/api/projeto/([^/]+)/abandonar$", path)
@@ -1031,6 +1753,28 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._json({"ok": True, **abandonar.voltar(str(json.loads(body or b"{}").get("bruto") or ""))})
             except Exception as e:
                 self._json({"error": str(e)}, 400)
+            return
+
+        m = re.match(r"/api/projeto/([^/]+)/midias/([^/]+)/recorte$", path)
+        if m:   # ela escolheu tela verde ou topo mesclado num lugar (2026-11-18): o motor recorta UM quadro dela pra prévia
+            # (~10 s, em segundo plano: motor/midias_quadros.py --so <lugar>); a página se atualiza sozinha quando fica pronto
+            pd = os.path.join(RAIZ, "projetos", m.group(1))
+            lid = urllib.parse.unquote(m.group(2))
+            chave = (m.group(1), lid)
+            if not os.path.isfile(os.path.join(pd, "midias.json")) or not self._seguro(pd, os.path.join(RAIZ, "projetos")):
+                self._json({"error": "vídeo não encontrado"}, 404)
+                return
+            if chave not in RECORTANDO:
+                RECORTANDO.add(chave)
+
+                def _rodar(pd=pd, lid=lid, chave=chave):
+                    try:
+                        subprocess.run([sys.executable, "-I", os.path.join(RAIZ, "motor", "midias_quadros.py"), pd, "--so", lid],
+                                       capture_output=True, timeout=300)
+                    finally:
+                        RECORTANDO.discard(chave)
+                threading.Thread(target=_rodar, daemon=True).start()
+            self._json({"ok": True, "recortando": True})
             return
 
         m = re.match(r"/api/projeto/([^/]+)/midias/([^/]+)/arquivo$", path)
@@ -1067,7 +1811,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 rel = os.path.relpath(os.path.join(dest_dir, arq), RAIZ)
                 armazem.enviar_fundo(f"insercoes/{pasta}/{arq}")      # modo Drive: sobe pro Drive sem travar a página
                 j = len(L.get("opcoes", []))
-                th = os.path.join(pd, "cache", "midias", f"{lid}_seu{j}.jpg")
+                import hashlib   # nome pelo arquivo dela, nunca pelo número da opção (a lista muda; 2026-11-21)
+                th = os.path.join(pd, "cache", "midias", f"{lid}_seu_{hashlib.md5(rel.encode()).hexdigest()[:10]}.jpg")
                 os.makedirs(os.path.dirname(th), exist_ok=True)
                 origem = os.path.join(RAIZ, rel)
                 if ext == ".heic" and shutil.which("sips"):
@@ -1094,9 +1839,61 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 L.setdefault("opcoes", []).append(o)
                 L["escolha"] = j            # mandou pra este lugar = é a escolha dela
                 D["enviado"] = None
-                with open(fp, "w", encoding="utf-8") as fh:
-                    json.dump(D, fh, ensure_ascii=False, indent=1)
+                import midias_arquivo
+                with PAINEL_LOCK:   # relê o de agora (ela pode ter clicado enquanto a miniatura era feita) e põe só a opção nova
+                    D2 = midias_arquivo.ler(fp)
+                    L2 = next((x for x in D2.get("lugares", []) if x.get("id") == lid), None)
+                    if L2 is not None:
+                        j = len(L2.get("opcoes", []))
+                        L2.setdefault("opcoes", []).append(o)
+                        L2["escolha"] = j
+                        D2["enviado"] = None
+                        if midias_arquivo.sem_midia(L2) and midias_arquivo.jeito_com_midia(L2):   # "Só você falando" ganhou
+                            L2["jeito_auto"] = L2.get("estilo_escolhido") or ""                    # mídia: Tela dividida (2026-11-23);
+                            L2["estilo_escolhido"] = midias_arquivo.jeito_com_midia(L2)          # desmarcar volta (jeito_auto)
+                        D = D2
+                    midias_arquivo.gravar(fp, D)
                 self._json({"ok": True, "opcao": j, "arquivo": rel})
+            except Exception as e:
+                self._json({"error": str(e)}, 400)
+            return
+
+        # PEDIDOS (Amanda, 2026-11-22: "o chat aqui no claude app ... ser o principal"): avançar, enviar e refazer viram um
+        # pedido que ela confirma no chat do Claude (motor/pedidos.py); a página congela a aba e mostra o botão de cancelar
+        m = re.match(r"/api/projeto/([^/]+)/pedido$", path)
+        if m:
+            pd = os.path.join(RAIZ, "projetos", m.group(1))
+            try:
+                if not os.path.isdir(pd) or not self._seguro(pd, os.path.join(RAIZ, "projetos")):
+                    raise ValueError("vídeo não encontrado")
+                sys.path.insert(0, os.path.join(RAIZ, "motor"))
+                import pedidos
+                q = json.loads(body or b"{}")
+                with PAINEL_LOCK:
+                    if q.get("acao") == "cancelar":
+                        p = pedidos.cancelar(pd, str(q.get("id") or ""))
+                    else:
+                        extra = {k: q[k] for k in ("comentarios",) if isinstance(q.get(k), int)}
+                        p = pedidos.criar(pd, str(q.get("tipo") or ""), extra)
+                self._json({"ok": True, "pedido": p})
+            except Exception as e:
+                self._json({"error": str(e)}, 400)
+            return
+
+        # "Quero mexer em …" numa aba de antes (Amanda, 2026-11-23): com o preview já feito, o vídeo de agora vira versão
+        # antes de qualquer mudança (motor/ajuste.py versao_antes_de_mexer); sem preview, nada a guardar
+        m = re.match(r"/api/projeto/([^/]+)/mexer$", path)
+        if m:
+            pd = os.path.join(RAIZ, "projetos", m.group(1))
+            try:
+                if not os.path.isdir(pd) or not self._seguro(pd, os.path.join(RAIZ, "projetos")):
+                    raise ValueError("vídeo não encontrado")
+                sys.path.insert(0, os.path.join(RAIZ, "motor"))
+                import ajuste
+                with PAINEL_LOCK:
+                    _q = json.loads(body or b"{}")
+                    n = ajuste.versao_antes_de_mexer(pd, str(_q.get("aba") or ""), str(_q.get("etapa") or "") or None)
+                self._json({"ok": True, "versao": n})
             except Exception as e:
                 self._json({"error": str(e)}, 400)
             return
@@ -1105,22 +1902,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if m:   # comentários/aprovação da página do vídeo: mescla só as chaves enviadas (plano, storyboard, preview)
             fp = os.path.join(RAIZ, "projetos", m.group(1), "painel.json")
             try:
-              with PAINEL_LOCK:
+              import json_seguro
+              juntou = False
+              with PAINEL_LOCK, json_seguro.trava(fp):
                 novo = json.loads(body)
-                d = {}
-                if os.path.isfile(fp):
-                    with open(fp, encoding="utf-8") as f:
-                        d = json.load(f)
+                d = json_seguro.ler(fp)
+                base = novo.get("_base") or {}
                 for k in ("plano", "storyboard", "preview", "entrega"):
                     if k in novo:
-                        d[k] = novo[k]
-                # ela enviou/aprovou: a página já marca a espera (provisória) pra a etapa ficar travada na hora, sem
-                # esperar o Claude (Amanda, 2026-11-14); a espera de verdade do Claude (painel.py trabalhando) não é trocada
-                if isinstance(novo.get("trabalhando"), dict) and (not d.get("trabalhando") or d["trabalhando"].get("provisorio")):
-                    d["trabalhando"] = dict(novo["trabalhando"], provisorio=True)
-                with open(fp, "w", encoding="utf-8") as f:
-                    json.dump(d, f, ensure_ascii=False, indent=1)
-                self._json({"ok": True})
+                        if k in base and isinstance(novo[k], dict):
+                            # vale o que a página mudou desde a última vez que gravou; o que o Claude pôs enquanto isso fica
+                            # (2026-11-21: o título sugerido e os estilos novos sumiam com um clique numa cor)
+                            d[k] = json_seguro.juntar3(base[k], novo[k], d.get(k) or {})
+                            juntou = juntou or d[k] != novo[k]
+                        else:
+                            d[k] = novo[k]
+                json_seguro.gravar(fp, d)
+              self._json({"ok": True, "juntou": juntou})
             except Exception as e:
                 self._json({"error": str(e)}, 400)
             return
@@ -1175,54 +1973,78 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._json({"error": str(e)}, 400)
             return
 
-        # aba Preview · Ajuste fino (Amanda, 2026-11-12): rascunho (nada é processado), "Salvar e refazer" e "voltar pra versão N"
-        # — a própria página manda o motor remontar (motor/ajuste.py), sem esperar o Claude; o Claude só entra nos comentários
+        # TEXTO NA HORA no Ajuste fino (Amanda, 2026-11-18): refaz só a camada de texto numa cópia do projeto (motor/ajuste.py
+        # previa_texto), ~3 s; a página troca o vídeo pela composição da cópia (/previa-texto/<slug>/index.html). Um por
+        # vez por vídeo; nunca durante o Salvar e refazer.
+        m = re.match(r"/api/projeto/([^/]+)/ajuste/previa-texto$", path)
+        if m:      # o servidor atende uma página por vez: o trabalho roda à parte e a página pergunta quando ficou pronto
+            slug = m.group(1)
+            pd = os.path.join(RAIZ, "projetos", slug)
+            if not os.path.isdir(pd):
+                self._json({"error": "vídeo não encontrado"}, 404); return
+            st = PREVIA_TEXTO.setdefault(slug, {"rodando": False, "de_novo": False, "chave": None, "erro": None})
+            if st["rodando"]:
+                st["de_novo"] = True
+            else:
+                st["rodando"] = True
+                threading.Thread(target=_previa_texto_rodar, args=(slug, pd), daemon=True).start()
+            self._json({"ok": True})
+            return
+
+        # aba Preview · Ajuste fino: rascunho (nada é processado), "Salvar e refazer" e "voltar pra versão N". Os dois últimos
+        # viram um PEDIDO que ela confirma no chat (Amanda, 2026-11-22: "quem manda o computador fazer é o claude"); o Claude
+        # roda motor/ajuste.py executar, que faz o mesmo de antes e, se ela descartar, para na hora e põe a cópia de antes no lugar
         m = re.match(r"/api/projeto/([^/]+)/ajuste/(rascunho|refazer|voltar)$", path)
         if m:
             slug, acao = m.group(1), m.group(2)
             pd = os.path.join(RAIZ, "projetos", slug)
             fp = os.path.join(pd, "painel.json")
             PAINEL_LOCK.acquire()
+            import json_seguro   # trava entre programas: um script do Claude gravando o painel.json espera a vez (2026-11-21)
+            _tr = json_seguro.trava(fp); _tr.__enter__()
             try:
                 q = json.loads(body or b"{}")
                 with open(fp, encoding="utf-8") as fh:
                     d = json.load(fh)
                 a = d.setdefault("ajuste", {})
-                if a.get("estado") == "refazendo" and acao != "rascunho":
+                import pedidos
+                if acao != "rascunho" and (a.get("estado") == "refazendo" or any(p["tipo"] in ("refazer", "voltar") for p in pedidos.abertos(pd, d))):
                     self._json({"error": "já estou refazendo — espere terminar"}, 409)
                     return
                 import trava as _tv
                 if acao != "rascunho" and (slug in CAPCUT_RODANDO or _tv.quem(pd) == "capcut"):
-                    self._json({"error": "espere o projeto do CapCut ficar pronto: ele está lendo o vídeo agora. Suas mudanças ficam no rascunho"}, 409)
+                    self._json({"error": "espere o projeto do CapCut ficar pronto: ele está lendo o vídeo agora. Suas mudanças ficam guardadas"}, 409)
                     return
                 if acao == "rascunho":
-                    a["rascunho"] = q.get("rascunho") or []
-                    with open(fp, "w", encoding="utf-8") as fh:
-                        json.dump(d, fh, ensure_ascii=False, indent=1)
-                    self._json({"ok": True})
+                    # página atrasada (Amanda, 2026-11-26: "algumas coisas mudaram sem eu pedir"): a lista veio de uma
+                    # página que ainda não viu a última versão; o que já entrou no vídeo nela não volta (ajuste.py →
+                    # ultimas_aplicadas) e a página recarrega a linha do tempo
+                    # e o que entrou na última versão nunca volta pra "Falta salvar" (ajuste.rascunho_da_pagina)
+                    import ajuste as _aj
+                    r, velha = _aj.rascunho_da_pagina(a, q.get("rascunho") or [], q.get("base"))
+                    a["rascunho"] = r
+                    json_seguro.gravar(fp, d)
+                    self._json({"ok": True, "velha": velha})
                     return
                 if acao == "refazer" and not a.get("rascunho"):
-                    self._json({"error": "nenhuma mudança no rascunho"}, 400)
+                    self._json({"error": "nenhuma mudança pra pôr no vídeo"}, 400)
                     return
-                a["estado"] = "refazendo"
                 import ajuste as _aj
                 a["previsto"] = _aj.previsao(a.get("rascunho"), voltar=acao == "voltar")
-                with open(fp, "w", encoding="utf-8") as fh:
-                    json.dump(d, fh, ensure_ascii=False, indent=1)
-                cmd = [sys.executable, "-I", os.path.join(RAIZ, "motor", "ajuste.py"), pd, acao] + ([str(int(q["n"]))] if acao == "voltar" else [])
-
-                def rodar():
-                    pn = [sys.executable, "-I", os.path.join(RAIZ, "motor", "painel.py"), pd]
-                    subprocess.run(pn + ["trabalhando", "ajuste", "refazendo o vídeo com as suas mudanças", a["previsto"]],
-                                   capture_output=True, stdin=subprocess.DEVNULL)
-                    subprocess.run(cmd, capture_output=True, stdin=subprocess.DEVNULL)
-                    subprocess.run(pn + ["trabalhando", "", ""], capture_output=True, stdin=subprocess.DEVNULL)
-                threading.Thread(target=rodar, daemon=True).start()
-                self._json({"ok": True})
+                json_seguro.gravar(fp, d)
             except Exception as e:
                 self._json({"error": str(e)}, 400)
+                return
             finally:
+                _tr.__exit__(None, None, None)
                 PAINEL_LOCK.release()
+            try:               # o pedido grava o painel.json sob a mesma trava (por isso depois de soltar a de cima)
+                import pedidos
+                with PAINEL_LOCK:
+                    p = pedidos.criar(pd, acao, {"n": int(q["n"])} if acao == "voltar" else None)
+                self._json({"ok": True, "pedido": p})
+            except Exception as e:
+                self._json({"error": str(e)}, 400)
             return
 
         # aba Preview: "Baixar pro CapCut" (Amanda, 2026-11-12) -> motor/capcut.py em segundo plano; o estado fica em
@@ -1245,12 +2067,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             fp = os.path.join(pd, "painel.json")
 
             def marcar(**k):
-              with PAINEL_LOCK:
-                with open(fp, encoding="utf-8") as fh:
-                    d = json.load(fh)
+              import json_seguro
+              with PAINEL_LOCK, json_seguro.editar(fp) as d:   # sob a trava entre programas (2026-11-21)
                 d["capcut"] = dict(d.get("capcut") or {}, **k)
-                with open(fp, "w", encoding="utf-8") as fh:
-                    json.dump(d, fh, ensure_ascii=False, indent=1)
             try:
                 slug_ = m.group(1)
                 if slug_ in CAPCUT_RODANDO:   # só conta como "preparando" o que está rodando de verdade neste servidor
@@ -1344,10 +2163,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._json({"error": f"{tipo}.json não encontrado"}, 404)
                 return
             try:
+                import json_seguro
                 data = json.loads(body)
-                with open(fp, "w", encoding="utf-8") as f:
-                    json.dump(data, f, ensure_ascii=False, indent=1)
-                self._json({"ok": True})
+                juntou = False
+                with PAINEL_LOCK, json_seguro.trava(fp):
+                    if isinstance(data, dict) and "doc" in data and "base" in data:
+                        # a página manda o que ela tem E o que tinha quando leu (2026-11-21, revisão das perdas): vale o que
+                        # ela mudou; o que o Claude ou outro programa gravou enquanto isso fica (json_seguro.juntar3)
+                        atual = json_seguro.ler(fp)
+                        doc = json_seguro.juntar3(data["base"], data["doc"], atual)
+                        juntou = doc != data["doc"]
+                    else:
+                        doc = data
+                        if tipo == "midias":   # página antiga (sem a base): ao menos o que é do Claude fica
+                            import midias_arquivo
+                            doc = midias_arquivo.juntar_claude(data, json_seguro.ler(fp))
+                    json_seguro.gravar(fp, doc)
+                self._json({"ok": True, "juntou": juntou, "doc": doc if juntou else None})
             except Exception as e:
                 self._json({"error": str(e)}, 400)
             return
@@ -1401,8 +2233,58 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_error(404)
 
 
+SERVIDOR = [None]     # o servidor HTTP, pro vigia soltar a porta antes de reiniciar
+
+
+def vigiar_codigo(intervalo=3):
+    """o servidor se reinicia sozinho quando o código dele muda (2026-11-19: o servidor velho continuou rodando depois de
+    uma mudança e a página da Amanda mostrou o subtítulo enorme de antes; numa atualização da cliente seria igual).
+    Confere o servidor.py e os arquivos do motor que ele carregou; só reinicia com o código novo sem erro e sem nenhum
+    trabalho rodando por dentro (Salvar e refazer, CapCut, prévias: as linhas de trabalho em segundo plano)."""
+    import py_compile
+    motor = os.path.join(RAIZ, "motor")
+
+    def vistos():
+        fs = {os.path.abspath(__file__)}
+        for m in list(sys.modules.values()):
+            f = getattr(m, "__file__", None) or ""
+            if f.endswith(".py") and os.path.abspath(f).startswith(motor):
+                fs.add(os.path.abspath(f))
+        return {f: os.path.getmtime(f) for f in fs if os.path.exists(f)}
+    base = vistos()
+    while True:
+        time.sleep(intervalo)
+        try:
+            agora = {f: os.path.getmtime(f) for f in base if os.path.exists(f)}
+        except OSError:
+            continue
+        if agora == base:
+            base.update({f: m for f, m in vistos().items() if f not in base})   # módulo carregado depois
+            continue
+        outros = [t for t in threading.enumerate() if t is not threading.current_thread() and t is not threading.main_thread()]
+        if outros:
+            continue                                  # tem trabalho rodando: espera terminar
+        try:
+            for f in agora:
+                if agora[f] != base[f]:
+                    py_compile.compile(f, doraise=True)
+        except Exception as e:                        # código com erro (alguém editando): fica no de antes
+            print(f"  (código novo com erro, continuo no de antes: {str(e)[:120]})")
+            base = agora
+            continue
+        print("  código novo: reiniciando o servidor")
+        sys.stdout.flush()
+        try:                       # solta a porta antes (no Windows o execv abre outro processo antes de fechar este)
+            SERVIDOR[0].socket.close()
+        except Exception:
+            pass
+        os.execv(sys.executable, sys.orig_argv)
+
+
 if __name__ == "__main__":
     server = http.server.HTTPServer(("127.0.0.1", PORTA), Handler)
+    SERVIDOR[0] = server
+    threading.Thread(target=vigiar_codigo, daemon=True).start()
     print(f"\n  Dashboard de edição")
     print(f"  http://localhost:{PORTA}\n")
     try:

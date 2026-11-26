@@ -9,6 +9,12 @@ normal -> original. Calibracao (2026-10-21, poucos videos — revisar com mais e
   TASTE WASHING 5 (Amanda, normal):   preto 26, faixa 178, saturacao 33
 """
 import json, subprocess, sys
+try:   # as pastas onde o editor instala o ffmpeg e o ffprobe (~/.local/bin) entram no PATH (config.garantir_path)
+    import os as _os, sys as _sys
+    _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+    import config as _config_path  # noqa: F401
+except Exception:
+    pass
 
 import cv2
 import numpy as np

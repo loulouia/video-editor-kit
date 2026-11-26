@@ -51,12 +51,21 @@ except Exception:
     pass
 _ar, _wa, _wb = P.path("composicao", "assets", "aroll.mp4"), P.path("transcricao", "aroll.words.json"), P.path("transcricao", "bruto.words.json")
 _com_filtro = (P.p.get("filtro") not in (None, "original")) or bool(P.p.get("grading"))
+_rascunho = os.path.exists(P.path("composicao", "assets", "aroll.rascunho"))   # 1º corte (cortes.py --rascunho): imagem pequena
 for _v, _w in ((_ar, _wa), (bruto, _wb)):
-    if _v == _ar and _com_filtro:
+    if _v == _ar and (_com_filtro or _rascunho):     # o rascunho nunca vira a prévia dela: usa a gravação (2026-11-22)
         continue
     if os.path.exists(_v) and os.path.exists(_w) and len(args) < 2:
         try:
-            FRASE = previa_frase.escolher([(w["s"], w["w"]) for w in json.load(open(_w, encoding="utf-8"))], EVITAR)
+            _pw = [(w["s"], w["w"]) for w in json.load(open(_w, encoding="utf-8"))]
+            FRASE = None
+            try:   # a frase que o celular já mostra fica, se ainda vale (nada é cortado de novo à toa; 2026-11-21)
+                _ja0 = json.load(open(P.path("escolhas", "previa.json"), encoding="utf-8"))
+                if _ja0.get("fonte") == os.path.relpath(_v, RAIZ):
+                    FRASE = previa_frase.ainda_vale(_pw, _ja0, EVITAR)
+            except Exception:
+                FRASE = None
+            FRASE = FRASE or previa_frase.escolher(_pw, EVITAR)
         except Exception:
             FRASE = None
         if FRASE:
@@ -122,7 +131,14 @@ with ThreadPoolExecutor(2) as ex:
         fm.result()
     except Exception:
         pass
-json.dump(dict(_quer, palavras=(FRASE or {}).get("palavras") or []), open(fpj, "w", encoding="utf-8"), ensure_ascii=False)
+# em que velocidade o vídeo do celular está (o cortado já vem acelerado; o bruto é 1×): a página toca na velocidade escolhida
+_vf = 1.0
+if FONTE_V == _ar:
+    try:
+        _vf = json.load(open(P.path("timeline.json"), encoding="utf-8")).get("speed") or 1.0
+    except Exception:
+        pass
+json.dump(dict(_quer, palavras=(FRASE or {}).get("palavras") or [], velocidade_fonte=_vf), open(fpj, "w", encoding="utf-8"), ensure_ascii=False)
 lavado = False
 try:
     lavado = bool(json.load(open(fl, encoding="utf-8")).get("lavado"))
@@ -164,7 +180,9 @@ for pd in LISTAS:
         try:
             import previa_narrado
             _nb = os.path.join(ESC, f"narrado_{pd or P.p['padrao']}.mp4")
-            if not os.path.exists(_nb) or os.path.getmtime(_nb) < os.path.getmtime(base):
+            _mk = os.path.join(ESC, "narrado_amostra.txt")       # feita com as imagens de antes (fotos da aba Mídias): refaz
+            _velha = (open(_mk, encoding="utf-8").read().strip() if os.path.exists(_mk) else "") != previa_narrado.AMOSTRA_V
+            if _velha or not os.path.exists(_nb) or os.path.getmtime(_nb) < os.path.getmtime(base):
                 previa_narrado.fazer(P, pd or P.p["padrao"], base, _nb, (FRASE or {}).get("palavras") or [])
             NARR[pd] = _nb
         except Exception as e:

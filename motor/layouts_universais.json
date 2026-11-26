@@ -1,0 +1,524 @@
+{
+ "_sobre": "Jeitos de mostrar que valem pra TODO padrão (Amanda, 2026-11-17: \"para TODOS os padrões, atuais e novos\"). Medidas tiradas do amanda-dinamico (o padrão onde os jeitos nasceram, PLAYBOOK §8 dele); cantos e sombra vêm de cada padrão (config.layouts_de: cards.raio_px e cards.sombra). Padrão com layouts próprios (padrao.json -> layouts) usa os dele. Caixas em % da tela.",
+ "bases": [
+  {
+   "codigo": "B1",
+   "nome_simples": "Só você falando",
+   "camadas": [
+    {
+     "tipo": "pessoa"
+    }
+   ],
+   "legenda_centro": 67,
+   "nome": "Só você falando"
+  }
+ ],
+ "insercao": [
+  {
+   "codigo": "L01",
+   "nome_simples": "B-roll na tela inteira",
+   "placeholders": [
+    "midia_tela_cheia"
+   ],
+   "camadas": [
+    {
+     "tipo": "midia",
+     "placeholder": "midia_tela_cheia",
+     "caixa": [
+      0,
+      0,
+      100,
+      100
+     ],
+     "ajuste": "cobrir"
+    }
+   ],
+   "legenda_centro": 51,
+   "nome": "B-roll na tela inteira"
+  },
+  {
+   "codigo": "L08",
+   "nome_simples": "Celular entrando",
+   "placeholders": [
+    "tela_do_celular"
+   ],
+   "camadas": [
+    {
+     "tipo": "pessoa",
+     "rosto_x": 0.16
+    },
+    {
+     "tipo": "midia",
+     "placeholder": "tela_do_celular",
+     "caixa": [
+      29.9,
+      25.5,
+      76.1,
+      74.5
+     ],
+     "ajuste": "cobrir",
+     "moldura_pct": 1.1,
+     "raio_pct": 6.3,
+     "sombra": true
+    }
+   ],
+   "legenda_centro": 80,
+   "nome": "Celular entrando"
+  },
+  {
+   "codigo": "L09",
+   "nome_simples": "Topo",
+   "placeholders": [
+    "print_1",
+    "print_2",
+    "print_3"
+   ],
+   "camadas": [
+    {
+     "tipo": "pessoa"
+    },
+    {
+     "tipo": "midia",
+     "placeholder": "print_1",
+     "caixa": [
+      10,
+      17,
+      90,
+      37
+     ],
+     "ajuste": "conter",
+     "raio_pct": 2,
+     "sombra": true,
+     "caixa_sozinho": [
+      16.5,
+      4,
+      83.5,
+      60
+     ]
+    },
+    {
+     "tipo": "midia",
+     "placeholder": "print_2",
+     "caixa": [
+      8,
+      37,
+      92,
+      56
+     ],
+     "ajuste": "conter",
+     "raio_pct": 2,
+     "sombra": true,
+     "opcional": true
+    },
+    {
+     "tipo": "midia",
+     "placeholder": "print_3",
+     "caixa": [
+      5,
+      56,
+      95,
+      79
+     ],
+     "ajuste": "conter",
+     "raio_pct": 2,
+     "sombra": true,
+     "opcional": true
+    }
+   ],
+   "legenda_centro": 65,
+   "nome": "Topo"
+  },
+  {
+   "codigo": "L12",
+   "nome_simples": "Cartão no fundo preto",
+   "placeholders": [
+    "midia_card",
+    "etiqueta"
+   ],
+   "camadas": [
+    {
+     "tipo": "cor",
+     "cor": "#000000"
+    },
+    {
+     "tipo": "midia",
+     "placeholder": "midia_card",
+     "caixa": [
+      5,
+      26,
+      93,
+      73
+     ],
+     "ajuste": "cobrir",
+     "raio_pct": 4
+    }
+   ],
+   "legenda_centro": 80,
+   "nome": "Cartão no fundo preto"
+  },
+  {
+   "codigo": "L15",
+   "nome_simples": "Embaixo",
+   "placeholders": [
+    "logo_1",
+    "logo_2",
+    "logo_3",
+    "logo_4"
+   ],
+   "camadas": [
+    {
+     "tipo": "pessoa"
+    },
+    {
+     "tipo": "midia",
+     "placeholder": "logo_1",
+     "caixa": [
+      8,
+      11,
+      55,
+      26
+     ],
+     "ajuste": "conter"
+    },
+    {
+     "tipo": "midia",
+     "placeholder": "logo_2",
+     "caixa": [
+      45,
+      19,
+      92,
+      33
+     ],
+     "ajuste": "conter",
+     "opcional": true
+    },
+    {
+     "tipo": "midia",
+     "placeholder": "logo_3",
+     "caixa": [
+      4,
+      30,
+      40,
+      42
+     ],
+     "ajuste": "conter",
+     "opcional": true
+    },
+    {
+     "tipo": "midia",
+     "placeholder": "logo_4",
+     "caixa": [
+      60,
+      4,
+      95,
+      16
+     ],
+     "ajuste": "conter",
+     "opcional": true
+    }
+   ],
+   "legenda_centro": 86,
+   "fila": {
+    "placeholders": [
+     "logo_1",
+     "logo_2",
+     "logo_3",
+     "logo_4"
+    ],
+    "ordem": [
+     "base",
+     "topo"
+    ],
+    "zona_base": [
+     4,
+     40,
+     96,
+     76
+    ],
+    "zona_topo": [
+     4,
+     5,
+     96,
+     30
+    ],
+    "folga_rosto": 3,
+    "altura_min": 12,
+    "por_linha": 3,
+    "espaco": 2,
+    "ajuste": "cobrir",
+    "raio_pct": 2.5,
+    "sombra": true,
+    "obs": "decisão da Amanda (2026-11-09): fotos de pessoas/obras que ela FALA uma a uma entram UMA POR VEZ, grandes, na parte de baixo, cada uma na hora do nome (o plano divide o trecho pelas palavras). Logos/ícones que ela não fala um a um (\"a IA tá aqui como uma ferramenta\" → ChatGPT, Claude, Gemz) entram JUNTOS, lado a lado, menores (até ~13% da altura), com animação leve (entram em sequência subindo e flutuam devagar). Nunca cobrem o rosto.",
+    "altura_max_varias": 13,
+    "animacao_varias": {
+     "intervalo_s": 0.18,
+     "entrada_s": 0.35,
+     "sobe_px": 30,
+     "flutua_px": 8,
+     "periodo_s": 2.4
+    }
+   },
+   "nome": "Embaixo"
+  },
+  {
+   "codigo": "L20",
+   "nome_simples": "Tela verde",
+   "placeholders": [
+    "midia_fundo"
+   ],
+   "camadas": [
+    {
+     "tipo": "cor",
+     "cor": "#000000"
+    },
+    {
+     "tipo": "midia",
+     "placeholder": "midia_fundo",
+     "caixa": [
+      0,
+      0,
+      100,
+      100
+     ],
+     "ajuste": "cobrir",
+     "livre_do_recorte": true
+    },
+    {
+     "tipo": "recorte",
+     "altura_pct": 40,
+     "posicao": "base-direita",
+     "topo_cabeca_no_topo": 8,
+     "margem_lateral": 0,
+     "corte_cabecas": 1.8
+    }
+   ],
+   "legenda_centro": 48,
+   "legenda_centro_por_posicao": {
+    "topo": 66,
+    "meio": 82,
+    "base": 48
+   },
+   "recorte": true,
+   "so_com_pedido": true,
+   "nome": "Tela verde"
+  },
+  {
+   "codigo": "L09G",
+   "nome_simples": "Topo maior",
+   "placeholders": [
+    "print_1"
+   ],
+   "_sobre": "Amanda, 2026-11-17 ('você desliza'): a foto ocupa o alto, de lado a lado; o vídeo dela desce até a cabeça ficar logo abaixo da foto (corta um pouco do corpo embaixo); a legenda fica embaixo do queixo. Nunca cobre o rosto.",
+   "camadas": [
+    {
+     "tipo": "pessoa",
+     "desliza": "baixo"
+    },
+    {
+     "tipo": "midia",
+     "placeholder": "print_1",
+     "caixa": [
+      0,
+      0,
+      100,
+      46
+     ],
+     "ajuste": "cobrir",
+     "painel": true
+    }
+   ],
+   "painel": {
+    "lado": "topo",
+    "limite_pct": 46,
+    "minimo_pct": 30
+   },
+   "legenda_centro": 75,
+   "nome": "Topo maior: foto grande no alto, você desce"
+  },
+  {
+   "codigo": "L15G",
+   "nome_simples": "Embaixo maior",
+   "placeholders": [
+    "logo_1"
+   ],
+   "_sobre": "Amanda, 2026-11-17 ('você desliza'): o vídeo dela sobe e a foto ocupa a parte de baixo, de lado a lado; a legenda fica entre o queixo e a foto. Nunca cobre o rosto.",
+   "camadas": [
+    {
+     "tipo": "pessoa",
+     "desliza": "cima"
+    },
+    {
+     "tipo": "midia",
+     "placeholder": "logo_1",
+     "caixa": [
+      0,
+      50,
+      100,
+      100
+     ],
+     "ajuste": "cobrir",
+     "painel": true
+    }
+   ],
+   "painel": {
+    "lado": "base",
+    "limite_pct": 50,
+    "maximo_pct": 70,
+    "topo_cabeca_min_pct": 3
+   },
+   "legenda_centro": 45,
+   "nome": "Embaixo maior: você sobe, foto grande embaixo"
+  },
+  {
+   "codigo": "LTM",
+   "nome_simples": "Topo mesclado",
+   "placeholders": [
+    "midia_topo"
+   ],
+   "_sobre": "Amanda, 2026-11-18: o topo mesclado do padrão amanda (PLAYBOOK §4.5) vira jeito de mostrar de todo padrão. A imagem ocupa o alto (64%), sólida até 56% e em degradê até 64%, misturando com o fundo do vídeo dela; o vídeo dela desce até o topo da cabeça ficar em ~46% (no máximo 30%); ela recortada fica na frente da imagem (só neste momento: montar_layouts.recorte_trecho); a legenda fica logo embaixo do queixo.",
+   "camadas": [
+    {
+     "tipo": "pessoa",
+     "desliza": "baixo"
+    },
+    {
+     "tipo": "midia",
+     "placeholder": "midia_topo",
+     "caixa": [
+      0,
+      0,
+      100,
+      64
+     ],
+     "ajuste": "cobrir",
+     "painel": true,
+     "degrade": [
+      56,
+      64
+     ],
+     "pode_cobrir_rosto": true
+    },
+    {
+     "tipo": "recorte",
+     "desliza": true
+    }
+   ],
+   "mesclado": {
+    "cabeca_pct": 46,
+    "desce_max_pct": 30,
+    "imagem_pct": 64,
+    "degrade": [
+     56,
+     64
+    ]
+   },
+   "legenda_centro": 75,
+   "recorte": true,
+   "nome": "Topo mesclado"
+  },
+  {
+   "codigo": "LTD",
+   "nome_simples": "Tela dividida",
+   "placeholders": [
+    "midia_topo"
+   ],
+   "_sobre": "Amanda, 2026-11-18: a tela dividida em 60/40 — a mídia nos 60% de cima, o vídeo dela nos 40% de baixo, e a divisão em degradê, misturando a mídia com o fundo real do vídeo dela (sem recorte: ela não fica na frente da imagem). O vídeo dela desce até a cabeça ficar abaixo da divisão; a legenda fica em cima da divisão, no meio do degradê.",
+   "camadas": [
+    {
+     "tipo": "pessoa",
+     "desliza": "baixo"
+    },
+    {
+     "tipo": "midia",
+     "placeholder": "midia_topo",
+     "caixa": [
+      0,
+      0,
+      100,
+      66
+     ],
+     "ajuste": "cobrir",
+     "painel": true,
+     "degrade": [
+      54,
+      66
+     ]
+    }
+   ],
+   "mesclado": {
+    "divisao_pct": 60,
+    "imagem_pct": 66,
+    "degrade": [
+     54,
+     66
+    ],
+    "desce_max_pct": 50
+   },
+   "legenda_centro": 60,
+   "nome": "Tela dividida"
+  }
+ ],
+ "estilos_painel": [
+  {
+   "codigo": "CARD",
+   "nome": "Cartão do estilo",
+   "curto": "Cartão do estilo",
+   "so_cartoes": true
+  },
+  {
+   "codigo": "B1",
+   "nome": "Só você falando (lo-fi)",
+   "curto": "Só você falando (lo-fi)"
+  },
+  {
+   "codigo": "L01",
+   "nome": "B-roll: só a imagem ou o vídeo na tela",
+   "curto": "B-roll na tela inteira"
+  },
+  {
+   "codigo": "L08",
+   "nome": "Celular entrando na tela",
+   "curto": "Celular entrando"
+  },
+  {
+   "codigo": "L09",
+   "nome": "Topo: prints no alto, você atrás",
+   "curto": "Topo"
+  },
+  {
+   "codigo": "L09G",
+   "nome": "Topo maior: foto grande no alto, você desce",
+   "curto": "Topo maior"
+  },
+  {
+   "codigo": "LTM",
+   "nome": "Topo mesclado: a imagem no alto se misturando com o seu fundo, você na frente",
+   "curto": "Topo mesclado"
+  },
+  {
+   "codigo": "LTD",
+   "nome": "Tela dividida: a imagem nos 60% de cima, você nos 40% de baixo, em degradê",
+   "curto": "Tela dividida"
+  },
+  {
+   "codigo": "L15",
+   "nome": "Embaixo: fotos embaixo do seu rosto",
+   "curto": "Embaixo"
+  },
+  {
+   "codigo": "L15G",
+   "nome": "Embaixo maior: você sobe, foto grande embaixo",
+   "curto": "Embaixo maior"
+  },
+  {
+   "codigo": "L12",
+   "nome": "Cartão no fundo preto",
+   "curto": "Cartão no fundo preto"
+  },
+  {
+   "codigo": "L20",
+   "nome": "Tela verde: você recortada na frente",
+   "curto": "Tela verde"
+  }
+ ]
+}

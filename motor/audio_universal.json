@@ -1,0 +1,142 @@
+{
+ "_sobre": "Som que vale pra TODO padrão que não tem o seu (Amanda, 2026-11-17: efeitos sonoros e música em todos os padrões). Tirado do amanda-dinamico (PLAYBOOK §5 dele). Padrão com padrao.json -> audio usa o dele por cima deste (config.audio_de).",
+ "audio": {
+  "_sobre": "PLAYBOOK §5. motor/montar_layouts.py mixa a música (só confirmada) e normaliza em lufs.",
+  "lufs": -14,
+  "musica": {
+   "modo": "opcional, sempre confirmada com a Amanda no plano",
+   "biblioteca": "_audio/musicas",
+   "sugerir": 3,
+   "abaixo_da_voz_db": 18,
+   "_volume": "ponto de partida; confirmar no primeiro vídeo com música",
+   "edicao": "musica: {arquivo, confirmada: true} — sem confirmada: true o motor não coloca",
+   "fade_saida_s": 1.5
+  },
+  "efeitos_sonoros": {
+   "_sobre": "PLAYBOOK §5 (decidido pela Amanda em 2026-11-10). Opcional \"Efeitos sonoros\" na aba Plano (edicao.json -> \"efeitos_sonoros\": true); sem isso, nenhum. motor/efeitos_sonoros.py escolhe os momentos, o montar_layouts.py mixa. Som = arquivo de _audio/efeitos que começa com o nome do uso (whoosh-1-…, whoosh-2-…: alterna). O pico do som cai no momento do gatilho. abaixo_da_voz_db = quanto abaixo do volume da voz. No storyboard ela tira ou põe som em cada cartão (edicao.json -> efeitos_forcados).",
+   "biblioteca": "_audio/efeitos",
+   "intervalo_min_s": 5.0,
+   "max_por_minuto": 8,
+   "gatilhos": [
+    {
+     "quando": "final_preto",
+     "som": "impacto",
+     "abaixo_da_voz_db": 6,
+     "prioridade": 1
+    },
+    {
+     "quando": "zoom_forte",
+     "som": "impacto",
+     "abaixo_da_voz_db": 8,
+     "prioridade": 2
+    },
+    {
+     "quando": "flash_branco",
+     "som": "flash",
+     "abaixo_da_voz_db": 8,
+     "prioridade": 3
+    },
+    {
+     "quando": "trecho_com_som",
+     "_sobre": "trecho do plano com \"som\": \"notificacao\" (print de conversa/mensagem) ou outro uso",
+     "abaixo_da_voz_db": 8,
+     "prioridade": 4
+    },
+    {
+     "quando": "numero_grande",
+     "som": "pop",
+     "abaixo_da_voz_db": 10,
+     "prioridade": 5,
+     "_sobre": "palavra grande da legenda (|2) com número"
+    },
+    {
+     "quando": "celular",
+     "som": "swipe",
+     "layouts": [
+      "L08"
+     ],
+     "abaixo_da_voz_db": 10,
+     "prioridade": 6
+    },
+    {
+     "quando": "entrada_midia",
+     "som": "whoosh",
+     "so_depois_de_base_s": 4.0,
+     "abaixo_da_voz_db": 12,
+     "prioridade": 7,
+     "_sobre": "entra foto/vídeo/print depois de pelo menos ~4 s só ela falando"
+    },
+    {
+     "quando": "tema",
+     "som": "dinheiro",
+     "palavras": [
+      "dinheiro",
+      "faturou",
+      "faturamento",
+      "faturar",
+      "lucro",
+      "milhões",
+      "milhão",
+      "mil reais",
+      "reais",
+      "r$",
+      "vendeu",
+      "vender",
+      "vendas",
+      "grana",
+      "ganhou"
+     ],
+     "abaixo_da_voz_db": 12,
+     "max_s": 1.6,
+     "prioridade": 8
+    },
+    {
+     "quando": "tema",
+     "som": "relogio",
+     "palavras": [
+      "prazo",
+      "tempo",
+      "dias",
+      "horas",
+      "minutos",
+      "todo dia",
+      "rápido",
+      "demora",
+      "atrasado"
+     ],
+     "abaixo_da_voz_db": 14,
+     "max_s": 1.5,
+     "prioridade": 9
+    },
+    {
+     "quando": "tema",
+     "som": "vidro",
+     "palavras": [
+      "quebrou",
+      "quebrar",
+      "acabou",
+      "morreu",
+      "morta",
+      "morto",
+      "destruiu",
+      "fim"
+     ],
+     "abaixo_da_voz_db": 12,
+     "max_s": 1.2,
+     "prioridade": 9
+    }
+   ],
+   "so_com_pedido": [
+    "riser",
+    "suspense"
+   ],
+   "_so_com_pedido": "riser (termina no momento da revelação) e suspense só entram quando ela põe no storyboard (botão + som)"
+  },
+  "efeitos_sonoros_padrao": "nenhum por padrão: só com o opcional \"Efeitos sonoros\" marcado na aba Plano",
+  "som_da_midia": {
+   "_sobre": "Amanda, 2026-11-18: vídeo (buscado ou dela) pode entrar com o som dele, se ela ligar 'Com o som do vídeo' na aba Mídias ou no Ajuste fino. Toca junto com a voz dela, abaixo_da_voz_db mais baixo, com fade de entrada e saída.",
+   "abaixo_da_voz_db": 6,
+   "fade_s": 0.15
+  }
+ }
+}

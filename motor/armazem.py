@@ -70,16 +70,57 @@ def _log(msg):
 
 # ---- listar ---------------------------------------------------------------------------------------------------------
 _CACHE = {}
+_BUSCANDO = set()        # pastas com a lista sendo buscada no Drive agora, por trás (só dentro da página)
+_FALHOU = {}             # quando a última busca de cada pasta falhou: a página não insiste a cada pedido
+_TRAVA_LISTA = threading.Lock()
+ESPERA_PAGINA_S = 8      # na 1ª vez (sem lista guardada) a página espera só isto pela lista do Drive
+INSISTE_S = 60           # depois de uma busca que falhou, a página só tenta de novo passado este tempo
+
+
+def _na_pagina():
+    """True dentro do servidor da página (motor/servidor.py), que atende UM pedido por vez. Lá nenhuma consulta ao Drive
+    pode segurar o pedido (2026-11-26: a página pede a lista de vídeos a cada 4 s; com o Drive sem responder, a lista
+    esperava minutos e a página inteira parava junto). Nos comandos do Claude (registro.py, preparar.py…) a consulta
+    continua esperando a resposta, como sempre."""
+    return os.path.basename(sys.argv[0] if sys.argv else "") == "servidor.py"
+
+
+def _buscar_lista(rel):
+    import time
+    try:
+        v = drive().listar(rel)
+        _CACHE[rel] = (time.time(), v)
+        _FALHOU.pop(rel, None)
+    except Exception as e:
+        _FALHOU[rel] = time.time()
+        _log(f"ERRO lista {rel}: {str(e)[:160]}")
+    finally:
+        _BUSCANDO.discard(rel)
 
 
 def _do_drive(rel, segundos=20):
-    """lista do Drive guardada por alguns segundos (a página consulta várias vezes; cada consulta ao Drive leva ~1-3 s)"""
+    """lista do Drive guardada por alguns segundos (a página consulta várias vezes; cada consulta ao Drive leva ~1-3 s).
+    Na página, a busca é POR TRÁS: o pedido responde na hora com a última lista que chegou (vazia, se nunca chegou) e a
+    nova entra no pedido seguinte."""
     import time
     t, v = _CACHE.get(rel, (0, None))
-    if v is None or time.time() - t > segundos:
-        v = drive().listar(rel)
-        _CACHE[rel] = (time.time(), v)
-    return v
+    velha = v is None or time.time() - t > segundos
+    if not _na_pagina():
+        if velha:
+            v = drive().listar(rel)
+            _CACHE[rel] = (time.time(), v)
+        return v
+    if velha and time.time() - _FALHOU.get(rel, 0) > INSISTE_S:
+        with _TRAVA_LISTA:
+            comecar = rel not in _BUSCANDO
+            if comecar:
+                _BUSCANDO.add(rel)
+        if comecar:
+            th = threading.Thread(target=_buscar_lista, args=(rel,), daemon=True)
+            th.start()
+            if v is None:
+                th.join(ESPERA_PAGINA_S)
+    return (_CACHE.get(rel) or (0, None))[1] or []
 
 
 def listar_brutos():
@@ -112,7 +153,49 @@ def listar(rel):
     return sorted(nomes)
 
 
+def sobras_de_envio(rel, arquivo, entregas=None):
+    """Nomes em `rel` que são sobra de um envio que falhou antes (2026-11-26): cópia que ficou SÓ no Mac, igual ao
+    `arquivo` que vai ser entregue agora (mesmo tamanho) e que não é de nenhuma entrega registrada. A nova tentativa usa
+    esse mesmo nome, em vez de virar -v2 e deixar a primeira cópia esquecida no Mac. Modo local: nada (conjunto vazio)."""
+    if modo() != "drive" or not os.path.isfile(arquivo):
+        return set()
+    p = local(rel)
+    if not os.path.isdir(p):
+        return set()
+    no_drive = {f["nome"] for f in drive().listar(rel) if "/" not in f["nome"]}
+    registradas = {os.path.basename((e or {}).get("arquivo") or "") for e in (entregas or [])}
+    tam = os.path.getsize(arquivo)
+    return {n for n in os.listdir(p)
+            if not n.startswith(".") and os.path.isfile(os.path.join(p, n)) and n not in no_drive and n not in registradas
+            and os.path.getsize(os.path.join(p, n)) == tam}
+
+
 # ---- baixar ---------------------------------------------------------------------------------------------------------
+_PARCIAL = __import__("re").compile(r"\.[0-9a-f]{8}\.partial$")     # o arquivo temporário do próprio rclone
+
+
+def sobras(caminho, parado_ha=0):
+    """Apaga o que um download interrompido deixa no Mac (2026-11-26): o `.parte` do editor e o temporário do rclone
+    (`<nome>.<código>.partial`), que ninguém apagava e ia ocupando espaço. `caminho` = o arquivo de destino (saem o
+    `.parte` dele e os temporários dele) ou uma pasta (saem só os temporários do rclone de dentro dela, parados há pelo
+    menos `parado_ha` segundos, pra nunca tirar o de um download que está andando). Nunca um arquivo dela."""
+    import glob, time
+    if os.path.isdir(caminho):
+        alvos = [os.path.join(d, a) for d, _, aa in os.walk(caminho) for a in aa if _PARCIAL.search(a)]
+    else:
+        alvos = [caminho + ".parte"] + [a for a in glob.glob(glob.escape(caminho) + ".parte.*") if _PARCIAL.search(a)]
+    n = 0
+    for a in alvos:
+        try:
+            if os.path.isfile(a) and time.time() - os.path.getmtime(a) >= parado_ha:
+                os.remove(a); n += 1
+        except OSError:
+            pass
+    if n:
+        _log(f"limpei {n} sobra(s) de download interrompido em {os.path.relpath(caminho, RAIZ)}")
+    return n
+
+
 def garantir(rel):
     """Caminho no Mac do arquivo `rel`. Modo Drive: baixa se ainda não está no Mac (ou se veio pela metade)."""
     p = local(rel)
@@ -120,8 +203,13 @@ def garantir(rel):
         pasta, nome = os.path.split(rel.strip("/"))
         remoto = next((f for f in drive().listar(pasta) if f["nome"] == nome), None)
         if remoto and (not os.path.exists(p) or os.path.getsize(p) != remoto["tamanho"]):
-            print(f"baixando do Drive: {rel} ({remoto['tamanho'] / 1e6:.0f} MB)", file=sys.stderr, flush=True)
-            drive().baixar(rel, p + ".parte")
+            mb = remoto["tamanho"] / 1e6
+            print(f"baixando do Drive: {rel} ({mb:.0f} MB, uns {max(1, round(mb / 5 / 60))} min)", file=sys.stderr, flush=True)
+            try:
+                drive().baixar(rel, p + ".parte", remoto["tamanho"])     # com limite de tempo pelo tamanho (drive.limite)
+            except Exception:
+                sobras(p)       # pela metade não fica (o .parte e o temporário do rclone): a próxima tentativa começa limpa
+                raise
             os.replace(p + ".parte", p)
     return p
 
@@ -131,6 +219,7 @@ def garantir_pasta(rel):
     p = local(rel)
     if modo() == "drive":
         os.makedirs(p, exist_ok=True)
+        sobras(p, parado_ha=120)        # o que um download interrompido antes deixou nesta pasta
         r = drive().rc("copy", drive().caminho(rel), p, check=False, timeout=1800)
         if r.returncode and "directory not found" not in r.stderr:
             raise RuntimeError(r.stderr.strip())
@@ -153,11 +242,51 @@ def biblioteca():
 
 
 # ---- enviar ---------------------------------------------------------------------------------------------------------
+_SEM_REDE = {}      # quando o envio de cada arquivo falhou por falta de rede
+
+
 def enviar(rel):
     """Envia o arquivo `rel` do Mac pro Drive e confere (tamanho + MD5). Modo local: nada a fazer (True)."""
     if modo() != "drive":
         return True
-    ok = drive().enviar(local(rel), rel)
+    rel = rel.strip("/")
+    if rel.startswith("brutos/"):
+        # A gravação dela nunca é trocada no Drive (2026-11-26): um vídeo novo com o nome de outra gravação que já está
+        # no Drive era enviado por cima da antiga, e o editor respondia "conferido".
+        pasta, nome = os.path.split(rel)
+        try:
+            remoto = next((f for f in drive().listar(pasta) if f["nome"] == nome), None)
+        except Exception as e:      # sem internet: sem saber o que há no Drive, nada é enviado (nunca arriscar trocar a antiga)
+            _log(f"ERRO {rel}: {str(e)[:200]}")
+            print(f"NÃO ENVIEI pro Drive: {rel}. A internet caiu ou o Google Drive não respondeu; nada foi perdido e o arquivo "
+                  f"continua no Mac. Tentar de novo quando a internet voltar. (detalhe técnico: {str(e).strip()[:160]})",
+                  file=sys.stderr, flush=True)
+            return False
+        aqui = local(rel)
+        if remoto:
+            if not os.path.exists(aqui) or (remoto["tamanho"] == os.path.getsize(aqui)
+                                            and (not remoto["md5"] or remoto["md5"] == drive().md5(aqui))):
+                _log("ok (já estava no Drive) " + rel)
+                return True
+            _log("RECUSADO (outro vídeo com o mesmo nome no Drive) " + rel)
+            print(f"NÃO ENVIEI: no Drive já existe OUTRO vídeo com o nome \"{nome}\". Nada foi trocado no Drive. Copiar o vídeo "
+                  "novo de novo, do lugar de onde ele veio, com motor/registro.py copiar (ele ganha ' (2)' no nome) e enviar "
+                  "esse; dizer a ela o nome novo.", file=sys.stderr, flush=True)
+            return False
+    import time
+    if time.time() - _SEM_REDE.get(rel, 0) < 30:      # acabou de falhar por falta de rede: a 2ª tentativa colada não espera tudo de novo
+        return False
+    try:
+        ok = drive().enviar(local(rel), rel)
+    except Exception as e:
+        # sem internet ou o Drive não respondeu (2026-11-26): antes isso estourava um erro técnico em inglês no meio da
+        # entrega, no lugar do aviso que manda tentar de novo sem refazer o vídeo
+        _SEM_REDE[rel] = time.time()
+        _log(f"ERRO {rel}: {str(e)[:200]}")
+        print(f"NÃO ENVIEI pro Drive: {rel}. A internet caiu ou o Google Drive não respondeu; nada foi perdido e o arquivo "
+              f"continua no Mac. Tentar de novo quando a internet voltar. (detalhe técnico: {str(e).strip()[:160]})",
+              file=sys.stderr, flush=True)
+        return False
     _log(("ok " if ok else "FALHOU ") + rel)
     return ok
 
@@ -240,7 +369,9 @@ def copias(slug):
             out.append(f"editados/{nome}")
             base = os.path.splitext(nome)[0]
             out += [f"editados/{x}" for x in (f"{base}-capa.jpg", f"{base}-legenda.txt") if os.path.exists(local(f"editados/{x}"))]
-    return [r for r in out if os.path.exists(local(r))]
+    # sem repetidos (2026-11-26): duas entregas com o mesmo nome de arquivo punham o vídeo duas vezes na lista, e o
+    # `liberar` quebrava ao procurar pela 2ª vez a cópia que tinha acabado de apagar
+    return [r for r in dict.fromkeys(out) if os.path.exists(local(r))]
 
 
 def espaco(slug):
@@ -260,6 +391,8 @@ def liberar(slug):
         if pasta not in por_pasta:
             por_pasta[pasta] = {f["nome"]: f for f in D.listar(pasta)}
         remoto = por_pasta[pasta].get(nome)
+        if not os.path.exists(local(rel)):      # já saiu do Mac: nada a fazer
+            continue
         tam = os.path.getsize(local(rel))
         if not remoto or remoto["tamanho"] != tam:
             if not enviar(rel):

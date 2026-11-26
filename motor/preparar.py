@@ -56,4 +56,4 @@ if "--sem-escolhas" not in sys.argv:
     # a aba Escolhas abre enquanto o computador ainda transcreve e corta (Amanda, 2026-11-16): a página diz isso, sem
     # travar; o Claude tira o aviso (painel.py <pj> fundo "") assim que a transcrição, os cortes e o gancho ficam prontos
     import painel as _pn
-    _pn.fundo(pj, "transcrevendo e cortando o seu vídeo", "uns 5 min")
+    _pn.fundo(pj, "transcrevendo e cortando o seu vídeo", "auto")   # tempo pela duração da gravação

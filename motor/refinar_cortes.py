@@ -44,7 +44,7 @@ RESPIRO = CC.get("respiro", {})
 
 words = json.load(open(os.path.join(HERE, "transcricao/bruto.words.json"), encoding="utf-8"))
 cands = [(a["e"] + b["s"]) / 2 for a, b in zip(words, words[1:]) if b["s"] - a["e"] > 0.2]
-sil = subprocess.run(["ffmpeg", "-hide_banner", "-i", bruto, "-af", "silencedetect=n=-30dB:d=0.1", "-f", "null", "-"],
+sil = subprocess.run(["ffmpeg", "-hide_banner", "-i", bruto, "-vn", "-af", "silencedetect=n=-30dB:d=0.1", "-f", "null", "-"],
                      capture_output=True, text=True).stderr
 st = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", sil)]
 en = [float(x) for x in re.findall(r"silence_end: ([\d.]+)", sil)]

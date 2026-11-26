@@ -39,7 +39,88 @@
     "caracteres_por_linha": 30,
     "linhas_max": 1,
     "equilibrar_linhas": false,
-    "palavras_max": 5
+    "palavras_max": 5,
+    "variacoes": {
+      "simples": {
+        "texto": "Simples",
+        "explica": "uma frase curta por vez, como sempre neste estilo",
+        "palavra_por_palavra": null,
+        "palavras_por_linha": null,
+        "_sobre": "a legenda de sempre deste estilo (nada muda)"
+      },
+      "blocos2": {
+        "linhas_max": 2,
+        "palavras_por_linha": 3,
+        "palavras_max": 6,
+        "linha_inteira": false,
+        "palavra_por_palavra": {
+          "entrada": {
+            "duracao": 0.25,
+            "desfoque_px": 10
+          },
+          "saida": {
+            "duracao": 0.18,
+            "desfoque_px": 8
+          }
+        },
+        "destaque": {
+          "escala": 1.94,
+          "intervalo_max_s": 4.0,
+          "intervalo_min_s": 2.5,
+          "alternar_sozinha": true,
+          "ate_palavras": 2,
+          "escala_min": 1.4
+        },
+        "altura_x": 0.516,
+        "folga_linhas": 0.65,
+        "espaco_palavras": 0.2,
+        "folga_minima": 0.06,
+        "ultima_palavra_min_s": 0.4,
+        "entrelinha": 1.0,
+        "equilibrar_linhas": false,
+        "caracteres_por_linha": 22,
+        "texto": "Blocos com 2 linhas",
+        "explica": "palavra por palavra, com uma palavra de destaque maior; no máximo 2 linhas",
+        "_sobre": "o jeito do Elegante (legendas_blocos.py + o trecho 'PP' do gerar.py), na fonte e no tamanho deste estilo (Amanda, 2026-11-19); altura_x 0.516 medida na fonte do estilo"
+      },
+      "blocos3": {
+        "linhas_max": 3,
+        "palavras_por_linha": 3,
+        "palavras_max": 9,
+        "linha_inteira": false,
+        "palavra_por_palavra": {
+          "entrada": {
+            "duracao": 0.25,
+            "desfoque_px": 10
+          },
+          "saida": {
+            "duracao": 0.18,
+            "desfoque_px": 8
+          }
+        },
+        "destaque": {
+          "escala": 1.94,
+          "intervalo_max_s": 4.0,
+          "intervalo_min_s": 2.5,
+          "alternar_sozinha": true,
+          "ate_palavras": 2,
+          "escala_min": 1.4
+        },
+        "altura_x": 0.516,
+        "folga_linhas": 0.65,
+        "espaco_palavras": 0.2,
+        "folga_minima": 0.06,
+        "ultima_palavra_min_s": 0.4,
+        "entrelinha": 1.0,
+        "equilibrar_linhas": false,
+        "caracteres_por_linha": 22,
+        "texto": "Blocos com 3 linhas",
+        "explica": "palavra por palavra, com uma palavra de destaque maior",
+        "_sobre": "o jeito do Elegante (legendas_blocos.py + o trecho 'PP' do gerar.py), na fonte e no tamanho deste estilo (Amanda, 2026-11-19); altura_x 0.516 medida na fonte do estilo"
+      }
+    },
+    "estilo_padrao": "simples",
+    "_divisao": "Divisão da legenda nas Escolhas (Amanda, 2026-11-19): Simples (a de sempre, de fábrica), Blocos com 2 linhas e Blocos com 3 linhas, do jeito do Elegante."
   },
   "palavras_chave": {
     "posicao": 0.47,
@@ -222,5 +303,17 @@
       "texto": "Efeito negativo",
       "explica": "letras que invertem a cor do vídeo atrás"
     }
-  ]
+  ],
+  "apresentacao": {
+    "nome": "Amanda 2",
+    "resumo": "você falando, fotos em cartão e título forte no começo",
+    "legenda": "legenda simples com destaque",
+    "jeito_amostra": "CARD",
+    "_sobre": "como o estilo aparece pra pessoa na aba Escolhas (motor/estilo_info.py; Amanda, 2026-11-18): nome e resumo pelo resultado, a legenda em poucas palavras e o jeito de mostrar da prévia do celular",
+    "exemplo": {
+      "origem": "amanda2.mp4",
+      "de": 0.0,
+      "ate": 12.0
+    }
+  }
 }

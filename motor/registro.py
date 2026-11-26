@@ -8,7 +8,9 @@ Uso:
   python motor/registro.py                          → tabela de status
   python motor/registro.py --json                   → o mesmo, em JSON
   python motor/registro.py iniciar "<bruto>" <padrão> <marca>   → cria projetos/<slug>/ e registra
+  python motor/registro.py iniciar "<1ª parte>" <padrão> <marca> --partes "<2ª>" "<3ª>"   → um vídeo só, gravado em partes, na ordem
   python motor/registro.py etapa <slug> <etapa>     → plano | storyboard | montagem | preview | entregue
+  python motor/registro.py copiar "<caminho do vídeo>"   → copia pra brutos/ com o MESMO nome (Amanda, 2026-11-18)
 """
 import datetime, json, os, re, sys, unicodedata
 
@@ -40,6 +42,45 @@ def slugify(nome):
     base = os.path.splitext(nome)[0]
     s = unicodedata.normalize("NFKD", base).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", "-", s).strip("-") or "video"
+
+
+def nome_em_brutos(origem, pasta, lista=None):
+    """o nome que o vídeo dela ganha em brutos/: SEMPRE o mesmo nome do arquivo dela (Amanda, 2026-11-18: "não renomear
+    o vídeo bruto que o usuário disponibilizar, a não ser que seja necessário por estar duplicado com outro arquivo").
+    Já tem um arquivo com esse nome: o mesmo vídeo (mesmo tamanho) → usa o que está lá, sem copiar de novo; outro vídeo
+    → o nome dela + " (2)", " (3)"… (a única mudança permitida). Devolve (nome, já_existe).
+    `lista` = {nome: tamanho} dos vídeos da lista do editor (listar_brutos): um vídeo que está na lista e não está na
+    pasta (2026-11-26) conta do mesmo jeito, pra um vídeo novo nunca ganhar o nome de outro vídeo que já existe."""
+    nome = os.path.basename(origem)
+    base, ext = os.path.splitext(nome)
+    tam = os.path.getsize(origem)
+    k = 1
+    while True:
+        cand = nome if k == 1 else f"{base} ({k}){ext}"
+        alvo = os.path.join(pasta, cand)
+        tams = [os.path.getsize(alvo)] if os.path.exists(alvo) else []
+        if (lista or {}).get(cand) is not None:
+            tams.append(lista[cand])
+        if not tams:
+            return cand, False
+        if all(t == tam for t in tams):
+            return cand, True
+        k += 1
+
+
+def copiar(origem):
+    """copia o vídeo dela pra brutos/ (nunca move: o original fica onde está), com o nome dela."""
+    import shutil
+    pasta = os.path.join(RAIZ, "brutos")
+    os.makedirs(pasta, exist_ok=True)
+    try:        # os vídeos que a lista do editor já conhece, estejam ou não na pasta (2026-11-26)
+        lista = {a["nome"]: a.get("tamanho") for a in listar_brutos()}
+    except Exception:
+        lista = {}
+    nome, ja = nome_em_brutos(origem, pasta, lista)
+    if not ja:
+        shutil.copy2(origem, os.path.join(pasta, nome))
+    return {"nome": nome, "ja_estava": ja, "nome_mudou": nome != os.path.basename(origem)}
 
 
 def listar_brutos():
@@ -101,11 +142,18 @@ def situacao():
     return linhas, sumidos
 
 
-def iniciar(nome, padrao, marca):
+def iniciar(nome, padrao, marca, outras=()):
+    """outras = as outras partes de um vídeo gravado em vários arquivos, na ordem (2026-11-25): viram projeto.json ->
+    "brutos" = [nome, *outras], e cada uma aparece como "parte do vídeo …", nunca como vídeo novo."""
     r = carregar()
     arq = next((a for a in listar_brutos() if a["nome"] == nome), None)
     if not arq:
         sys.exit(f"'{nome}' não está em brutos/")
+    for o in outras:
+        if not any(a["nome"] == o for a in listar_brutos()):
+            sys.exit(f"'{o}' não está em brutos/")
+        if o in partes() or any(x["bruto"] == o and x.get("etapa") != "abandonado" for x in r["videos"]):
+            sys.exit(f"'{o}' já é de outro vídeo")
     v = achar(r, arq)
     if v and v.get("etapa") == "abandonado":   # ela quis editar de novo um vídeo abandonado: começa do zero
         r["videos"] = [x for x in r["videos"] if not (x["bruto"] == nome and x.get("etapa") == "abandonado")]
@@ -120,9 +168,11 @@ def iniciar(nome, padrao, marca):
         slug = f"{slugify(nome)}-{n}"; n += 1
     pj = os.path.join(RAIZ, "projetos", slug)
     os.makedirs(os.path.join(pj, "transcricao"), exist_ok=True)
-    json.dump({"titulo": os.path.splitext(nome)[0], "padrao": padrao, "marca": marca, "bruto": nome,
-               "aceleracao": None, "grading": None, "logo": None},
-              open(os.path.join(pj, "projeto.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    pjd = {"titulo": os.path.splitext(nome)[0], "padrao": padrao, "marca": marca, "bruto": nome,
+           "aceleracao": None, "grading": None, "logo": None}
+    if outras:
+        pjd["brutos"] = [nome] + list(outras)
+    json.dump(pjd, open(os.path.join(pj, "projeto.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     v = {"bruto": nome, "tamanho": arq["tamanho"], "data": arq["data"], "slug": slug, **({"id": arq["id"]} if arq.get("id") else {}),
          "padrao": padrao, "marca": marca, "etapa": "plano", "inicio": datetime.date.today().isoformat()}
     r["videos"].append(v); salvar(r)
@@ -138,7 +188,9 @@ def etapa(slug, nova, **extra):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a and a[0] == "iniciar":
-        print(json.dumps(iniciar(a[1], a[2], a[3]), ensure_ascii=False))
+        print(json.dumps(iniciar(a[1], a[2], a[3], a[a.index("--partes") + 1:] if "--partes" in a else ()), ensure_ascii=False))
+    elif a and a[0] == "copiar":
+        print(json.dumps(copiar(a[1]), ensure_ascii=False))
     elif a and a[0] == "etapa":
         etapa(a[1], a[2]); print("ok")
     else:

@@ -7,8 +7,8 @@ da fala dela (o mesmo trecho da prévia dos outros padrões, escolhas/previa.mp4
 PV_COR_DE a PV_COR_ATE a tela fica preta: a página desenha por cima a tela de cor (na cor que ela escolher em Cores →
 Fundo) com o valor subindo; a legenda também é desenhada pela página (fonte, cor e posição do padrão).
 
-As imagens: sempre DESTE vídeo (as que ela pôs em insercoes/<bruto>/ ou quadros do vídeo gravado), nunca de outro
-projeto (Amanda, 2026-11-16). São só pra mostrar o ritmo: no vídeo, entram as imagens de cada assunto.
+As imagens: cartões "sua imagem aqui" (Amanda, 2026-11-18), nunca as fotos da aba Mídias nem de outro projeto. São só
+pra mostrar o ritmo: no vídeo, entram as imagens de cada assunto.
 
 Chamado pelo filtros.py (que depois aplica cada filtro, como faz com a prévia dos outros padrões).
 Uso direto: python motor/previa_narrado.py projetos/<slug> <padrão>
@@ -27,36 +27,38 @@ PV_COR_DE, PV_COR_ATE = 6.0, 7.6          # tela de cor com o valor subindo (vid
 EXT_IMG = (".jpg", ".jpeg", ".png", ".webp")
 
 
-def imagens(P, base, n=10):
-    """imagens da prévia, SEMPRE deste vídeo (Amanda, 2026-11-16: "a prévia apareceu com as mídias de outro vídeo"):
-    as fotos e vídeos que ela já pôs em insercoes/<bruto>/; sem elas, quadros do vídeo gravado espalhados do começo ao
-    fim. Vídeo só de áudio: cartões neutros. Nunca a biblioteca da marca nem outro projeto."""
-    import glob
-    bruto = (P.p.get("brutos") or [P.p.get("bruto")])[0] or ""
-    ins = os.path.join(RAIZ, "insercoes", os.path.splitext(bruto)[0])
-    out = sorted(f for f in glob.glob(os.path.join(ins, "*")) if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp") + MN.EXT_VIDEO))[:n]
-    if len(out) >= 4:
-        return out
+AMOSTRA_V = "2"     # versão das imagens da prévia: mudou, o servidor refaz a prévia dos vídeos antigos (previa_som.precisa)
+
+
+def imagens(P, base, n=8):
+    """imagens da prévia: cartões "sua imagem aqui" em tons diferentes, só pra mostrar o ritmo do estilo (Amanda,
+    2026-11-18: "narrado está aparecendo mídias de conteúdos anteriores escolhidos na aba Mídias"). Nunca as fotos e vídeos
+    da pasta insercoes/ (são as da aba Mídias, que ainda nem foram escolhidas), nunca a biblioteca da marca nem outro
+    projeto (2026-11-16). O mesmo "sua foto aqui" da prévia dos outros estilos (video.html -> amostraHTML)."""
+    from PIL import ImageDraw, ImageFont
     tmp = P.path("escolhas", "narrado_quadros")
     os.makedirs(tmp, exist_ok=True)
     for f in os.listdir(tmp):
         os.remove(os.path.join(tmp, f))
-    fonte = os.path.join(RAIZ, "brutos", bruto) if bruto and os.path.exists(os.path.join(RAIZ, "brutos", bruto)) else base
+    fn = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fontes", "Inter-Variable.ttf")
     try:
-        dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", fonte],
-                                   capture_output=True, text=True).stdout.strip())
+        f1, f2 = ImageFont.truetype(fn, 46), ImageFont.truetype(fn, 30)
     except Exception:
-        dur = 10.0
-    tem_video = "video" in subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", fonte],
-                                          capture_output=True, text=True).stdout
-    for k in range(8):
+        f1 = f2 = ImageFont.load_default()
+    tons = [(236, 230, 220), (214, 205, 192), (196, 186, 172), (226, 214, 196), (205, 198, 188), (184, 176, 166), (232, 222, 206), (210, 200, 186)]
+    out = []
+    for k in range(n):
+        im = Image.new("RGB", (540, 960), tons[k % len(tons)])
+        d = ImageDraw.Draw(im)
+        for x in range(-960, 540, 34):          # listras leves, como o "sua foto aqui" da página
+            d.line([(x, 960), (x + 960, 0)], fill=tuple(max(0, c - 10) for c in tons[k % len(tons)]), width=14)
+        d.text((270, 452), "sua imagem aqui", font=f1, anchor="mm", fill=(74, 68, 60))
+        d.text((270, 512), f"imagem {k + 1} do assunto", font=f2, anchor="mm", fill=(122, 114, 104))
         f = os.path.join(tmp, f"q{k}.jpg")
-        if tem_video:
-            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{dur * (k + 0.5) / 8:.2f}", "-i", fonte, "-frames:v", "1", f],
-                           capture_output=True, stdin=subprocess.DEVNULL)
-        if not os.path.exists(f):        # só áudio: um cartão neutro, em tons diferentes
-            Image.new("RGB", (540, 960), (70 + k * 12, 64 + k * 9, 58 + k * 6)).save(f)
+        im.save(f, quality=88)
         out.append(f)
+    with open(P.path("escolhas", "narrado_amostra.txt"), "w", encoding="utf-8") as fh:
+        fh.write(AMOSTRA_V)
     return out
 
 

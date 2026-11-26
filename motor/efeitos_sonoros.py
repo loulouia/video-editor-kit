@@ -1,6 +1,6 @@
 """Efeitos sonoros de um vídeo (padrão com layouts). Vale pra todo padrão que tenha padrao.json -> audio -> efeitos_sonoros.
 
-Só entram com o opcional "Efeitos sonoros" marcado na aba Plano (edicao.json -> "efeitos_sonoros": true).
+Só entram com "Efeitos sonoros" = Sim na aba Escolhas (edicao.json -> "efeitos_sonoros": true).
 Os gatilhos, o som de cada um, o volume e os limites vêm do padrão (nenhum valor fixo aqui):
   final_preto · zoom_forte · flash_branco · trecho_com_som (trecho do plano com "som": "<uso>") · numero_grande
   (palavra grande |2 da legenda com número) · celular (layouts do gatilho) · entrada_midia (depois de ≥ N s só ela
@@ -80,7 +80,9 @@ def candidatos(E, S, trechos, palavras):
                 k = i
                 for tok in txt.replace(" / ", " ").split():
                     w = tok.lstrip("<")
-                    if "|2" in w and re.search(r"\d", w) and k < len(palavras):
+                    # o número é da palavra, nunca o "2" da marca de destaque (Amanda, 2026-11-26: "os efeitos sonoros ficam
+                    # voltando"): antes toda palavra grande contava como número e o pop voltava noutra palavra a cada versão
+                    if "|2" in w and re.search(r"\d", w.split("|")[0]) and k < len(palavras):
                         add(palavras[k]["s"])
                     k += w.split("|")[0].count("_") + 1
         elif q == "celular":
@@ -119,10 +121,14 @@ def planejar(E, S, trechos, palavras, P=None):
     cands.sort(key=lambda c: (c.get("prioridade", 9), c["t"]))
     gap, porm = ES.get("intervalo_min_s", 5.0), ES.get("max_por_minuto", 8)
     aceitos = []
+    # som que ELA tirou (ponto pequeno) guarda o lugar dele como "aqui não tem som" (Amanda, 2026-11-26: "de novo está
+    # incluindo efeitos sonoros novos mesmo depois de eu ter apagado todos!"): antes, tirar um som abria o espaço e o
+    # candidato vizinho, barrado pelo intervalo mínimo, entrava no lugar
+    bloq = [(x["de"] + x["ate"]) / 2 for x in tirar if x["ate"] - x["de"] < 0.5]
     for c in cands:
         if c["som"] not in sons:
             continue
-        if any(abs(c["t"] - a["t"]) < gap for a in aceitos):
+        if any(abs(c["t"] - a["t"]) < gap for a in aceitos) or any(abs(c["t"] - b) < gap for b in bloq):
             continue
         if sum(1 for a in aceitos if abs(a["t"] - c["t"]) < 30) >= porm:
             continue

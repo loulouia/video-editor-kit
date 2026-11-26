@@ -28,7 +28,7 @@ h1{font-family:'Playfair Display',serif;font-weight:400;font-size:24px}
 .prog{margin-left:auto;color:var(--txt2);font-weight:500}
 .prog b{color:var(--green)}
 #enviar{background:#141414;color:#fff;border:0;border-radius:999px;padding:11px 22px;font-weight:600;font-size:13.5px;cursor:pointer;box-shadow:0 14px 28px -14px rgba(0,0,0,.6)}
-#enviar:disabled{opacity:.45;cursor:default}
+#enviar:disabled,#enviar.off{opacity:.45;cursor:default}
 .enviado{display:none;max-width:1200px;margin:16px auto 0;padding:14px 18px;border-radius:10px;background:var(--green-bg);border:1px solid var(--green);color:var(--txt);font-weight:500}
 .enviado.on{display:block}
 main{max-width:1760px;margin:0 auto;padding:20px 24px 80px 132px;display:flex;flex-direction:column;gap:14px}
@@ -41,6 +41,12 @@ main{max-width:1760px;margin:0 auto;padding:20px 24px 80px 132px;display:flex;fl
 .pv{position:relative;width:164px;aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:#111 center/cover no-repeat;container-type:inline-size;
   box-shadow:0 12px 28px -14px rgba(0,0,0,.45)}
 .pv .m{position:absolute;background:#222 center/cover no-repeat}
+.prev{position:relative}
+.pv-carga{position:absolute;top:8px;right:8px;z-index:4;width:22px;height:22px;border-radius:50%;background:rgba(20,18,15,.55);backdrop-filter:blur(4px);
+  display:grid;place-items:center;opacity:0;transition:opacity .25s;pointer-events:none}
+.pv-carga.on{opacity:1}
+.pv-carga i{width:12px;height:12px;border-radius:50%;border:1.6px solid rgba(255,255,255,.35);border-top-color:#fff;animation:pvGira .8s linear infinite}
+@keyframes pvGira{to{transform:rotate(360deg)}}
 /* cantos, sombra e moldura só quando o padrão manda (raio_pct/moldura_pct = % da largura da tela → cqw) */
 .pv .m.caixa{background:none;display:flex;align-items:center;justify-content:center}
 .pv .m.caixa.fila{align-items:flex-start}
@@ -50,6 +56,12 @@ main{max-width:1760px;margin:0 auto;padding:20px 24px 80px 132px;display:flex;fl
 /* aviso no topo: a prévia é uma aproximação; o encaixe exato (nada no rosto) sai no storyboard */
 .aviso-prev{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.7);border:1px solid var(--border);border-radius:18px;
   padding:14px 18px;font-size:14px;line-height:1.45;color:var(--txt2)}
+/* biblioteca de animações e motion design (Amanda, 2026-11-17): o link no topo da aba e no "Ver mais" das animações */
+.biblio{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.7);border:1px solid var(--border);border-radius:18px;
+  padding:12px 14px 12px 18px;margin-bottom:12px;font-size:14px;color:var(--txt2)}
+.biblio .ic{flex:none;font-size:18px}.biblio b{color:var(--txt);font-weight:600}.biblio span.tx{flex:1;min-width:0}
+.biblio a{flex:none;background:#141414;color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:500;text-decoration:none}
+.biblio .breve{flex:none;font-size:12.5px;color:var(--txt3,#a6a29c);border:1px dashed var(--border);border-radius:999px;padding:7px 14px}
 .aviso-prev b{color:var(--txt);font-weight:600}.aviso-prev .ic{flex:none;font-size:18px;line-height:1.2}
 .pv .m.esse{outline:2px solid #b6ee3e;outline-offset:-2px}
 .pv .m.outro{filter:saturate(.6) brightness(.75)}
@@ -57,6 +69,10 @@ main{max-width:1760px;margin:0 auto;padding:20px 24px 80px 132px;display:flex;fl
 .pv .lg{position:absolute;left:8.4%;right:16.3%;/* área segura universal: config.AREA_SEGURA (do coração pra baixo) */transform:translateY(-50%);text-align:center;color:#fff;font-family:'PadraoVideo',-apple-system,sans-serif;
   font-weight:800;text-transform:lowercase;line-height:1.02;letter-spacing:-.02em;text-shadow:0 1px 4px rgba(0,0,0,.45)}
 /* tamanho da legenda escolhido nas Escolhas (midias.json -> leg_escala): só a proporção */
+/* produzido (narrado): legenda pequena, peso 500, sem maiúsculas/minúsculas forçadas (padrao.json -> legenda: 2,08% da altura) */
+body.narrado .pv .lg{font-weight:500;text-transform:none;letter-spacing:-.01em}body.narrado .pv .lg .n0{font-size:calc(6.5px * var(--lgk,1))}
+.pv .anp{position:absolute;background:#ddd center/cover no-repeat;border-radius:1.6cqw;box-shadow:0 1px 6px rgba(0,0,0,.35);opacity:0;will-change:transform,opacity}
+.pv .anp.pol{border:1.4cqw solid #fff;border-bottom-width:4.5cqw;border-radius:.6cqw}
 .pv .lg span{display:inline-block;margin:0 .12em}.pv .lg .n0{font-size:calc(10px * var(--lgk,1))}.pv .lg .n1{font-size:calc(14px * var(--lgk,1))}.pv .lg .n2{display:block;font-size:calc(20px * var(--lgk,1));letter-spacing:-.045em}
 .pv .pr{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:9.5px;color:#fff;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:999px;white-space:nowrap}
 .barra{position:relative;height:5px;border-radius:9px;background:rgba(20,18,15,.10)}
@@ -75,6 +91,7 @@ main{max-width:1760px;margin:0 auto;padding:20px 24px 80px 132px;display:flex;fl
 @media(max-width:900px){main{padding-left:16px}.tempo-l{position:static;grid-column:1/-1;text-align:left;width:auto}.tempo-l::after{display:none}.tempo-l .t1,.tempo-l .t2{display:inline-block;margin-right:8px}}
 .lugar.falta{box-shadow:inset 0 0 0 1.5px #e0563b,0 10px 30px -12px rgba(20,18,15,.10)}
 .estilos{display:flex;flex-direction:column;gap:4px;margin-top:12px}
+.est-t .mudou{text-transform:none;letter-spacing:0;font-weight:600;color:#a4541a;margin-left:6px}.est-t .mudou a{color:inherit;text-decoration:underline}
 .est-t{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--txt3);margin-bottom:2px}
 .est{text-align:left;font:inherit;font-size:11.5px;line-height:1.2;padding:5px 10px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--border);
   background:rgba(255,255,255,.7);color:var(--txt);cursor:pointer;transition:all .2s}
@@ -83,6 +100,40 @@ main{max-width:1760px;margin:0 auto;padding:20px 24px 80px 132px;display:flex;fl
 .est.pend{opacity:.5;cursor:default;border-style:dashed}.est.pend:hover{border-color:var(--border)}
 .est i{font-style:normal;font-size:10px;opacity:.6;margin-left:6px}
 .estilos .obs-ty{font-size:11.5px;color:var(--txt3);margin-top:2px;line-height:1.35}
+/* animações das mídias (Amanda, 2026-11-17): cartões com desenho próprio; o desenho se mexe quando a opção está escolhida */
+.anims{margin-top:14px}
+.an-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.an{font:inherit;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.75);padding:5px 5px 6px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:5px;transition:all .2s var(--mola);min-width:0}
+.an:hover{border-color:var(--txt3)}
+.an.on{border-color:#141414;box-shadow:0 0 0 1.5px #141414}
+.an span{font-size:10px;line-height:1.15;text-align:center;color:var(--txt);white-space:normal}
+.an[disabled]{opacity:.45;cursor:default}.an[disabled]:hover{border-color:var(--border)}
+.an.ver{justify-content:center;border-style:dashed;text-decoration:none;color:var(--txt)}
+.an.ver b{font-size:15px;font-weight:500}
+.an-mini{position:relative;width:100%;aspect-ratio:9/16;border-radius:8px;overflow:hidden;background:linear-gradient(180deg,#efe7dc,#e4d8ca)}
+.an-mini .pes{position:absolute;left:50%;bottom:0;width:62%;height:34%;transform:translateX(-50%);background:#cbb9a8;border-radius:50% 50% 0 0/60% 60% 0 0}
+.an-mini .cab{position:absolute;left:50%;bottom:31%;width:30%;aspect-ratio:1;transform:translateX(-50%);background:#cbb9a8;border-radius:50%}
+.an-mini .pes.rec,.an-mini .cab.rec{z-index:3;background:#b9a493}
+.an-mini i{position:absolute;display:block;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.an-mini .c1{background:linear-gradient(135deg,#e7b8a3,#c99bd8)}.an-mini .c2{background:linear-gradient(135deg,#f3d27a,#e79a8a)}
+.an-mini .c3{background:linear-gradient(135deg,#a9d6c4,#9fb4ea)}.an-mini .c4{background:linear-gradient(135deg,#b6ee3e,#7cc6a0)}
+.an-mini .pol{background:#fff;padding:2px 2px 6px}.an-mini .pol::after{content:"";display:block;width:100%;height:100%;background:inherit}
+.an-mini .sem{position:absolute;inset:10% 4% auto;text-align:center;font-size:9px;color:var(--txt2)}
+.an.on .an-mini i{animation-duration:2.4s;animation-iteration-count:infinite;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+@keyframes an-pop{0%,8%{opacity:0;transform:var(--r) scale(.4)}22%,85%{opacity:1;transform:var(--r) scale(1)}100%{opacity:0;transform:var(--r) scale(1)}}
+@keyframes an-cai{0%,6%{opacity:0;transform:var(--r) translateY(-160%)}30%,85%{opacity:1;transform:var(--r) translateY(0)}100%{opacity:0;transform:var(--r) translateY(0)}}
+@keyframes an-pisca{0%,30%{filter:brightness(1)}34%,100%{filter:brightness(.45)}}
+@keyframes an-orb{0%{transform:translate(-50%,-50%) rotate(0deg) translateX(var(--rx)) rotate(0deg) scale(1)}25%{z-index:4}
+  50%{transform:translate(-50%,-50%) rotate(180deg) translateX(var(--rx)) rotate(-180deg) scale(.8)}75%{z-index:1}
+  100%{transform:translate(-50%,-50%) rotate(360deg) translateX(var(--rx)) rotate(-360deg) scale(1)}}
+.an.on .an-mini i.pop{animation-name:an-pop}.an.on .an-mini i.cai{animation-name:an-cai}
+.an.on .an-mini i.pis{animation-name:an-pisca;animation-duration:1.2s;animation-timing-function:steps(1)}
+.an.on .an-mini i.orb{animation-name:an-orb;animation-timing-function:linear;animation-duration:3s}
+.an-obs{font-size:11.5px;color:var(--txt3);margin-top:6px;line-height:1.35}
+.an-tempo{font-size:11.5px;line-height:1.4;color:#7a4a00;background:#fff4dc;border:1px solid #f1d9a6;border-radius:10px;padding:7px 9px;margin-top:6px}
+.an-tempo b{font-weight:600}
+.thumb .check.num{font-size:12px}
 .barra-t{display:flex;justify-content:space-between;font-size:10.5px;color:var(--txt3);font-variant-numeric:tabular-nums;margin-top:-4px}
 .info .tempo{color:var(--txt3);font-variant-numeric:tabular-nums}
 .info .layout{margin-top:6px;font-weight:500}
@@ -92,7 +143,7 @@ main{max-width:1760px;margin:0 auto;padding:20px 24px 80px 132px;display:flex;fl
 .lugar.falta .info .estado{color:#e0563b}
 .info .estado:empty{display:none}
 /* só você falando: as opções ficam esmaecidas (não precisa escolher nada), voltam ao trocar o jeito de mostrar */
-.lugar.sem-midia .opcoes{opacity:.28;filter:grayscale(1);pointer-events:none;transition:opacity .3s,filter .3s}
+/* "Só você falando": as mídias continuam visíveis e clicáveis (2026-11-23); clicar numa troca o jeito pra Tela dividida */
 /* escolhido: check verde pequeno, sem contorno, em cima da curva do canto de cima à direita do card (Amanda, 2026-11-11) */
 .lugar.ok::after{content:"✓";position:absolute;top:-3px;right:-3px;width:22px;height:22px;border-radius:50%;background:#c8f169;color:#1d2a00;
   font-size:12px;font-weight:700;line-height:22px;text-align:center}
@@ -124,17 +175,52 @@ main{max-width:1760px;margin:0 auto;padding:20px 24px 80px 132px;display:flex;fl
 .inteira input{margin-top:3px}
 .inteira small{display:block;color:var(--txt3);font-size:11.5px}
 .nota{margin-top:10px;width:100%;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--txt);padding:6px 8px;font:inherit;resize:vertical;min-height:32px}
+.nota-resp{margin-top:6px;font-size:12px;line-height:1.35;color:#3c3a35;background:#eef6d6;border-radius:7px;padding:6px 8px}
+.nota-resp.pend{background:#f3efe7;color:#5f5a52}
+.op .nova-op{position:absolute;left:8px;bottom:8px;background:#d7f26a;color:#1d1b17;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;pointer-events:none}
 dialog{border:0;border-radius:12px;padding:0;background:#000;max-width:90vw}
 dialog::backdrop{background:rgba(0,0,0,.7)}
 dialog iframe{display:block;width:min(800px,88vw);aspect-ratio:16/9;border:0}
 dialog button{position:absolute;top:8px;right:8px;background:#fff;border:0;border-radius:20px;padding:4px 10px;cursor:pointer;font:inherit}
 .salvo{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--txt);color:var(--bg);padding:7px 14px;border-radius:20px;font-weight:500;opacity:0;transition:opacity .2s}
 .salvo.on{opacity:1}
+.opcoes.pede{animation:pedeM 2.8s ease}
+@keyframes pedeM{0%,100%{box-shadow:0 0 0 0 rgba(214,72,52,0)}20%,60%{box-shadow:0 0 0 3px rgba(214,72,52,.28)}}
+.pede-midia{position:absolute;z-index:4;background:var(--txt);color:var(--bg);font-size:12.5px;font-weight:500;padding:7px 13px;border-radius:18px;pointer-events:none;
+  white-space:nowrap;opacity:0;transform:translateY(-6px);filter:blur(3px);transition:opacity .35s,transform .35s,filter .35s;box-shadow:0 8px 24px -10px rgba(20,18,15,.45)}
+.pede-midia.on{opacity:1;transform:none;filter:none}
+.pede-midia::after{content:"";position:absolute;left:22px;top:-5px;width:10px;height:10px;background:inherit;transform:rotate(45deg);border-radius:2px}
 @media(max-width:720px){.lugar{grid-template-columns:1fr}.pv{width:150px}header{padding:12px 16px}main{padding:16px}.op{flex-basis:180px}}
+/* UNIR MOMENTOS (Amanda, 2026-11-18) */
+.unir-ent{display:flex;justify-content:center;align-items:center;margin:-8px 0;position:relative;z-index:2;height:24px}
+.unir-ent::before{content:'';position:absolute;left:50%;top:0;bottom:0;border-left:1.5px dashed #b9b3a9}
+.unir-bt{display:inline-flex;align-items:center;gap:7px;position:relative;border:1.5px solid #111;background:#fff;border-radius:999px;padding:6px 15px;font:600 12.5px var(--sans,inherit);color:#111;cursor:pointer;transition:all .2s;box-shadow:0 6px 14px -8px rgba(20,18,15,.4)}
+.unir-bt small{font-weight:500;color:#5f5a52;margin-left:6px}
+.unir-bt:hover{background:#111;color:#fff}.unir-bt:hover small{color:#ddd}
+.unir-ent{gap:8px}.unir-ent.so-ins::before{display:none}
+/* o "+": cinza e visível, ~23 px de altura (cabe no espaço de 36 px entre os cartões); no hover, preto e branco, bem visível */
+.ins-bt{position:relative;border:1px dashed #c4beb4;background:#fbfaf8;border-radius:999px;padding:3px 12px;line-height:1.3;font-family:inherit;
+  font-size:11.5px;font-weight:600;color:#8a8379;cursor:pointer;white-space:nowrap;transition:color .15s,border-color .15s,background .15s,box-shadow .15s}
+.ins-bt:hover,.ins-bt:focus-visible{color:#111;border:1px solid #111;background:#fff;box-shadow:0 4px 12px -6px rgba(20,18,15,.35)}
+.ins-ctl{display:flex;flex-direction:column;gap:8px;font-size:13px}.ins-ctl select{margin-left:6px;font:inherit;padding:3px 6px;border-radius:8px}
+.ins-ctl a{cursor:pointer;text-decoration:underline;color:#5f5a52;width:max-content}.ins-ctl small{color:#5f5a52}
+.unir-ent.sug .unir-bt{background:#e9ff70;border-color:#111}
+.uniao{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;font-size:12px;color:var(--txt2)}
+.uniao b{background:#111;color:#fff;border-radius:999px;padding:3px 10px;font-weight:600}
+.uniao a{color:#111;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* DESFAZER / REFAZER (Amanda, 2026-11-18): pílula flutuante no topo da aba, sempre à vista */
+/* no painel solto fica no header dele; embutido na página do vídeo, os botões são os do título fixo da aba (video.html) */
+.hist{display:inline-flex;gap:8px;align-self:center}
+html.embed{overscroll-behavior:contain}   /* a rolagem do painel não passa pra página de fora */
+.hist button{display:inline-flex;align-items:center;gap:8px;border:1.5px solid #111;background:#111;color:#fff;border-radius:999px;padding:8px 16px;font:600 13px inherit;font-family:inherit;cursor:pointer}
+.hist button svg,.unir-bt svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none;pointer-events:none}
+.hist button:disabled{background:#fff;color:#8a857d;border-color:#cfcac2;cursor:default}
+
+section.lugar.destaque{box-shadow:0 0 0 3px #111, 0 18px 40px rgba(0,0,0,.12);transition:box-shadow .3s}
 </style>
 </head>
 <body>
-<header><h1>Mídias</h1><span class="sub" id="sub"></span><span class="prog" id="prog"></span><button id="enviar" onclick="enviar()">Enviar escolhas</button></header>
+<header><h1>Mídias</h1><span class="sub" id="sub"></span><span class="prog" id="prog"></span><span class="hist" id="hist"><button id="h-desf" onclick="desfazer()" title="desfazer (⌘Z ou Ctrl+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Desfazer</button><button id="h-ref" onclick="refazer()" title="refazer (⌘⇧Z ou Ctrl+Y)" disabled>Refazer<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button></span><button id="enviar" onclick="enviar()">Enviar escolhas</button></header>
 <div class="enviado" id="enviado"></div>
 <main id="lista"></main>
 <div class="salvo" id="salvo">escolha salva</div>
@@ -152,12 +238,33 @@ const segs = t => { if (!t) return 0; const p = String(t).split(':').map(Number)
 
 // o painel se atualiza sozinho: a cada 2 s pergunta ao servidor se o midias.json ou alguma miniatura mudou
 let versao = 0, salvando = false;
+let BASE = null;
 async function carregar() {
   versao = (await fetch(`/api/projeto/${slug}/midias/versao`, {cache: 'no-store'}).then(r => r.json())).versao;
   D = await fetch(`/api/projeto/${slug}/midias`, {cache: 'no-store'}).then(r => r.json());
+  BASE = JSON.parse(JSON.stringify(D));   // o que a página leu: ao gravar, o servidor junta (json_seguro.juntar3)
   T0 = Date.now();
+  if (consertarUnioes() | ajustarLimites()) salvar(false);
+  HIST.ult = fotoHist(); botoesHist();
   document.getElementById('sub').textContent = D.titulo || slug;
   const y = scrollY; desenhar(); scrollTo(0, y);
+  pedirRecortes();
+}
+// VOCÊ RECORTADA NA PRÉVIA (Amanda, 2026-11-18): no lugar com tela verde ou topo mesclado escolhido, o servidor recorta
+// UM quadro dela (~10 s, motor/midias_quadros.py --so); enquanto isso a prévia diz "recortando você"
+const RECORTANDO_PV = {};
+const TENTOU_PV = {};   // quantas vezes já pediu o recorte de cada momento: no máximo 2 (2026-11-21: pedia sem parar quando o recorte não saía)
+const pedeRecorte = l => { const ef = efetivo(l); return (ef.recorte || ef.mesclado) && !l.recorte_cheio && l.de != null && !l.oculto_por; };
+function pedirRecortes() {
+  for (const l of D.lugares || []) {
+    if (!pedeRecorte(l)) { delete RECORTANDO_PV[l.id]; continue; }
+    if (RECORTANDO_PV[l.id] && Date.now() - RECORTANDO_PV[l.id] < 120000) continue;
+    const ch = l.id + '@' + l.de + '-' + l.ate;
+    if ((TENTOU_PV[ch] || 0) >= 2) continue;
+    TENTOU_PV[ch] = (TENTOU_PV[ch] || 0) + 1;
+    RECORTANDO_PV[l.id] = Date.now();
+    fetch(`/api/projeto/${slug}/midias/${encodeURIComponent(l.id)}/recorte`, {method: 'POST', body: '{}'}).catch(() => {});
+  }
 }
 setInterval(async () => {
   if (salvando || window.__ditando || document.activeElement?.classList.contains('nota') || playerAberto()) return;
@@ -167,14 +274,62 @@ setInterval(async () => {
   } catch (e) {}
 }, 2000);
 function aviso(t) { const s = document.getElementById('salvo'); s.textContent = t; s.classList.add('on'); setTimeout(() => s.classList.remove('on'), 1500); }
+// link da biblioteca de animações e motion design (Amanda, 2026-11-17): o mesmo no topo da aba e no "Ver mais" das
+// animações. Vazio = "em breve" (sem clique). Fixo pra todo mundo, como a identidade do dashboard.
+const LINK_ANIMACOES = '';
+function biblioteca() {
+  return `<div class="biblio"><span class="ic">✨</span><span class="tx"><b>Biblioteca de animações e motion design</b> · ideias de movimento pras suas fotos e vídeos</span>
+    ${LINK_ANIMACOES ? `<a href="${LINK_ANIMACOES}" target="_blank" rel="noopener">Abrir a biblioteca ↗</a>` : '<span class="breve">em breve</span>'}</div>`;
+}
 let FONTE_OK = false;
-function fonteVideo() { document.documentElement.style.setProperty('--lgk', D.leg_escala || 1); if (FONTE_OK || !D.fonte) return; FONTE_OK = true;
+function fonteVideo() { document.documentElement.style.setProperty('--lgk', D.leg_escala || 1); document.body.classList.toggle('narrado', D.modo === 'narrado'); if (FONTE_OK || !D.fonte) return; FONTE_OK = true;
   const st = document.createElement('style'); st.textContent = `@font-face{font-family:'PadraoVideo';src:url('${D.fonte}')}`; document.head.appendChild(st); }
+// prévia carregando (Amanda, 2026-11-21: "se estiver processando a visualização, coloque um ícone sutil acima da
+// miniatura, que indique que está carregando"): toda prévia confere as imagens dela (fundo, foto, recorte); enquanto
+// alguma ainda não chegou, ou enquanto ela está sendo recortada, um círculo pequeno girando aparece no canto de cima.
+// Só aparece depois de 0,15 s, então imagem que já estava pronta não pisca. Vale pra toda prévia nova (mouse em cima,
+// troca de jeito, página atualizada): um vigia olha a lista inteira.
+const PV_PRONTAS = new Set();
+function pvUrls(pv) {
+  const us = [];
+  for (const el of [pv, ...pv.querySelectorAll('*')]) {
+    if (el.tagName === 'IMG' && el.getAttribute('src')) us.push(el.src);
+    const bg = el.style && el.style.backgroundImage;
+    if (bg) for (const m of bg.matchAll(/url\(["']?([^"')]+)["']?\)/g)) us.push(new URL(m[1], location.href).href);
+  }
+  return us;
+}
+function pvCarga(prev) {
+  const pv = prev.querySelector('.pv'); if (!pv) return;
+  let ic = prev.querySelector('.pv-carga');
+  if (!ic) { ic = document.createElement('div'); ic.className = 'pv-carga'; ic.title = 'carregando a prévia'; ic.innerHTML = '<i></i>'; prev.appendChild(ic); }
+  let l = null; try { l = D.lugares[+prev.dataset.i]; } catch (e) {}
+  const faltam = pvUrls(pv).filter(u => !PV_PRONTAS.has(u));
+  const ocupado = faltam.length || (l && RECORTANDO_PV[l.id] && pedeRecorte(l)) || (l && animPede(l));
+  clearTimeout(ic._t);
+  if (!ocupado) { ic.classList.remove('on'); return; }
+  ic._t = setTimeout(() => ic.classList.add('on'), 150);
+  for (const u of faltam) { const im = new Image(); im.onload = im.onerror = () => { PV_PRONTAS.add(u); if (prev.isConnected) pvCarga(prev); }; im.src = u; }
+}
+new MutationObserver(() => requestAnimationFrame(() => document.querySelectorAll('.prev[data-i]').forEach(p => { if (!p._vig) { p._vig = 1; pvCarga(p); } })))
+  .observe(document.documentElement, {childList: true, subtree: true});
+setInterval(() => document.querySelectorAll('.prev[data-i]').forEach(pvCarga), 1000);   // o recorte da prévia termina sozinho
+// resposta do Claude a um comentário (Amanda, 2026-11-21): embaixo da observação. Pendente = "o Claude vai buscar";
+// atendido = o que ele trouxe (as opções novas vêm no fim da lista, com a etiqueta "nova"). Ela mudou o texto depois:
+// volta a ser pendente (motor/midias_pedidos.py).
+function notaResp(l) {
+  const n = (l.nota || '').trim();
+  if (!n) return '';
+  if (n === (l.nota_atendida || '').trim() && l.nota_resposta) return `<div class="nota-resp">${esc(l.nota_resposta)}</div>`;
+  return '<div class="nota-resp pend">Recebi o seu comentário. O Claude busca o que você pediu só neste momento.</div>';
+}
 function desenhar() {
   fonteVideo();
+  // sempre na ordem do tempo; o momento "só a mídia" ainda não posto no vídeo (um ponto) vem antes do que começa ali
+  if ((D.lugares || []).every(l => l.de != null)) D.lugares.sort((a, b) => a.de - b.de || (b.so_midia ? 1 : 0) - (a.so_midia ? 1 : 0));
   const L = D.lugares || [];
   // padrão narrado (produzido, Amanda 2026-11-16): cada lugar é um ASSUNTO e todas as opções entram no vídeo
-  const aviso = D.modo === 'narrado' ? `<div class="aviso-prev"><span class="ic">🎞️</span><div><b>Neste padrão, cada lugar dura no máximo 3 segundos, e todas as fotos e vídeos dele entram.</b>
+  const aviso = D.modo === 'narrado' ? `<div class="aviso-prev"><span class="ic">🎞️</span><div><b>Neste estilo, cada lugar dura no máximo 3 segundos, e todas as fotos e vídeos dele entram.</b>
     Dentro do lugar as imagens trocam rápido, como na referência: a que você escolher aparece primeiro e as outras vêm em seguida.
     Já deixei uma marcada em cada lugar como sugestão; é só trocar se quiser. Pra tirar alguma, escreva na observação do lugar (ex. "tira a 3"). Pra pôr uma sua, use o + do lugar.</div></div>`
     : L.some(l => l.quadro) ? `<div class="aviso-prev"><span class="ic">👀</span><div><b>A prévia ao lado de cada lugar é uma aproximação.</b>
@@ -182,29 +337,35 @@ function desenhar() {
     fique tranquila. Na montagem eu encaixo cada mídia abaixo do seu queixo e confiro quadro a quadro, e você vê o resultado exato no storyboard.</div></div>` : '';
   // conta só o que precisa de mídia: lugar juntado a outro não conta, e "só você falando" não precisa de imagem (Amanda, 2026-11-11)
   const VIS = L.filter(precisa);
-  const feitos = VIS.filter(l => l.escolha != null).length, falta = VIS.length - feitos;
+  // momento com comentário pedindo busca não trava o envio: o Claude busca primeiro e ela escolhe depois (2026-11-23: "fiz vários
+  // comentários para enviar de novo, e não habilita o botão de enviar escolhas")
+  const feitos = VIS.filter(l => l.escolha != null || pedeBusca(l)).length, falta = VIS.length - feitos;
   document.getElementById('prog').innerHTML = falta ? `<b>${feitos}</b> de ${VIS.length} escolhidas · <a href="#" onclick="irFalta();return false">ver o que falta (${falta})</a>`
                                                     : `<b>tudo escolhido</b> (${VIS.length})`;
   const env = document.getElementById('enviado');
   env.classList.toggle('on', !!D.enviado);
-  env.innerHTML = D.enviado ? `✓ Escolhas enviadas (${esc(D.enviado)}). Agora volte ao Claude e confirme por lá — ex.: <b>“enviei as escolhas”</b>. Mudou algo? Clique de novo em Enviar.` : '';
+  env.innerHTML = D.enviado ? `✓ Escolhas enviadas (${esc(D.enviado)}). Confirme no chat do Claude: clique em <b>“Enviei minhas escolhas”</b>. Mudou algo? Clique de novo em Enviar.` : '';
   const bt = document.getElementById('enviar');
-  bt.disabled = falta > 0;
+  bt.classList.toggle('off', falta > 0); bt.setAttribute('aria-disabled', falta > 0);   // apagado, mas o clique leva ao que falta
   bt.title = falta ? 'escolha uma opção em todos os lugares' : '';
-  document.getElementById('lista').innerHTML = aviso + L.map((l, i) => l.oculto_por ? '' : `
-    <section class="lugar ${l.escolha != null || !precisa(l) ? 'ok' : 'falta'} ${!precisa(l) ? 'sem-midia' : ''}" data-l="${esc(l.id)}">
-      <div class="tempo-l">${l.de != null ? `<span class="t1">${mmss(l.de)}</span><span class="t2">até ${mmss(l.ate)}</span>
+  document.getElementById('lista').innerHTML = biblioteca() + aviso + L.map((l, i) => l.oculto_por ? '' : entreMomentos(l, i) + `
+    <section class="lugar ${l.escolha != null || !precisa(l) || pedeBusca(l) ? 'ok' : 'falta'} ${!precisa(l) ? 'sem-midia' : ''} ${l.so_midia ? 'so-midia' : ''}" data-l="${esc(l.id)}">
+      <div class="tempo-l">${l.so_midia ? `<span class="t1">${mmss(l.de)}</span><span class="t2">só a mídia</span><span class="t3">${l.dur || 3} s</span>`
+        : l.de != null ? `<span class="t1">${mmss(l.de)}</span><span class="t2">até ${mmss(l.ate)}</span>
         <span class="t3">${Math.max(1, Math.round(l.ate - l.de))} s</span>` : `<span class="t2">${esc(l.tempo)}</span>`}</div>
-      <div class="col-prev">${previa(l, i)}<div class="fala">“${esc(l.fala)}”</div>
-        <textarea class="nota" placeholder="observação (opcional)" data-i="${i}">${esc(l.nota || '')}</textarea></div>
+      <div class="col-prev">${previa(l, i)}<div class="fala">${l.so_midia ? 'Aqui o seu vídeo pausa e só a mídia aparece. A música continua.' : `“${esc(l.fala)}”`}</div>
+        <textarea class="nota" placeholder="observação (opcional)" data-i="${i}">${esc(l.nota || '')}</textarea>${notaResp(l)}</div>
       <div class="info">
+        ${(l.uniao || []).length > 1 ? `<div class="uniao"><b>${l.uniao.length} momentos unidos</b><span>as fotos e vídeos de todos estão aqui</span><a onclick="separarLugar(${i})">separar</a></div>` : ''}
         <div class="estado">${!precisa(l) ? ''
             : l.escolha != null ? '' : 'escolha uma das opções ao lado →'}</div>
         ${mostraInteira(l) ? `<label class="inteira"><input type="checkbox" data-i="${i}" ${l.inteira ? 'checked' : ''}>
           <span>Mostrar inteira, sem cortar<small>com fundo preto, no espaço livre longe de você (sem marcar, a imagem enche a tela)</small></span></label>` : ''}
-        ${estilosEl(l, i)}
+        ${mostraSom(l) ? `<label class="inteira som-v"><input type="checkbox" data-i="${i}" ${l.som_video ? 'checked' : ''}>
+          <span>🔊 Com o som do vídeo<small>${l.so_midia ? 'o som dele toca enquanto o seu vídeo pausa (sem marcar, só a música)' : 'o som dele toca junto com a sua voz, um pouco mais baixo (sem marcar, o vídeo entra mudo)'}</small></span></label>` : ''}
+        ${l.so_midia ? insertoEl(l, i) : estilosEl(l, i) + animacoesEl(l, i)}
       </div>
-      <div class="opcoes">${(l.opcoes || []).map((o, j) => opcao(o, i, j, l.escolha === j)).join('')}
+      <div class="opcoes">${(l.opcoes || []).map((o, j) => opcao(o, i, j, ordemDe(l, j), escolhasDe(l).length)).join('')}
         <div class="op mais" onclick="mandar(${i}, this)" title="mandar uma foto ou um vídeo seu pra este momento">
           <div class="thumb"><span class="mais-x">+</span><span class="mais-t">Mandar foto ou vídeo seu</span></div>
           <div class="meta"><span class="t">Do seu computador</span><span class="f">entra já escolhido neste momento</span></div></div></div>
@@ -216,11 +377,21 @@ function desenhar() {
     op.onmouseleave = () => { const pv = sec.querySelector('.prev'); if (pv) pv.outerHTML = previa(D.lugares[i], i); };
   });
   document.querySelectorAll('.nota').forEach(t => t.onchange = () => { D.lugares[+t.dataset.i].nota = t.value; salvar(); });
-  document.querySelectorAll('.inteira input').forEach(c => c.onchange = () => {   // tela verde: mídia inteira (ajuste conter)
+  document.querySelectorAll('.som-v input').forEach(c => c.onchange = () => {   // som do vídeo (2026-11-18)
+    D.lugares[+c.dataset.i].som_video = c.checked; D.enviado = null; salvar();
+  });
+  document.querySelectorAll('.inteira:not(.som-v) input').forEach(c => c.onchange = () => {   // tela verde: mídia inteira (ajuste conter)
     D.lugares[+c.dataset.i].inteira = c.checked; D.enviado = null; desenhar(); salvar();
   });
 }
-const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+// "Com o som do vídeo" (Amanda, 2026-11-18): aparece quando a mídia escolhida é um vídeo — buscado ou mandado por ela —
+// e o jeito de mostrar tem mídia. Grava l.som_video; o aplicar_midias.py leva pro edicao.json e o som.py mistura
+const ehVideo = o => !!o && (o.tipo === 'video' || o.tipo === 'youtube' || /\.(mp4|mov|m4v|webm)$/i.test(o.local || o.arquivo || ''));
+function mostraSom(l) {
+  if (D.modo === 'narrado' || l.oculto_por || l.escolha == null || efetivo(l).sem_midia) return false;
+  return ehVideo((l.opcoes || [])[l.escolha]);
+}
+const mmss = t => { const s = Math.round(t); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };   // segundo mais perto: 6,98 s = 0:07
 const porId = id => (D.lugares || []).find(x => x.id === id);
 const imgDe = (l, j) => { const o = l && (l.opcoes || [])[j]; return o && o.tipo !== 'voce' && o.thumb ? thumbUrl(o) : ''; };
 const caixaCss = c => `left:${c[0]}%;top:${c[1]}%;width:${c[2] - c[0]}%;height:${c[3] - c[1]}%`;
@@ -230,11 +401,33 @@ function midiaEl(cx, e, ajuste, img, extra) {
   const raio = e.raio ? `border-radius:${e.raio}cqw;` : '', sb = e.sombra ? 'sb' : '';
   const mold = e.moldura ? `border:${e.moldura}cqw solid #111;background-color:#fff;` : '';
   if (!img) return `<div class="m vazio ${extra}" style="${caixaCss(cx)};${raio}"></div>`;
+  if (ajuste === 'conter' && e.moldura && D.modo === 'narrado')   // produzido: o celular com a foto inteira dentro da tela (sobra = a foto desfocada, como no montar_narrado)
+    return `<div class="m ${extra}" style="${caixaCss(cx)};${raio}border:${e.moldura}cqw solid #121212;background:#000;overflow:hidden">`
+      + `<div style="position:absolute;inset:-10%;background:url('${esc(img)}') center/cover;filter:blur(6px) brightness(.55)"></div>`
+      + `<img src="${esc(img)}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain"></div>`;
   if (ajuste === 'conter' || e.fila)   // a foto fica inteira dentro do espaço: os cantos vão na própria foto
     return `<div class="m caixa ${e.fila ? 'fila' : ''} ${extra}" style="${caixaCss(cx)}"><img class="${sb}" src="${esc(img)}" alt="" style="${raio}${mold}"></div>`;
   // foto com formato muito diferente da caixa entra inteira, como no vídeo (montar_layouts.py → FORMATO_MAX; Amanda 2026-11-12)
+  // Topo mesclado: a foto some em degradê no fundo dela (degrade = [onde começa, onde acaba] em % da tela)
+  const fade = e.degrade ? (g => `-webkit-mask-image:${g};mask-image:${g};`)(`linear-gradient(to bottom,#000 ${(e.degrade[0] - cx[1]) / (cx[3] - cx[1]) * 100}%,transparent 100%)`) : '';
+  if (fade) return `<div class="m ${extra}" style="${caixaCss(cx)};${fade}background-image:url('${esc(img)}')"></div>`;
   const confere = !e.moldura && (cx[2] - cx[0]) < 95 ? `<img src="${esc(img)}" alt="" style="display:none" onload="formatoMidia(this)">` : '';
   return `<div class="m ${sb} ${extra}" data-raio="${e.raio || ''}" style="${caixaCss(cx)};${raio}${mold}background-image:url('${esc(img)}')">${confere}</div>`;
+}
+// várias mídias no mesmo momento: a caixa se divide como no motor (regras.dividir_caixa): lado a lado se larga, uma em
+// cima da outra se alta; celular sempre lado a lado. Passar o mouse numa opção mostra só ela.
+function dividirCaixa(cx, n, lado) {
+  if (n <= 1) return [cx];
+  const [x0, y0, x1, y1] = cx, larga = lado != null ? lado : (x1 - x0) * 1080 >= (y1 - y0) * 1920, g = 2;
+  if (larga) { const w = (x1 - x0 - g * (n - 1)) / n; return [...Array(n)].map((_, k) => [x0 + k * (w + g), y0, x0 + k * (w + g) + w, y1]); }
+  const gy = g * 1080 / 1920, h = (y1 - y0 - gy * (n - 1)) / n;
+  return [...Array(n)].map((_, k) => [x0, y0 + k * (h + gy), x1, y0 + k * (h + gy) + h]);
+}
+function variasEl(l, jVer, caixa, estilo, ajuste, img, extra) {
+  const es = escolhasDe(l);
+  if (jVer != null || es.length < 2) return midiaEl(caixa, estilo, ajuste, img, extra);
+  const cel = (estilo || {}).moldura;
+  return dividirCaixa(caixa, es.length, cel ? true : null).map((cx, k) => midiaEl(cx, estilo, ajuste, imgDe(l, es[k]), extra)).join('');
 }
 function formatoMidia(im) {
   const d = im.parentElement, r = d.getBoundingClientRect();
@@ -251,7 +444,9 @@ function formatoMidia(im) {
 function efetivo(l) {
   const b = {codigo: l.codigo, nome: l.layout, caixa: l.caixa || [0, 0, 100, 100], estilo: l.estilo, ajuste: l.ajuste, leg_y: l.leg_y,
              pessoa: l.pessoa, recorte: !!l.recorte_layout, posicao: l.posicao, recorte_alt: l.recorte_alt};
-  const e = l.estilo_escolhido && (l.estilos || []).find(x => x.codigo === l.estilo_escolhido);
+  // momento só você falando (2026-11-23: todos os momentos na aba): sem escolha dela, o jeito dele mesmo (sem mídia)
+  const cod = l.estilo_escolhido || (l.so_falando ? l.codigo : null);
+  const e = cod && (l.estilos || []).find(x => x.codigo === cod);
   return e ? {...b, ...e, posicao: (b.recorte && b.posicao) || e.posicao} : b;
 }
 // precisa escolher mídia neste lugar? (não: juntado a outro do grupo, ou o jeito escolhido é só ela falando)
@@ -262,13 +457,150 @@ function mostraInteira(l) {
   const o = l.escolha != null ? (l.opcoes || [])[l.escolha] : null;
   return o ? o.vertical !== true && o.tipo !== 'pagina' : !!l.pode_inteira;
 }
-function precisa(l) { return !l.oculto_por && !efetivo(l).sem_midia && (l.estilo_escolhido || l.codigo) !== 'B1'; }
+// o "só você falando" que ela não mudou nunca pede mídia (2026-11-23: o "Enviar escolhas" não liberava)
+const pedeBusca = l => { const n = (l.nota || '').trim(); return !!n && n !== (l.nota_atendida || '').trim(); };
+function precisa(l) { return !l.oculto_por && !(l.so_falando && !l.estilo_escolhido) && !efetivo(l).sem_midia && (l.estilo_escolhido || l.codigo) !== 'B1'; }
 function irFalta() {
   const s = [...document.querySelectorAll('section.lugar.falta')]; if (!s.length) return;
   const y = scrollY + 10, prox = s.find(x => x.getBoundingClientRect().top + scrollY > y) || s[0];
   prox.scrollIntoView({behavior: 'smooth', block: 'start'});
 }
-addEventListener('message', e => { if (e.data === 'ir-falta') irFalta(); });
+// clicou no "Enviar escolhas" ainda apagado: a página vai até o PRIMEIRO momento que falta, com destaque e o balão
+// pedindo a mídia (Amanda, 2026-11-23: "role a página para onde falta ele selecionar. se houver mais de 1 elemento,
+// role até o primeiro da página")
+function irPrimeiraFalta() {
+  const sec = document.querySelector('section.lugar.falta'); if (!sec) return false;
+  scrollTo({top: Math.max(0, sec.getBoundingClientRect().top + scrollY - 16), behavior: 'smooth'});
+  sec.classList.add('destaque'); setTimeout(() => sec.classList.remove('destaque'), 3200);
+  setTimeout(() => pedeMidia(sec.dataset.l), 450);
+  return true;
+}
+addEventListener('message', e => { if (e.data === 'ir-falta') irFalta(); if (e.data === 'ir-primeira-falta') irPrimeiraFalta();
+  if (e.data && e.data.ir_lugar) irLugar(e.data.ir_lugar); });
+// "Trocar na aba Mídias" do Ajuste fino (Amanda, 2026-11-17): a aba abre já no momento, com ele em destaque
+function irLugar(id) {
+  const sec = document.querySelector(`section.lugar[data-l="${CSS.escape(id)}"]`); if (!sec) return false;
+  scrollTo({top: Math.max(0, sec.getBoundingClientRect().top + scrollY - 16), behavior: 'auto'});   // direto: a suave pode não rodar
+  sec.classList.add('destaque'); setTimeout(() => sec.classList.remove('destaque'), 3200);
+  return true;
+}
+(function () { const q = new URLSearchParams(location.search).get('lugar'); if (!q) return;
+  let n = 0; const t = setInterval(() => { if (irLugar(q) || ++n > 40) clearInterval(t); }, 250); })();
+// ---------- animações (Amanda, 2026-11-17): embaixo do Jeito de mostrar. Catálogo = motor/animacoes.py ----------
+const ANIMS = [
+  {id: 'pilha', nome: 'Pilha de fotos', explica: 'as fotos entram uma a uma, empilhadas e inclinadas, acima da sua cabeça'},
+  {id: 'polaroides', nome: 'Polaroides caindo', explica: 'polaroides inclinadas caem ao seu lado, uma depois da outra'},
+  {id: 'grade', nome: 'Grade de fotos', explica: 'uma grade como o rolo da câmera se enche quadro a quadro ao seu lado · escolha até 9 (as suas se repetem até encher)'},
+  {id: 'mural', nome: 'Mural', explica: 'a tela se enche de fotos e vídeos que entram um a um, bem rápido, e volta pra você · escolha até 12 (as suas se repetem até encher)'},
+  {id: 'faixas', nome: 'Três faixas', explica: 'a tela se divide em 3 faixas que acendem uma de cada vez · fica melhor com 3 escolhidas'},
+  {id: 'orbita', nome: 'Órbita', explica: 'cartões giram em volta de você, atrás da cabeça e na frente · escolha até 5 (as suas se repetem até encher)'},
+];
+const SEM_ANIM = ['B1', 'B2', 'B3', 'B4', 'L01', 'L09G', 'L15G', 'LTM', 'LTD'];
+// a prévia toca a animação escolhida (Amanda, 2026-11-17: "escolho uma animação e não acontece nada"): as fotos dela
+// nas posições e tempos da montagem (motor/animacoes.planejar). A conta é pedida ao editor só quando o momento tem uma
+// animação escolhida (Amanda, 2026-11-23: "só se o usuário clicar na opção de animação para visualizar"), de uma vez pra
+// 1, 2 e 3 fotos (passar o mouse nas opções não espera nada), e fica guardada enquanto a página está aberta. Enquanto
+// chega (~10 ms), a prévia mostra as fotos paradas e, se passar de 150 ms, o círculo de carregando do canto (pvCarga).
+const ANIM_PL = {};
+const animChave = l => [l.id, l.animacao, l.de, l.ate, JSON.stringify(l.anim_rosto === undefined ? null : l.anim_rosto)].join('|');
+const animPede = l => ANIM_PL[animChave(l)] === 'pedindo';
+function animPlano(l) {
+  const k = animChave(l), v = ANIM_PL[k];
+  if (v === undefined) {
+    ANIM_PL[k] = 'pedindo';
+    fetch(`/api/projeto/${slug}/midias/animacao?lugar=${encodeURIComponent(l.id)}&tipo=${encodeURIComponent(l.animacao)}`, {cache: 'no-store'})
+      .then(r => r.json()).then(r => { ANIM_PL[k] = r && r.planos ? r : 'erro'; }).catch(() => { ANIM_PL[k] = 'erro'; })
+      .finally(() => {      // só a prévia daquele momento é redesenhada
+        const i = (D.lugares || []).findIndex(x => x.id === l.id);
+        if (i >= 0) document.querySelectorAll(`.prev[data-i="${i}"]`).forEach(p => { p.outerHTML = previa(D.lugares[i], i); });
+      });
+    return null;
+  }
+  return v && v.planos ? v : null;     // pedindo ou erro: as fotos paradas
+}
+const animaAqui = (l, img) => !!(l.animacao && img && !SEM_ANIM.includes(l.estilo_escolhido || l.codigo) && animPlano(l));
+function animPrevia(l, jVer) {
+  const R = animPlano(l), pl = R.planos, es = jVer != null ? [jVer] : escolhasDe(l);
+  const nEs = Math.max(1, Math.min(3, es.length)), chaves = Object.keys(pl).map(Number);
+  const n = chaves.includes(nEs) ? nEs : chaves[0], itens = pl[String(n)] || [];
+  const imgs = es.map(j => imgDe(l, j)).filter(Boolean);      // só as que ela escolheu, repetidas até encher (2026-11-23)
+  if (!imgs.length) return '';
+  const fim = itens.reduce((m, it) => Math.max(m, (it.anim.st || 0) + (it.anim.dur || 0)), 0);
+  const L = Math.min(Math.max(R.dur || 3, fim + 1.2, 2.5), 6);
+  return `<div class="anp-box" data-l="${L}">` + itens.map((it, k) => { const [x0, y0, x1, y1] = it.caixa;
+    return `<div class="anp ${it.polaroide ? 'pol' : ''}" data-a='${esc(JSON.stringify({...it.anim, r: it.inclinacao || 0}))}' style="left:${x0}%;top:${y0}%;width:${x1 - x0}%;height:${y1 - y0}%;background-image:url('${esc(imgs[k % imgs.length])}')"></div>`; }).join('') + '</div>';
+}
+const ANP_T0 = performance.now();
+function anpPasso(now) {
+  for (const box of document.querySelectorAll('.anp-box')) {
+    const L = +box.dataset.l || 3, t = ((now - ANP_T0) / 1000) % L, sai = t > L - 0.35 ? (L - t) / 0.35 : 1;
+    for (const el of box.children) {
+      const a = el._a || (el._a = JSON.parse(el.dataset.a)), r = `rotate(${a.r}deg)`;
+      const p = Math.min(Math.max((t - (a.st || 0)) / (a.dur || 0.3), 0), 1), e = 1 - Math.pow(1 - p, 3);
+      let op = 1, tr = r, z = 2, fl = '';
+      if (a.tipo === 'pop') { op = p > 0 ? Math.min(1, p * 2) : 0; tr = `${r} scale(${(a.ini || .5) + (1 - (a.ini || .5)) * e})`; }
+      else if (a.tipo === 'cai') { op = p > 0 ? Math.min(1, p * 3) : 0; tr = `translateY(${-(1 - e) * 160}%) ${r}`; }
+      else if (a.tipo === 'pisca') { fl = Math.floor(t / a.periodo) % a.n === a.vez ? 'brightness(1)' : 'brightness(.45)'; }
+      else if (a.tipo === 'orbita') { const g = a.fase + 2 * Math.PI * t / a.volta_s, si = Math.sin(g);
+        el.style.left = `calc(${a.cx + a.rx * Math.cos(g)}% - ${el.style.width} / 2)`; el.style.top = `calc(${a.cy + a.ry * si}% - ${el.style.height} / 2)`;
+        tr = `${r} scale(${0.85 + 0.15 * si})`; z = si < 0 ? 1 : 3; op = si < 0 ? .6 : 1; }
+      el.style.opacity = op * sai; el.style.transform = tr; el.style.zIndex = z; el.style.filter = fl;
+    }
+  }
+  requestAnimationFrame(anpPasso);
+}
+requestAnimationFrame(anpPasso);
+// a órbita recorta você só nesse momento (regras.minutos_recorte: ~7 s por segundo de vídeo + 5 s): a pessoa vê o tempo
+// ANTES de escolher (Amanda, 2026-11-17: "ele precisa ter consciência")
+const minRecorte = l => Math.max(1, Math.round((5 + 7 * Math.max((l.ate || 0) - (l.de || 0), 0)) / 60));   // só você falando e b-roll na tela inteira: sem animação
+function desenhoAnim(id) {
+  const P = '<div class="pes"></div><div class="cab"></div>';
+  const ca = (cls, l, t, w, h, r, d, k) => `<i class="${cls} c${k}" style="left:${l}%;top:${t}%;width:${w}%;height:${h}%;--r:rotate(${r}deg);transform:var(--r);animation-delay:${d}s"></i>`;
+  if (id === 'pilha') return P + ca('pop', 18, 10, 34, 24, -9, 0, 1) + ca('pop', 34, 12, 34, 24, 6, .25, 2) + ca('pop', 50, 10, 34, 24, -4, .5, 3);
+  if (id === 'polaroides') return P + ca('cai pol', 6, 24, 30, 20, -8, 0, 1) + ca('cai pol', 64, 14, 30, 20, 7, .45, 2);
+  if (id === 'grade') { let g = ''; for (let k = 0; k < 9; k++) g += ca('pop', 54 + (k % 3) * 14, 8 + Math.floor(k / 3) * 8, 12, 7, 0, k * .12, k % 4 + 1); return P + g; }
+  if (id === 'mural') { let g = ''; for (let k = 0; k < 12; k++) g += ca('pop', 3 + (k % 3) * 32.5, 2 + Math.floor(k / 3) * 24.5, 30.5, 23, 0, k * .08, k % 4 + 1); return g; }
+  if (id === 'faixas') return [0, 1, 2].map(k => `<i class="pis c${k + 1}" style="left:${k * 33.6}%;top:0;width:32.8%;height:100%;animation-delay:${k * .4}s"></i>`).join('');
+  if (id === 'orbita') return '<div class="pes rec"></div><div class="cab rec"></div>' + [0, 1, 2, 3].map(k =>
+    `<i class="orb c${k + 1}" style="left:50%;top:58%;width:22%;height:15%;--rx:17px;transform:translate(-50%,-50%) rotate(${k * 90}deg) translateX(17px) rotate(${-k * 90}deg);animation-delay:${-k * .75}s"></i>`).join('');
+  return P + '<span class="sem">como o jeito de mostrar</span>';
+}
+function animacoesEl(l, i) {
+  if (!(l.estilos || []).length || D.modo === 'narrado') return '';
+  const at = l.estilo_escolhido || l.codigo, bloq = SEM_ANIM.includes(at) || efetivo(l).sem_midia;
+  const sel = bloq ? null : (l.animacao || null), A = ANIMS.find(a => a.id === sel);
+  const card = (id, nome) => `<button class="an ${(id || null) === sel ? 'on' : ''}" ${bloq ? 'disabled' : ''} title="${esc(nome)}"
+      onclick="mudarAnim(${i}, ${id ? `'${id}'` : 'null'})"><div class="an-mini">${desenhoAnim(id)}</div><span>${esc(nome)}</span></button>`;
+  const ver = LINK_ANIMACOES ? `<a class="an ver" href="${LINK_ANIMACOES}" target="_blank" rel="noopener" title="abre a biblioteca de animações numa janela nova"><b>↗</b><span>Ver mais</span></a>`
+                             : `<button class="an ver" disabled title="o link da biblioteca entra em breve"><b>↗</b><span>Ver mais<br>em breve</span></button>`;
+  return `<div class="anims"><div class="est-t">Animação</div><div class="an-g">${card(null, 'Sem animação')}${ANIMS.map(a => card(a.id, a.nome)).join('')}${ver}</div>
+    <div class="an-obs">${bloq ? 'Pra usar animação, escolha outro jeito de mostrar (só você falando e tela inteira não têm).' : A ? esc(A.explica) : 'clique numa animação pra ver ela se mexendo'}</div>
+    ${sel === 'orbita' ? `<div class="an-tempo">⏱ A órbita deixa a montagem <b>uns ${minRecorte(l)} min mais demorada</b>: eu preciso recortar você nesse momento pra os cartões passarem atrás da sua cabeça.</div>` : ''}</div>`;
+}
+async function mudarAnim(i, id) {
+  const l = D.lugares[i];
+  if (id === 'orbita' && l.animacao !== 'orbita') {
+    const ok = await confirmar(`A órbita leva uns ${minRecorte(l)} min a mais`, {
+      texto: `Pra os cartões passarem atrás da sua cabeça, eu preciso recortar você (tirar o fundo) nesse momento de ${Math.max(1, Math.round(l.ate - l.de))} s. Isso deixa a montagem do storyboard uns ${minRecorte(l)} minutos mais demorada. As outras animações não aumentam o tempo.`,
+      ok: 'Usar a órbita', cancelar: 'Escolher outra'});
+    if (!ok) return;
+  }
+  if (id) l.animacao = id; else delete l.animacao;
+  const lim = maxEscolhas(l), es = escolhasDe(l);      // a animação nova leva menos: ficam as primeiras que ela escolheu
+  if (es.length > lim) {
+    const ficam = es.slice(0, lim); l.escolha = ficam[0];
+    if (ficam.length > 1) l.escolhas = ficam; else delete l.escolhas;
+    aviso(`esta animação leva até ${lim}: ficaram as ${lim} primeiras que você escolheu`);
+  }
+  D.enviado = null;
+  desenhar(); salvar();
+}
+// "PADRÃO" VIRA "ESTILO" EM TUDO QUE A PÁGINA MOSTRA (Amanda, 2026-11-18, todas as abas). Os textos da página já dizem
+// "estilo"; os que vêm do motor ou de um vídeo antigo (pergunta "Padrão (estilo de edição)", avisos "o padrão pede…",
+// "Cartão do padrão") passam por EST na hora de desenhar. Nunca em texto dela (fala, legenda, título, nome de mídia).
+const EST = t => t == null ? t : String(t).replace(/Padrão \(estilo de edição\)/g, 'Estilo de edição')
+  .replace(/\bPadrões\b/g, 'Estilos').replace(/\bpadrões\b/g, 'estilos').replace(/\bPadrão\b/g, 'Estilo').replace(/\bpadrão\b/g, 'estilo');
+const escE = t => esc(EST(t));
 function estilosEl(l, i) {
   if (!(l.estilos || []).length) return '';
   const at = l.estilo_escolhido || l.codigo;
@@ -278,22 +610,29 @@ function estilosEl(l, i) {
       ? 'thumbnail do YouTube entra inteira, sem cortar, no lugar do celular'
       : l.grupo && l.estilo_escolhido && l.estilo_escolhido !== l.codigo ? `as ${l.parte[1]} imagens deste momento viraram uma só: escolha uma`
       : l.grupo ? `trocar o jeito aqui junta as ${l.parte[1]} imagens numa só` : '';
-  return `<div class="estilos"><div class="est-t">Jeito de mostrar</div>${lista.map(e =>
-    e.pendente ? `<button class="est pend" disabled title="ainda sem as especificações no padrão">${esc(e.nome)}<i>em breve</i></button>`
-    : `<button class="est ${e.codigo === at ? 'on' : ''}" title="${esc(e.nome)}" onclick="mudarEstilo(${i},'${e.codigo}')">${esc(e.nome)}${e.codigo === l.codigo ? '<i>do plano</i>' : ''}</button>`).join('')}${nota ? `<div class="obs-ty">${esc(nota)}</div>` : ''}</div>`;
+  // "do estilo" e "você mudou" (Amanda, 2026-11-18): o jeito que o estilo escolheu pra este momento leva a marca "do
+  // estilo"; trocou, a linha diz "você mudou" com o caminho de volta — o estilo decide tudo de partida, ela mexe onde quer
+  const mudou = l.estilo_escolhido && l.estilo_escolhido !== l.codigo;
+  return `<div class="estilos"><div class="est-t">Jeito de mostrar${mudou ? ` <span class="mudou">você mudou · <a href="#" onclick="mudarEstilo(${i},'${l.codigo}');return false">voltar ao do estilo</a></span>` : ''}</div>${lista.map(e =>
+    e.pendente ? `<button class="est pend" disabled title="ainda sem as especificações no estilo">${escE(e.nome)}<i>em breve</i></button>`
+    : `<button class="est ${e.codigo === at ? 'on' : ''}" title="${escE(e.nome)}" onclick="mudarEstilo(${i},'${e.codigo}')">${escE(e.nome)}${e.codigo === l.codigo ? '<i>do estilo</i>' : ''}</button>`).join('')}${nota ? `<div class="obs-ty">${esc(nota)}</div>` : ''}</div>`;
 }
 function mudarEstilo(i, c) {
   const l = D.lugares[i];
+  delete l.jeito_auto;     // ela escolheu o jeito na lista: desmarcar a mídia não muda mais o jeito sozinho
   // momento com várias imagens juntas (Amanda, 2026-11-11): trocar pra um jeito de UMA imagem junta o grupo num lugar só
   // (o 1º), com as opções de todos pra ela escolher uma; os outros somem da lista. Voltar pro jeito do plano separa de novo.
-  const grupo = (l.grupo || [l.id]).map(id => porId(id)).filter(Boolean), lider = grupo[0];
+  const grupo = [...new Set(l.grupo || [l.id])].map(id => porId(id)).filter(Boolean), lider = grupo[0];   // sem repetir: várias fotos do MESMO momento não são um grupo
   const juntar = c !== lider.codigo;
   for (const x of grupo) { if (juntar) x.estilo_escolhido = c; else delete x.estilo_escolhido; }
+  if (maxEscolhas(l) === 1 && (l.escolhas || []).length > 1) {   // tela inteira: uma mídia só, sem sobreposição
+    delete l.escolhas; aviso('na tela inteira entra uma só: ficou a primeira que você escolheu');
+  }
   if (grupo.length > 1) {
     const escolhidaAntes = lider.escolha != null ? lider.opcoes[lider.escolha] : null;
     if (juntar) {
       for (const x of grupo.slice(1)) {
-        if (!x.oculto_por) {
+        if (!x.oculto_por && x.id !== lider.id) {
           const ja = x.escolha != null ? x.opcoes[x.escolha] : null;
           for (const o of x.opcoes) if (!lider.opcoes.some(p => p.link && p.link === o.link)) lider.opcoes.push({...o, veio_de: x.id});
           x.oculto_por = lider.id;
@@ -307,17 +646,44 @@ function mudarEstilo(i, c) {
     }
   }
   D.enviado = null;   // mudou: precisa enviar de novo
-  desenhar(); salvar();
+  desenhar(); salvar(); pedirRecortes();
+  if (precisa(lider) && lider.escolha == null) pedeMidia(lider.id);
+}
+// jeito que pede mídia sem nenhuma escolhida (Amanda, 2026-11-21: "abra um aviso sutil pedindo para ele selecionar a
+// mídia"): um balão preto pequeno em cima das opções e um brilho leve em volta delas, que somem sozinhos (~3 s)
+function pedeMidia(id) {
+  const sec = document.querySelector(`section.lugar[data-l="${CSS.escape(id)}"]`), op = sec && sec.querySelector('.opcoes');
+  if (!op) return;
+  sec.querySelectorAll('.pede-midia').forEach(b => b.remove());
+  op.classList.remove('pede'); void op.offsetWidth; op.classList.add('pede');
+  const b = document.createElement('div'), rs = sec.getBoundingClientRect(), ro = op.getBoundingClientRect();
+  b.className = 'pede-midia'; b.textContent = 'Agora escolha a foto ou o vídeo deste momento';
+  b.style.left = (ro.left - rs.left + 6) + 'px'; b.style.top = (ro.bottom - rs.top + 12) + 'px';   // embaixo das opções, apontando pra elas (nunca em cima das fotos)
+  sec.appendChild(b); requestAnimationFrame(() => b.classList.add('on'));
+  setTimeout(() => { b.classList.remove('on'); setTimeout(() => b.remove(), 400); op.classList.remove('pede'); }, 3000);
 }
 // a prévia do lugar: o vídeo dela no meio do trecho + a foto escolhida (ou a que está sob o mouse) no jeito de mostrar
 function previa(l, i, jVer) {
+  if (l.so_midia && !l.quadro) {     // "só a mídia" recém-criado: preto, com a mídia em tela inteira (sem esperar o Claude)
+    const j = jVer != null ? jVer : l.escolha, img = j != null ? imgDe(l, j) : '';
+    return `<div class="prev" data-i="${i}"><div class="pv" style="background:#000">${img ? `<div class="m" style="inset:0;background-image:url('${img}')"></div>` : ''}</div></div>`;
+  }
   if (!l.quadro) return '<div class="prev"></div>';
   const j = jVer != null ? jVer : l.escolha;
   const img = j != null ? imgDe(l, j) : '';
   const ef = efetivo(l);   // o jeito de mostrar escolhido por ela embaixo da prévia (ou o do plano)
   // thumbnail do YouTube nunca é cortada (Amanda, 2026-11-11): inteira; no celular, vira o jeito do padrão (thumbnail_youtube)
   const ty = j != null && ((l.opcoes || [])[j] || {}).thumb_youtube, alt = ty && (ef.estilo || {}).moldura && l.alt_thumb;
-  const caixa = alt ? alt.caixa : (ef.caixa || [0, 0, 100, 100]), estilo = alt ? alt.estilo : ef.estilo, ajuste = ty ? 'conter' : ef.ajuste;
+  let caixa = alt ? alt.caixa : (ef.caixa || [0, 0, 100, 100]), estilo = alt ? alt.estilo : ef.estilo, ajuste = ty ? 'conter' : ef.ajuste;
+  // "Mostrar inteira, sem cortar" (tela verde; Amanda, 2026-11-18: "tem que aparecer na prévia quando marco ou desmarco"):
+  // a mídia inteira, com fundo preto, na faixa livre do lado oposto a ela — a mesma conta do montar_layouts (livre_do_recorte)
+  if (ef.recorte && mostraInteira(l) && l.inteira) {
+    const alt_ = ef.recorte_alt || l.recorte_alt || 40, v = (ef.posicao || l.posicao || 'base-direita').split('-')[0];
+    const [r0, r1] = v === 'topo' ? [8, 8 + alt_] : v === 'meio' ? [30, 30 + alt_] : [100 - alt_, 100];
+    const cima = [12, r0], baixo = [r1, 89.2], f = (cima[1] - cima[0]) >= (baixo[1] - baixo[0]) ? cima : baixo;
+    caixa = f[1] - f[0] >= 20 ? [0, f[0], 100, f[1]] : [0, 0, 100, 100];
+    ajuste = 'conter';
+  }
   const grupoJunto = !(l.estilo_escolhido && l.estilo_escolhido !== l.codigo);   // trocou o jeito: uma imagem por vez
   const irm = !grupoJunto ? '' : Object.values(l.irmaos || {}).map(x => { const o = porId(x.lugar), im = o && o.escolha != null ? imgDe(o, o.escolha) : '';
     const ty = o && o.escolha != null && (o.opcoes[o.escolha] || {}).thumb_youtube;
@@ -330,18 +696,36 @@ function previa(l, i, jVer) {
     const x = h === 'esquerda' ? 'left:0' : h === 'meio' ? 'left:50%;transform:translateX(-50%)' : 'right:0';
     rc = `<img class="rc" src="${esc(thumbUrl({thumb: l.recorte}))}" alt="" style="${y};${x};height:${ef.recorte_alt || l.recorte_alt || 40}%">`;
   }
-  const fundo = (comRecorte || ef.pessoa === false) ? 'background:#000' : `background-image:url('${esc(thumbUrl({thumb: l.quadro}))}')`;
+  // topo mesclado: ela recortada na frente da imagem, no mesmo lugar do vídeo dela deslizado
+  const frente = ef.mesclado && l.recorte_cheio
+    ? `<div style="position:absolute;inset:0;background:url('${esc(thumbUrl({thumb: l.recorte_cheio}))}') center/cover;transform:translateY(${(ef.desliza_y || 0) * 100}%)"></div>` : '';
+  const recortando = RECORTANDO_PV[l.id] && pedeRecorte(l);
+  // Topo maior / Embaixo maior: ela desliza (desce ou sobe) e a faixa que sobra fica preta embaixo da foto
+  const desl = ef.desliza_y != null && (ef.desliza_y || ef.mesclado || ef.dividida) && !comRecorte && ef.pessoa !== false
+    ? `<div style="position:absolute;inset:0;background:url('${esc(thumbUrl({thumb: l.quadro}))}') center/cover;transform:translateY(${ef.desliza_y * 100}%)"></div>` : '';
+  const fundo = (comRecorte || ef.pessoa === false || desl) ? 'background:#000' : `background-image:url('${esc(thumbUrl({thumb: l.quadro}))}')`;
   const lg = (l.leg || []).length ? `<div class="lg" style="top:${(alt ? alt.leg_y : ef.leg_y) || 67}%">${l.leg.map(([w, n]) => `<span class="n${n}">${esc(w)}</span>`).join('')}</div>` : '';
   const dur = D.duracao || 1, todas = (D.lugares || []).filter(x => x.de != null && x.id !== l.id)
     .map(x => `<i style="left:${x.de / dur * 100}%;width:${Math.max((x.ate - x.de) / dur * 100, .4)}%"></i>`).join('');
-  return `<div class="prev" data-i="${i}"><div class="pv" style="${fundo}">${irm}
-      ${ef.sem_midia ? '' : midiaEl(caixa, estilo, ajuste, img, grupoJunto && Object.keys(l.irmaos || {}).length ? 'esse' : '')}${rc}${lg}
-      ${ef.sem_midia ? '<span class="pr">só você falando</span>' : ef.recorte && !l.recorte ? '<span class="pr">você recortada: no storyboard</span>'
+  return `<div class="prev" data-i="${i}"><div class="pv" style="${fundo}">${desl}${irm}
+      ${ef.sem_midia ? '' : animaAqui(l, img) ? animPrevia(l, jVer) : variasEl(l, jVer, caixa, estilo, ajuste, img, grupoJunto && Object.keys(l.irmaos || {}).length ? 'esse' : '')}${rc}${frente}${lg}
+      ${!ef.sem_midia && l.animacao && !SEM_ANIM.includes(l.estilo_escolhido || l.codigo) && img ? `<span class="pr">animação: ${esc((ANIMS.find(a => a.id === l.animacao) || {}).nome || '')}</span>` : ''}
+      ${ef.sem_midia ? `<span class="pr">${D.modo === 'narrado' ? 'só a sua voz' : 'só você falando'}</span>` : recortando ? '<span class="pr">recortando você pra prévia…</span>' : ef.mesclado && !l.recorte_cheio ? '<span class="pr">você na frente da imagem: no storyboard</span>' : ef.recorte && !l.recorte ? '<span class="pr">você recortada: no storyboard</span>'
         : img ? '' : '<span class="pr">escolha uma opção →</span>'}</div>
     <div class="barra" title="onde este momento fica no seu vídeo">${todas}<b style="left:${l.de / dur * 100}%;width:${(l.ate - l.de) / dur * 100}%"></b></div>
     <div class="barra-t"><span>0:00</span><span>${mmss(dur)}</span></div></div>`;
 }
-function opcao(o, i, j, sel) {
+// várias mídias por momento (Amanda, 2026-11-17): até 3; tela inteira (b-roll), grupos juntos e o narrado = uma só.
+// l.escolhas = [j1, j2, j3] na ordem do clique (só quando há mais de uma); l.escolha = a 1ª, como sempre
+const escolhasDe = l => (l.escolhas && l.escolhas.length ? l.escolhas : (l.escolha != null ? [l.escolha] : []));
+const ordemDe = (l, j) => escolhasDe(l).indexOf(j) + 1;
+// padrões de cartões (sem "Jeito de mostrar" ainda) montam uma foto por cartão: uma por momento até a Fase 3
+// grade, mural e órbita: até o número de quadros (Amanda, 2026-11-23: "não me deixa selecionar a quantidade necessária")
+const ANIM_MAX = {grade: 9, mural: 12, orbita: 5};
+const maxEscolhas = l => D.modo === 'narrado' || l.grupo || !(l.estilos || []).length || ['L01', 'L09G', 'L15G', 'LTM', 'LTD'].includes(l.estilo_escolhido || l.codigo) ? 1
+  : (l.animacao && ANIM_MAX[l.animacao] && !SEM_ANIM.includes(l.estilo_escolhido || l.codigo) ? ANIM_MAX[l.animacao] : 3);   // Topo/Embaixo maior: uma foto, de lado a lado
+function opcao(o, i, j, ordem, total) {
+  const sel = ordem > 0;
   if (o.tipo === 'voce' || o.tipo === 'claude') return `
     <div class="op voce ${sel ? 'sel' : ''}" onclick="escolher(${i},${j})">
       <div class="thumb"><span class="check">✓</span>${o.tipo === 'voce' ? `Você manda<br>em insercoes/${esc(String(D.pasta_insercoes || slug).replace(/^insercoes\//, ''))}/` : 'Eu faço<br>depois do seu OK'}</div>
@@ -353,28 +737,254 @@ function opcao(o, i, j, sel) {
   return `
     <div class="op ${sel ? 'sel' : ''}" onclick="escolher(${i},${j})">
       <div class="thumb ${o.thumb ? '' : 'texto'} ${o.tipo === 'pagina' ? 'print' : ''}" style="${o.thumb ? `background-image:url('${esc(thumbUrl(o))}')` : ''}">${o.thumb ? '' : `<span class="manchete">${esc(o.titulo)}</span>`}
-        <span class="tag">${tag}${o.trecho ? ' · ' + esc(o.trecho) : ''}</span><span class="check">✓</span>
+        <span class="tag">${tag}${o.inicio_dela != null ? ' · a partir de ' + mmss(o.inicio_dela) + ' (o seu)' : o.trecho ? ' · ' + esc(o.trecho) : ''}</span>${o.nova ? '<span class="nova-op" title="trazida pelo seu comentário">nova</span>' : ''}<span class="check ${total > 1 ? 'num' : ''}">${total > 1 ? ordem : '✓'}</span>
         ${video && (ytId(o.link || '') || /instagram\.com\/(?:[\w.]+\/)?(?:reel|reels|p)\//.test(o.link || '')) ? `<button class="play" title="ver o vídeo" onclick="event.stopPropagation();ver(${i},${j})">▶</button>` : ''}
       </div>
       <div class="meta"><span class="t">${esc(o.titulo)}</span>${o.fonte ? `<span class="f">${esc(o.fonte)}</span>` : ''}
+        ${video && (ytId(o.link || '') || /instagram\.com\/(?:[\w.]+\/)?(?:reel|reels|p)\//.test(o.link || '')) ? `<a href="#" class="trecho-op" onclick="event.preventDefault();event.stopPropagation();ver(${i},${j})">escolher o trecho</a>` : ''}
         ${o.link ? `<a href="${esc(o.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">abrir original ↗</a>` : ''}</div>
     </div>`;
 }
+// UNIR MOMENTOS (Amanda, 2026-11-18: "unir dois ou mais blocos de forma inteligente e intuitiva"). Entre dois momentos
+// vizinhos, o botão "Unir estes dois momentos" (com o tempo que o momento unido vai ter); quando os dois são curtos e
+// quase colados ele vem em destaque, como sugestão. Unir junta tudo no 1º: o tempo vai do começo dele ao fim do último,
+// as fotos e vídeos de todos ficam nele (as escolhidas também, até o máximo do jeito de mostrar) e os outros saem da
+// lista. "separar" volta cada um como era. O Claude leva pro vídeo com o aplicar_midias.py (um trecho ou cartão só).
+const podeUnir = l => !!l && D.modo !== 'narrado' && !l.grupo && l.de != null && !l.so_midia;
+function vizinhoAntes(i) { for (let k = i - 1; k >= 0; k--) if (!D.lugares[k].oculto_por) return k; return -1; }
+function juntaAntes(l, i) {
+  const k = vizinhoAntes(i), a = D.lugares[k];
+  if (k < 0 || !podeUnir(a) || !podeUnir(l)) return '';
+  const fim = Math.max(a.ate, l.ate), dur = Math.round(fim - a.de), vao = l.de - a.ate;
+  const sug = vao <= 1.2 && Math.min(a.ate - a.de, l.ate - l.de) < 2.5;     // curtos e quase colados: uma imagem só fica melhor
+  return `<div class="unir-ent ${sug ? 'sug' : ''}"><button class="unir-bt" onclick="unirLugares(${k}, ${i})" title="${sug ? 'sugestão: os dois são curtos e quase colados' : 'vira um momento só, com as fotos e vídeos dos dois'}">${ICO_UNIR_V}${sug ? 'Sugestão: unir' : 'Unir'} estes dois momentos<small>${mmss(a.de)} – ${mmss(fim)} · ${dur} s</small></button></div>`;
+}
+// MOMENTO "SÓ A MÍDIA" (insert, Amanda 2026-11-24): entre dois momentos, alguns segundos em que o vídeo dela pausa e só a
+// foto ou o vídeo aparece. O "+" só aparece onde não corta nada no meio (D.pontos_insert, feito pelo midias_quadros.py); depois
+// do envio o Claude põe no vídeo (motor/cortar_video.py <pj> inserir)
+function insereAntes(l, i) {
+  const a = D.lugares[vizinhoAntes(i)];
+  if (l.so_midia || !a || a.so_midia || l.de - a.de <= 0.3 || !(D.pontos_insert || []).includes(l.id)) return '';
+  return `<button class="ins-bt" onclick="inserirAqui(${i})" title="o seu vídeo pausa em ${mmss(l.de)} por alguns segundos e só a foto ou o vídeo aparece">+ Inserir só uma mídia aqui</button>`;
+}
+function entreMomentos(l, i) {
+  const u = juntaAntes(l, i), s = insereAntes(l, i);
+  return !s ? u : u ? u.replace(/<\/div>$/, s + '</div>') : `<div class="unir-ent so-ins">${s}</div>`;
+}
+function inserirAqui(i) {
+  let k = 1;
+  while (porId('S' + k)) k++;
+  const p = D.lugares[i].de;
+  D.lugares.splice(i, 0, {id: 'S' + k, so_midia: true, de: p, ate: p, dur: 3, opcoes: [], escolha: null, escolhas: [], estilo_escolhido: 'L01',
+                          codigo: 'L01', fala: '', nota: ''});
+  D.enviado = null; desenhar(); salvar();
+}
+function insertoEl(l, i) {
+  return `<div class="ins-ctl"><label>Duração <select onchange="D.lugares[${i}].dur = +this.value; D.enviado = null; desenhar(); salvar()">
+    ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(s => `<option value="${s}" ${(l.dur || 3) === s ? 'selected' : ''}>${s} s</option>`).join('')}</select></label>
+    <a onclick="D.lugares.splice(${i}, 1); D.enviado = null; desenhar(); salvar()">tirar este momento</a>
+    <small>Escolha a foto ou o vídeo ao lado, mande um seu, ou escreva na observação o que você quer aqui.</small></div>`;
+}
+// ícone de unir (traço próprio, nunca caractere de seta): duas setas que se encontram numa linha
+const ICO_UNIR_V = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v6m0 0-3-3m3 3 3-3"/><path d="M12 21v-6m0 0-3 3m3-3 3 3"/><path d="M5 12h14"/></svg>';
+const chaveOp = o => o.link || o.local || o.arquivo || o.thumb || JSON.stringify(o);
+function unirLugares(ia, ib) {
+  const a = D.lugares[ia], b = D.lugares[ib];
+  if (!podeUnir(a) || !podeUnir(b)) return;
+  if (!a.uniao) { a.uniao = [a.id]; a.de0 = a.de; a.ate0 = a.ate; a.fala0 = a.fala; a.escolhidas0 = escolhasDe(a).map(j => chaveOp(a.opcoes[j])); }
+  const escB = escolhasDe(b).map(j => b.opcoes[j]).filter(Boolean);
+  const membrosB = b.uniao || [b.id];
+  const fimB = b.ate, falaB = b.fala;     // antes de b voltar ao que era (b já unido: o fim é o do último dele)
+  for (const o of b.opcoes || []) if (!(a.opcoes || []).some(p => chaveOp(p) === chaveOp(o))) a.opcoes.push({...o, veio_de: o.veio_de || b.id});
+  if (b.uniao) {          // b já era um momento unido: volta a ser só ele e os dele vêm junto pra cá
+    b.opcoes = b.opcoes.filter(o => !o.veio_de);
+    b.de = b.de0; b.ate = b.ate0; b.fala = b.fala0;
+    const ks = new Set(b.escolhidas0 || []), es = b.opcoes.map((o, j) => ks.has(chaveOp(o)) ? j : -1).filter(j => j >= 0);
+    b.escolha = es.length ? es[0] : null; if (es.length > 1) b.escolhas = es; else delete b.escolhas;
+    ['uniao', 'de0', 'ate0', 'fala0', 'escolhidas0'].forEach(k => delete b[k]);
+  }
+  membrosB.forEach(id => { const m = porId(id); if (m) m.oculto_por = a.id; });
+  a.uniao = a.uniao.concat(membrosB.filter(id => !a.uniao.includes(id)));
+  a.ate = Math.max(a.ate, fimB);
+  a.fala = [a.fala, falaB].filter(Boolean).join(' ');
+  // as escolhidas dos dois ficam escolhidas no unido, até o máximo do jeito de mostrar
+  const es = escolhasDe(a).slice(), lim = maxEscolhas(a);
+  let sobrou = 0;
+  for (const o of escB) { const j = a.opcoes.findIndex(p => chaveOp(p) === chaveOp(o)); if (j < 0 || es.includes(j)) continue; if (es.length < lim) es.push(j); else sobrou++; }
+  a.escolha = es.length ? es[0] : null; if (es.length > 1) a.escolhas = es; else delete a.escolhas;
+  D.enviado = null;
+  desenhar(); salvar(); pedirRecortes();
+  aviso(sobrou ? `momentos unidos · ${sobrou} escolhida(s) a mais ficaram como opção (este jeito leva ${lim})` : 'momentos unidos · as fotos e vídeos dos dois estão aqui');
+}
+// o momento unido vai SEMPRE do começo do 1º ao fim do último (os outros guardam o tempo deles): conserta sozinho um
+// momento gravado com o tempo errado (2026-11-18: unir com um que já era união deixava "até 0:16" no lugar de 0:23)
+function consertarUnioes() {
+  let mudou = false;
+  // momento escondido atrás dele mesmo: some da página e do vídeo (2026-11-23, 0:34 do IMG_1238). Volta a aparecer.
+  for (const a of D.lugares || []) if (a.oculto_por && (a.oculto_por === a.id || !porId(a.oculto_por))) { delete a.oculto_por; mudou = true; }
+  for (const a of D.lugares || []) {
+    if (!(a.uniao || []).length || a.oculto_por) continue;
+    const ms = a.uniao.slice(1).map(porId).filter(Boolean);
+    const de = Math.min(a.de0 ?? a.de, ...ms.map(m => m.de)), ate = Math.max(a.ate0 ?? a.ate, ...ms.map(m => m.ate));
+    const fala = [a.fala0 ?? '', ...ms.map(m => m.fala || '')].filter(Boolean).join(' ');
+    if (a.de !== de || a.ate !== ate || (a.fala0 != null && a.fala !== fala)) { a.de = de; a.ate = ate; if (a.fala0 != null) a.fala = fala; mudou = true; }
+  }
+  return mudou;
+}
+function separarLugar(i) {
+  const a = D.lugares[i];
+  if (!a.uniao) return;
+  for (const id of a.uniao.slice(1)) { const m = porId(id); if (m) delete m.oculto_por; }
+  a.opcoes = (a.opcoes || []).filter(o => !o.veio_de);
+  a.de = a.de0; a.ate = a.ate0; a.fala = a.fala0;
+  const ks = new Set(a.escolhidas0 || []), es = a.opcoes.map((o, j) => ks.has(chaveOp(o)) ? j : -1).filter(j => j >= 0);
+  a.escolha = es.length ? es[0] : null; if (es.length > 1) a.escolhas = es; else delete a.escolhas;
+  ['uniao', 'de0', 'ate0', 'fala0', 'escolhidas0'].forEach(k => delete a[k]);
+  D.enviado = null;
+  desenhar(); salvar();
+  aviso('momentos separados de novo');
+}
+// NUNCA MAIS ESCOLHIDAS DO QUE O JEITO ACEITA (Amanda, 2026-11-23: "essa seleção ainda está bugada" — um momento unido
+// em Tela dividida, que leva uma mídia só, guardava duas marcadas). Confere ao abrir e depois de cada mudança: ficam as
+// primeiras que ela escolheu, com aviso. Vale pra qualquer caminho que mude o jeito (página, união, o Claude).
+function ajustarLimites() {
+  const cortados = [];
+  for (const l of D.lugares || []) {
+    if (l.oculto_por) continue;
+    const es = escolhasDe(l), lim = maxEscolhas(l);
+    if (es.length > lim) {
+      const ficam = es.slice(0, lim); l.escolha = ficam[0];
+      if (ficam.length > 1) l.escolhas = ficam; else delete l.escolhas;
+      cortados.push(l.de != null ? mmss(l.de) : (l.tempo || ''));
+    }
+  }
+  if (cortados.length) {
+    D.enviado = null;
+    aviso(`${cortados.join(', ')}: este jeito de mostrar leva menos fotos e vídeos · ficaram as primeiras que você escolheu`);
+  }
+  return cortados.length > 0;
+}
+// "Só você falando" que ganha mídia (Amanda, 2026-11-23: "Ao clicar numa foto ou mandar uma sua, o jeito troca sozinho
+// pro jeito Tela Dividida, e dá pra mudar depois"). Estilo sem Tela dividida: o 1º jeito com mídia. A mesma conta do
+// motor/midias_arquivo.py (o "+" de mandar a sua passa por lá).
+const JEITO_COM_MIDIA = 'LTD';
+function semMidia(l) { return (l.estilo_escolhido || l.codigo) === 'B1' || !!efetivo(l).sem_midia; }
+function jeitoComMidia(l) {
+  const ok = (l.estilos || []).filter(e => !e.pendente && !e.sem_midia && e.codigo !== 'B1');
+  return ((ok.find(e => e.codigo === JEITO_COM_MIDIA) || ok[0]) || {}).codigo || null;
+}
 function escolher(i, j) {
   const l = D.lugares[i];
+  let trocou = null;
+  if (semMidia(l) && !escolhasDe(l).includes(j)) {
+    const c = jeitoComMidia(l);
+    // jeito_auto = o jeito de antes ('' = o do estilo): desmarcar a última mídia volta pra ele (Amanda, 2026-11-23: "Sim, voltar sozinho")
+    if (c) { l.jeito_auto = l.estilo_escolhido || ''; l.estilo_escolhido = c; trocou = ((l.estilos || []).find(e => e.codigo === c) || {}).nome || 'outro jeito'; }
+  }
+  let es = escolhasDe(l).slice();
+  const lim = maxEscolhas(l);
+  if (es.includes(j)) es = es.filter(x => x !== j);
+  else if (lim === 1) es = [j];
+  else if (es.length >= lim) { aviso(`até ${lim} por momento: clique numa escolhida pra tirar`); return; }
+  else es.push(j);
   D.enviado = null;   // mudou a escolha: precisa enviar de novo
-  l.escolha = l.escolha === j ? null : j;
+  l.escolha = es.length ? es[0] : null;
+  if (es.length > 1) l.escolhas = es; else delete l.escolhas;
+  // tirou a última mídia de um momento que virou Tela dividida sozinho: volta pra "Só você falando" (o jeito de antes)
+  let voltou = false;
+  if (!es.length && l.jeito_auto != null) {
+    if (l.jeito_auto) l.estilo_escolhido = l.jeito_auto; else delete l.estilo_escolhido;
+    delete l.jeito_auto; voltou = true;
+  }
   desenhar(); salvar();
+  if (voltou) aviso('sem mídia, o momento voltou pra Só você falando');
+  if (trocou) { pedirRecortes(); aviso(`o jeito de mostrar virou ${trocou} · dá pra mudar na lista do lado`); }
 }
-async function salvar() {
+// DESFAZER E REFAZER (Amanda, 2026-11-18): toda mudança dela na aba (escolher, jeito de mostrar, animação, mostrar inteira,
+// som do vídeo, observação, UNIR e SEPARAR momentos) passa pelo salvar(), que guarda como estava antes. Botões na pílula
+// flutuante do topo e ⌘Z / Ctrl+Z (desfazer), ⌘⇧Z / Ctrl+Y (refazer), fora das caixas de texto — também com a aba
+// embutida na página do vídeo (ela repassa as teclas). Desfazer volta só o que é dela (HIST_CAMPOS e as opções juntadas),
+// nunca o que o Claude pôs depois (opções novas, miniaturas, recortes da prévia). Vale até fechar a aba do navegador.
+const HIST_CAMPOS = ['escolha', 'escolhas', 'estilo_escolhido', 'jeito_auto', 'animacao', 'inteira', 'som_video', 'nota', 'uniao', 'de', 'ate',
+                     'de0', 'ate0', 'fala', 'fala0', 'escolhidas0', 'oculto_por', 'dur'];
+const HIST = {antes: [], depois: [], ult: null};
+function fotoHist() {
+  const L = {};
+  for (const l of D.lugares || []) { const x = {opcoes: l.opcoes || []}; HIST_CAMPOS.forEach(k => { if (k in l) x[k] = l[k]; }); if (l.so_midia) x.inteiro = l; L[l.id] = x; }
+  return JSON.stringify({L});     // "Enviar escolhas" não é um passo: desfazer qualquer coisa pede enviar de novo
+}
+function voltarFoto(txt) {
+  const F = JSON.parse(txt);
+  // o momento "só a mídia" criado ou tirado depois desta foto: some ou volta inteiro, no lugar do tempo dele
+  D.lugares = (D.lugares || []).filter(l => !l.so_midia || F.L[l.id]);
+  for (const [id, x] of Object.entries(F.L)) if (x.inteiro && !porId(id)) {
+    const k = D.lugares.findIndex(l => l.de >= x.inteiro.de);
+    D.lugares.splice(k < 0 ? D.lugares.length : k, 0, JSON.parse(JSON.stringify(x.inteiro)));
+  }
+  for (const l of D.lugares || []) {
+    const x = F.L[l.id]; if (!x) continue;
+    HIST_CAMPOS.forEach(k => { if (k in x) l[k] = x[k]; else delete l[k]; });
+    // as opções como estavam (unir/separar mexe nelas) + as que o Claude pôs depois
+    const ch = o => o.link || o.local || o.arquivo || o.thumb || JSON.stringify(o);
+    const tinha = new Set(x.opcoes.map(ch));
+    l.opcoes = x.opcoes.concat((l.opcoes || []).filter(o => !o.veio_de && !tinha.has(ch(o))));
+  }
+  D.enviado = null;
+}
+function botoesHist() {
+  const a = document.getElementById('h-desf'), b = document.getElementById('h-ref');
+  if (a) a.disabled = !HIST.antes.length; if (b) b.disabled = !HIST.depois.length;
+  if (EMBED) parent.postMessage({hist_estado: {desf: HIST.antes.length > 0, ref: HIST.depois.length > 0}}, '*');
+}
+async function desfazer() {
+  if (!HIST.antes.length || salvando) return;
+  HIST.depois.push(HIST.ult); voltarFoto(HIST.antes.pop()); HIST.ult = fotoHist();
+  desenhar(); await salvar(false); pedirRecortes(); aviso('desfeito');
+}
+async function refazer() {
+  if (!HIST.depois.length || salvando) return;
+  HIST.antes.push(HIST.ult); voltarFoto(HIST.depois.pop()); HIST.ult = fotoHist();
+  desenhar(); await salvar(false); pedirRecortes(); aviso('refeito');
+}
+function teclaHist(e) {
+  if (!(e.metaKey || e.ctrlKey)) return false;
+  const k = (e.key || '').toLowerCase();
+  if (k !== 'z' && k !== 'y') return false;
+  const el = document.activeElement;
+  if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return false;   // desfazer do texto que ela digita
+  e.preventDefault(); (k === 'y' || e.shiftKey) ? refazer() : desfazer();
+  return true;
+}
+addEventListener('keydown', teclaHist);
+addEventListener('message', e => { if (e.data && e.data.hist === 'desfazer') desfazer(); if (e.data && e.data.hist === 'refazer') refazer(); });
+async function salvar(hist = true) {
+  if (hist && ajustarLimites()) desenhar();   // nenhuma mudança deixa mais escolhidas do que o jeito aceita
+  if (hist && HIST.ult !== null) {
+    const agora = fotoHist();
+    if (agora !== HIST.ult) { HIST.antes.push(HIST.ult); if (HIST.antes.length > 200) HIST.antes.shift(); HIST.depois = []; HIST.ult = agora; }
+  }
+  botoesHist();
+  // uma gravação por vez: dois cliques quase juntos mandavam duas com a mesma BASE e a segunda desfazia a primeira no
+  // arquivo (a página mostrava escolhida, o arquivo não; achado em 2026-11-23 testando o "voltar sozinho"). Chegou outra
+  // com uma no caminho: grava de novo logo depois, com o que estiver na página
+  if (salvando) { salvarDeNovo = true; return; }
   salvando = true;
-  const r = await fetch(`/api/projeto/${slug}/midias`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(D)});
-  try { versao = (await fetch(`/api/projeto/${slug}/midias/versao`, {cache: 'no-store'}).then(r => r.json())).versao; } catch (e) {}
+  // manda o que tem E o que tinha (BASE): o servidor mantém o que o Claude pôs enquanto isso (opções novas, respostas,
+  // prévias) e a conta das escolhas acompanha (revisão das perdas, 2026-11-21)
+  const enviado_ = JSON.parse(JSON.stringify(D));
+  const r = await fetch(`/api/projeto/${slug}/midias`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({doc: enviado_, base: BASE})});
+  let juntou = false;
+  if (r.ok) { BASE = enviado_; juntou = !!((await r.json().catch(() => ({}))).juntou); }
+  // juntou com o que o Claude gravou: não marca como em dia, a página relê no próximo giro (2 s)
+  if (!juntou) { try { versao = (await fetch(`/api/projeto/${slug}/midias/versao`, {cache: 'no-store'}).then(r => r.json())).versao; } catch (e) {} }
   salvando = false;
+  if (salvarDeNovo) { salvarDeNovo = false; return salvar(false); }
   aviso(r.ok ? 'escolha salva' : 'não consegui salvar');
   if (EMBED) parent.postMessage('midias-mudou', '*');
 }
+let salvarDeNovo = false;
 async function enviar() {
+  if (document.getElementById('enviar').classList.contains('off')) { irPrimeiraFalta(); return; }
   const d = new Date();
   D.enviado = d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
   await salvar(); desenhar(); scrollTo(0, 0);
@@ -425,7 +1035,12 @@ async function ver(i, j) {
   const l = D.lugares[i], pl = await playerDeCima();
   // "Escolher este" só escolhe (nunca desmarca): pra trocar, ela escolhe outro
   pl.abrir({lugar: l.de != null ? `${mmss(l.de)} – ${mmss(l.ate)} do seu vídeo` : l.tempo, opcoes: l.opcoes, k: j, escolhida: l.escolha,
-            escolher: jj => { if (D.lugares[i].escolha !== jj) escolher(i, jj); }});
+            escolhidas: escolhasDe(l),
+            escolher: jj => { if (!escolhasDe(D.lugares[i]).includes(jj)) escolher(i, jj); },   // só acrescenta, nunca tira
+            // o trecho do vídeo que ela quer (2026-11-23): o motor/midias_trecho.py baixa aquele pedaço; muda = enviar de novo
+            trecho: (jj, s) => { const o = D.lugares[i].opcoes[jj]; if (!o) return; o.inicio_dela = s; D.enviado = null;
+                                 if (!escolhasDe(D.lugares[i]).includes(jj)) escolher(i, jj); else { desenhar(); salvar(); }
+                                 aviso(`trecho escolhido: a partir de ${mmss(s)}`); }});
 }
 carregar();
 </script>

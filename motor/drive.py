@@ -35,8 +35,27 @@ def base():
     return a.get("remote", "gdrive:") + a.get("raiz", "Edição de vídeos")
 
 
+# O DRIVE NUNCA PRENDE O EDITOR (Amanda, 2026-11-26: "o Claude e o editor ficaram trabalhando por 4h e não finalizaram"):
+# conexão parada desiste logo (o rclone sozinho esperaria e tentaria de novo por muito tempo) e baixar/enviar têm um limite
+# pelo tamanho do arquivo. Passou do limite: erro claro, que o motor mostra e o Claude leva a ela com botões.
+REDE = ["--contimeout", "30s", "--timeout", "2m", "--low-level-retries", "3", "--retries", "2"]
+MIN_S, MB_S_LENTO = 600, 0.25     # 10 min + o arquivo na velocidade de uma internet bem lenta
+
+
+class SemResposta(RuntimeError):
+    pass
+
+
+def limite(tamanho):
+    return MIN_S + (tamanho or 0) / (MB_S_LENTO * 1e6)
+
+
 def rc(*args, check=True, timeout=None):
-    r = subprocess.run([rclone_bin(), *args], capture_output=True, text=True, timeout=timeout)
+    try:
+        r = subprocess.run([rclone_bin(), *args, *REDE], capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise SemResposta(f"o Drive não respondeu em {max(1, round(timeout / 60))} min (internet lenta ou parada; "
+                          f"rclone {args[0] if args else ''}). Nada foi perdido: dá pra tentar de novo.")
     if check and r.returncode:
         raise RuntimeError(r.stderr.strip() or f"rclone {' '.join(args)} falhou")
     return r
@@ -87,9 +106,9 @@ def md5(arquivo):
     return h.hexdigest()
 
 
-def baixar(rel, destino):
+def baixar(rel, destino, tamanho=None):
     os.makedirs(os.path.dirname(os.path.abspath(destino)) or ".", exist_ok=True)
-    rc("copyto", caminho(rel), destino)
+    rc("copyto", caminho(rel), destino, timeout=limite(tamanho) if tamanho else None)
     return destino
 
 
@@ -103,7 +122,7 @@ def baixar_pasta(rel, destino):
 
 def enviar(arquivo, rel):
     """Envia e confere. Só retorna True se o arquivo no Drive tem o mesmo tamanho e o mesmo MD5 do local."""
-    rc("copyto", arquivo, caminho(rel))
+    rc("copyto", arquivo, caminho(rel), timeout=limite(os.path.getsize(arquivo)))
     pasta, nome = os.path.split(rel.strip("/"))
     remoto = next((f for f in listar(pasta) if f["nome"] == nome), None)
     if not remoto or remoto["tamanho"] != os.path.getsize(arquivo):
@@ -132,7 +151,7 @@ def copiar_biblioteca():
         destino = caminho(destino_rel)
         try:
             r = rc("copy", origem, destino, check=False, timeout=900)
-        except subprocess.TimeoutExpired:
+        except (subprocess.TimeoutExpired, SemResposta):
             resultado[sub] = {"ok": False, "erro": "timeout — arquivos muito grandes; tente de novo"}
             continue
         if r.returncode and "directory not found" not in r.stderr:

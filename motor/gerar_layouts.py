@@ -23,7 +23,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from config import Projeto, tela_segura
+from config import Projeto, tela_segura, tempo_legenda
 import legenda_composta as LC
 import regras
 
@@ -36,12 +36,15 @@ D = E["duracao"]
 WORDS = json.load(open(P.path("transcricao/aroll.words.json"), encoding="utf-8"))
 import voz   # legenda nunca antes da fala: o início de cada palavra pelo som da voz (Amanda, 2026-11-12)
 WORDS = voz.alinhar(P, WORDS)
+from config import aplicar_caixa
+E = aplicar_caixa(E, WORDS, P.caixa)   # maiúsculas/minúsculas dos Detalhes da fonte (2026-11-18)
 LAYJ = json.load(open(P.path("cache/layouts.json"), encoding="utf-8"))
 TRE = LAYJ["trechos"]
 CAP = S["legenda"]
 CFG = dict(CAP.get("composta", {}))
 CFG["pequena_px"] = CFG.get("pequena_px", CAP.get("tamanho_px", 62))
 FONTE, _ = P.fonte_video()     # a fonte da marca escolhida na aba Escolhas, ou a do padrão
+FONTE = P.fonte_peso(S["fonte"].get("peso"))    # itálico feito pelo motor: a cópia inclinada (Escolhas, 2026-11-16)
 CORES = P.cores_video()         # texto (legenda) e destaque (palavras grandes, etiquetas); sem escolha, branco
 MOV = P.p.get("movimento") if P.p.get("movimento") in ("suave", "palavra", "maquina") else None   # motor/movimento.js
 hexrgb = lambda h: tuple(int(h.lstrip("#")[k:k + 2], 16) for k in (0, 2, 4)) if len(h.lstrip("#")) == 6 else \
@@ -124,6 +127,9 @@ for n, (txt, i, j) in enumerate(L):
     if n + 1 < len(L):
         b = min(b, ini[n + 1])
     b = min(b, D)
+    _lt = tempo_legenda(E, i, j)      # tempo puxado no Ajuste fino (Amanda, 2026-11-18)
+    if _lt:
+        a, b = _lt[0], min(_lt[1], D)
     if b - a < 0.1:
         continue
     grupos = LC.ler(txt.lower() if CAP.get("minusculas", True) else txt)
@@ -303,7 +309,7 @@ if FP:
 FB = TR.get("flash_branco", {})
 flashes = E.get("flash_branco", [])
 if len(flashes) > FB.get("por_video_max", 2):
-    aviso(f"{len(flashes)} flashes brancos (o padrão pede no máximo {FB.get('por_video_max', 2)})")
+    aviso(f"{len(flashes)} flashes brancos (o estilo pede no máximo {FB.get('por_video_max', 2)})")
 nq = max(FB.get("quadros", [2, 4]))
 for n, t in enumerate(flashes):
     d = nq / 30
@@ -320,7 +326,7 @@ page = f"""<!doctype html>
 <title>{esc(P.p.get("titulo", os.path.basename(P.dir)))}</title>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
 <style>
-@font-face {{ font-family: "Padrao"; src: url("assets/fonts/{FONT_FILE}"); }}
+{P.faces_css([S["fonte"].get("peso"), (S.get("legenda") or {}).get("peso"), ((S.get("legenda") or {}).get("composta") or {}).get("peso"), ((S.get("textos") or {}).get("gancho") or {}).get("peso"), (S.get("titulo") or {}).get("peso")], os.path.join(P.assets, "fonts"))}
 body {{ margin: 0; background: #000; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }}  /* a letra igual em toda tela que mostra a montagem (render, Ajuste fino, storyboard): Amanda, 2026-11-14 */
 #root {{ position: relative; width: 100%; height: 100%; overflow: hidden; font-family: "Padrao", sans-serif; font-weight: {S["fonte"]["peso"]}; color: {CORES["texto"]}; }}
 .clip {{ position: absolute; inset: 0; }}

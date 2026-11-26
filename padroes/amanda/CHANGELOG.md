@@ -1,5 +1,8 @@
 # Histórico do playbook
 
+## 2026-11-19 — divisão da legenda
+- Estilo da legenda nas Escolhas (Amanda, 2026-11-19: "inclua a opção de divisão de blocos de 3 linhas, bloco com 2 linhas, simples, que já existe mas atualmente só para o Elegante"): **Simples** (a de sempre deste estilo, de fábrica: sem escolha nada muda), **Blocos com 2 linhas** e **Blocos com 3 linhas** — o jeito do Elegante (palavra por palavra, palavra de destaque 1,94× maior), na fonte e no tamanho deste estilo (`legenda.variacoes`; `altura_x` medida na fonte). Conferido em quadros renderizados de uma cópia do C0290 (`padroes/topo-livre/analise/divisao_legenda_conferencia.png`).
+
 ## 2026-11-14 — área segura universal (regra do editor)
 - As margens de legenda e título deixaram de ser do padrão: valem as do editor (`config.AREA_SEGURA`), medidas nos prints do Instagram da Amanda (topo 12%, esquerda 8,4%, direita 83,7% do coração pra baixo e 91,6% acima, coração a 50,7%, texto até 88,2% da altura). O `tela` do padrão ficou só com a folga do rosto.
 

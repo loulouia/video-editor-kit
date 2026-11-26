@@ -1,5 +1,13 @@
 # Histórico do padrão amanda-dinamico
 
+## 2026-11-21 — Topo centrado (Amanda: "quando escolho 'topo', não fica centralizado o elemento da mídia!"; "Sim, centralize")
+- Topo (L09) com um print só: a caixa foi de 25–92% pra **16,5–83,5%** da largura (mesma largura e altura, agora no centro da tela). A medida antiga vinha de uma referência e puxava a foto pra direita. Os jeitos universais (`motor/layouts_universais.json`) mudaram igual.
+
+## 2026-11-17 — jeitos de mostrar e celular no centro (Amanda)
+- Aba Mídias: "Na sua frente" (L19) saiu da lista de jeitos de mostrar (o layout continua pros vídeos antigos e aparece só onde já é usado); "Print no alto" (L09) virou **Topo** e "Foto embaixo de você" (L15) virou **Embaixo**.
+- Celular entrando (L08): no centro da tela, 3% à direita pra não tocar o rosto (caixa 29,9, 25,5, 76,1, 74,5 = 70% do tamanho de antes: primeiro metade, depois +40%; antes 34, 1, 100, 71, à direita, cortado na borda). Moldura e cantos proporcionais (`moldura_pct` 1,1, `raio_pct` 6,3) e o print inteiro dentro da tela do celular.
+- Thumbnail do YouTube que cairia no celular e foto mandada num momento sem imagem no Ajuste fino agora vão pro **Embaixo** (L15), não mais pro L19.
+
 ## 2026-11-14 — área segura universal (regra do editor)
 - As margens de legenda e título deixaram de ser do padrão: valem as do editor (`config.AREA_SEGURA`), medidas nos prints do Instagram da Amanda (topo 12%, esquerda 8,4%, direita 83,7% do coração pra baixo e 91,6% acima, coração a 50,7%, texto até 88,2% da altura). O `tela` do padrão ficou só com a folga do rosto.
 

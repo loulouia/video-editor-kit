@@ -44,7 +44,9 @@ projetos/
 .atualizacao-antigo/
 
 # Marca pessoal da autora (a distribuição vai sem ela)
-marcas/amanda/
+marcas/
+# (2026-11-21, Amanda: as marcas da Mariana e da Adel Bark saem do pacote; nenhuma marca vai pras clientes,
+#  e a atualização nunca mexe na pasta marcas/ delas)
 # Análises e referências dos padrões (quadros e vídeos de outros criadores): ficam só no Mac da autora
 # análise dos padrões: vão só textos e medidas; imagens e vídeos das referências ficam no Mac da autora
 padroes/*/analise/**/*.jpg
@@ -63,3 +65,5 @@ padroes/produzido/
 
 # Marcador da pasta de trabalho da autora (o atualizador por zip se recusa a rodar nela)
 .autora
+# Vídeo de exemplo de cada estilo (~1 MB): vai pros clientes (Amanda, 2026-11-19)
+!padroes/*/exemplo/exemplo.mp4

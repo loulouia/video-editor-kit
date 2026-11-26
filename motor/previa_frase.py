@@ -43,3 +43,21 @@ def escolher(palavras, evitar=""):
         n += 1
     inicio = max(0.0, t0 - ANTES)
     return {"inicio": round(inicio, 3), "palavras": [[round(t - inicio, 3), w] for t, w in ps[k0:k0 + n]]}
+
+
+def ainda_vale(palavras, ja, evitar=""):
+    """a frase que o celular já mostra continua (2026-11-21: um título novo mudava a frase e os vídeos de todos os
+    filtros eram cortados de novo): vale se as mesmas palavras ainda estão no mesmo tempo da fala e nenhuma palavra
+    longa dela está nos títulos. Devolve a frase guardada (no formato do escolher) ou None."""
+    vel = [w for _, w in (ja or {}).get("palavras") or []]
+    if len(vel) < 8 or (ja or {}).get("inicio") is None:
+        return None
+    ini = ja["inicio"]
+    ps = [(t, w.replace("“", "").replace("”", "").replace('"', "")) for t, w in palavras if re.search(r"[^\W\d_]", w)]
+    k = next((i for i, (t, _) in enumerate(ps) if abs(t - (ini + ja["palavras"][0][0])) < 0.05), None)
+    if k is None or [w for _, w in ps[k:k + len(vel)]] != vel:
+        return None
+    ev = (evitar or "").lower()
+    if any(len(_limpa(w)) > 3 and _limpa(w).lower() in ev for w in vel[:8]):
+        return None
+    return {"inicio": ini, "palavras": [list(x) for x in ja["palavras"]]}

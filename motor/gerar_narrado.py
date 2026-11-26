@@ -14,7 +14,7 @@ import html, json, os, shutil, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from config import Projeto
+from config import Projeto, tempo_legenda, caixa_txt
 import narrado, regras
 
 P = Projeto(sys.argv[1])
@@ -27,7 +27,8 @@ import voz
 WORDS = voz.alinhar(P, WORDS)
 FONTE, _ = P.fonte_video()
 COR = P.cores_video()["texto"]
-PESO = S["fonte"].get("peso", 500)
+PESO = (S.get("legenda") or {}).get("peso") or S["fonte"].get("peso", 500)
+FONTE = P.fonte_peso(PESO)        # itálico feito pelo motor: a cópia inclinada (Escolhas, 2026-11-16)
 PX = round(LEGC["tamanho_pct_altura"] * H)
 ESP = float(str(LEGC.get("espacamento", "0")).replace("em", "") or 0)
 CX, CY = narrado.centro_legenda(S, PX)
@@ -85,14 +86,20 @@ for n, (txt, i, j) in enumerate(L):
     a = q(ws[0]["s"])
     prox = q(WORDS[L[n + 1][1]]["s"]) if n + 1 < len(L) else D
     b = min(prox, r3(ws[-1]["e"] + 0.4), D)
+    _lt = tempo_legenda(E, i, j)      # tempo puxado no Ajuste fino (Amanda, 2026-11-18)
+    if _lt:
+        a, b = q(_lt[0]), min(r3(_lt[1]), D)
     corte = next((x for x, y in SEM if a < x < b), None)
     if corte is not None:
         b = corte
     if not livre(a) or b - a < 0.05:
         continue
-    pal = [w["w"].strip() for w in ws]
+    pal = [caixa_txt(w["w"].strip(), P.caixa) for w in ws]     # maiúsculas/minúsculas dos Detalhes da fonte
     esp_px = F.getlength(" ")
     total = sum(largura(p) for p in pal) + esp_px * (len(pal) - 1)
+    x = CX - total / 2
+    _jt = next((tt.get("jeito") for tt in E.get("trechos", []) if tt.get("de", 0) - 0.01 <= a < tt.get("ate", 0)), None)
+    CX, CY = narrado.centro_legenda(S, PX, W, H, _jt)    # Topo/Embaixo: a legenda sai do meio (posicao_jeitos)
     x = CX - total / 2
     topo = CY - PX * 0.5            # meio da altura das letras no centro da legenda
     imgs = []

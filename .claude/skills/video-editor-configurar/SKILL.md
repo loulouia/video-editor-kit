@@ -1,6 +1,6 @@
 ---
 name: video-editor-configurar
-description: Primeiro uso do editor de vídeo — instala e confere as ferramentas (ffmpeg, Node, Python), conecta o Google Drive (clientes), orienta a extensão do Claude no Chrome e cadastra a marca. Use quando o setup estiver incompleto ou a pessoa pedir pra configurar/reconfigurar o editor de vídeo.
+description: Primeiro uso do editor de vídeo — instala e confere as ferramentas (ffmpeg, Node, Python), conecta o Google Drive (só quem combinou o Drive com a Amanda), orienta a extensão do Claude no Chrome e cadastra a marca. Use quando o setup estiver incompleto ou a pessoa pedir pra configurar/reconfigurar o editor de vídeo.
 ---
 
 # Configurar o editor de vídeo
@@ -21,6 +21,18 @@ Siga em ordem. Cada etapa já feita é só conferida e pulada. Regras gerais: `C
 - Não mostrar saída de comando, caminho de arquivo nem código. Resumir em uma frase simpática.
 - No texto que ela lê, sem travessão e sem dois-pontos: escrever como uma mensagem de voz.
 
+### 100% guiado, com botões (obrigatório, Amanda 2026-11-26)
+
+A configuração inteira é **guiada clique por clique**, como uma amiga ao lado dela. Ela nunca precisa saber o que vem depois, nunca digita resposta e nunca fica sem saber de quem é a vez.
+
+- **Toda mensagem que espera algo dela termina com botões clicáveis do próprio Claude**, nunca com uma pergunta solta no texto. Decisão ou confirmação de um passo → `wrap_up` com a pergunta curta (`ask`), 1 ou 2 botões (`actions`) e `blocked: true` (ex.: "Pronto" / "Travei aqui", "Pode criar" / "Ainda não", "Já instalei" / "Não consegui"). Escolha com várias opções (conta Gmail ou de empresa, qual marca) → `AskUserQuestion` com as opções. O texto da mensagem diz só o que ela vai ver e onde clicar; a pergunta fica no botão.
+- **Um passo por mensagem, no máximo 3 cliques**, com os nomes dos botões em **negrito**, exatamente como aparecem na tela.
+- **Eu abro cada página** no navegador dela (`open "<endereço>"`) logo antes de explicar o passo. Nunca "copie este link", nunca o navegador embutido do app, nunca `show_widget`.
+- **Antes de cada passo**, uma frase do que vai aparecer; **depois**, uma linha comemorando e o próximo passo já em seguida.
+- **"Travei aqui"** → pedir um print ("aperte **Command + Shift + 4**, arraste um quadrado na tela e me mande a imagem que aparece na sua Mesa"), ler o print e dizer o clique certo. Nunca repetir a mesma instrução sem olhar o print. Se a tela for diferente do guia (o Google muda os nomes), seguir o que está no print.
+- **Trabalho demorado** (download, instalação, a conexão com o Drive esperando o clique dela): rodar em segundo plano, dizer que ela não precisa fazer nada e que eu volto sozinho, e **continuar sozinho** quando terminar, sem esperar ela escrever.
+- **Ela nunca digita comando nem resposta técnica**, nunca abre o Terminal e nunca cola código. A única coisa que ela digita é o nome (pergunta 1) e o que o próprio Google ou o Mac pedirem na janela deles (senha, código do celular).
+
 ### Palavras pra usar
 
 | Coisa | Como dizer |
@@ -36,7 +48,7 @@ Siga em ordem. Cada etapa já feita é só conferida e pulada. Regras gerais: `C
 
 ### A caixa "Permitir"
 
-Antes do primeiro comando, dizer uma vez (e, se aparecer um Terminal pequeno com um botão ▶ Run, ela só clica em Run):
+Antes do primeiro comando, dizer uma vez:
 
 > Às vezes aparece uma caixinha perguntando se eu posso fazer algo. Sou eu pedindo licença antes de mexer no seu computador. Clique em **Permitir**. Se aparecer **Permitir nesta sessão**, melhor ainda, aí eu não preciso perguntar de novo.
 
@@ -44,7 +56,7 @@ Se o próprio Mac perguntar se o Claude pode acessar a pasta Mesa (Desktop), diz
 
 ## As etapas
 
-Primeiro conferir, em silêncio, o que já existe (comandos de cada etapa abaixo). Etapa já feita é pulada, dizendo "essa já estava no seu computador, ótimo!". Checar o espaço livre com `df -h ~`: se houver menos de ~5 GB, avisar antes de seguir, com carinho (esvaziar a Lixeira ou apagar vídeos antigos grandes resolve).
+Primeiro conferir, em silêncio, o que já existe (comandos de cada etapa abaixo). Etapa já feita é pulada, dizendo "essa já estava no seu computador, ótimo!". Checar o espaço livre com `df -h ~`: a instalação inteira ocupa ~5 GB no Mac e ~6,5 GB no Windows (mais ~1 GB por uns minutos enquanto baixa), e um vídeo de 3 min precisa de uns 3 GB livres pra ser feito do começo ao fim. Faltando, avisar antes de seguir, com carinho, quanto falta (esvaziar a Lixeira ou apagar vídeos antigos grandes resolve). Pouco espaço não deixa o vídeo final mais lento.
 
 Depois cumprimentar com um plano curto, por exemplo:
 
@@ -53,7 +65,7 @@ Depois cumprimentar com um plano curto, por exemplo:
 >
 > Que bom, <nome>! Vamos deixar seu computador pronto pra editar vídeos 🎬
 > São algumas etapas pequenas. Eu faço quase tudo, você só acompanha e clica em Permitir.
-> Leva uns 10 minutos (mais uns 10 pra conectar o seu Google Drive), a maior parte é download.
+> Leva uns 10 minutos (se você usa o Google Drive, mais uns 10 pra conectar), a maior parte é download.
 
 | # | O que ela ouve | O que roda | Tempo |
 |---|---|---|---|
@@ -61,12 +73,12 @@ Depois cumprimentar com um plano curto, por exemplo:
 | 2 | A tesoura de vídeo | ffmpeg, ffprobe | uns 1 min |
 | 3 | O robozinho desenhista | Node.js, HyperFrames, navegador | 2 a 3 min (mais, se ela precisar instalar o Node) |
 | 4 | Os ouvidos e os olhos | ambiente Python | 3 a 5 min, download grande |
-| 5 | Conectando o seu Google Drive (clientes) | rclone, chave do Google, pastas no Drive, biblioteca | uns 15 min |
+| 5 | Conectando o seu Google Drive (só quem usa o Drive) | rclone, chave do Google, pastas no Drive, biblioteca | uns 15 min |
 | 6 | O Claude no seu Chrome | extensão do Claude + Instagram no Chrome | uns 3 min |
 | 7 | A sua marca | `marca.json` | uma pergunta |
 | 8 | A primeira cópia de segurança | `backup.py` | segundos |
 
-**Modo do editor.** Na pasta da autora (tem o arquivo `.autora`) o editor trabalha no **modo local** (vídeos nas pastas do Mac): pular a etapa 5. Em qualquer outra pasta (clientes) o editor trabalha no **modo Drive**: a etapa 5 é obrigatória (`CLAUDE.md` → "Onde ficam os vídeos").
+**Modo do editor** (Amanda, 2026-11-21: o Google Drive é só pra algumas clientes). O de fábrica é o **modo local** (vídeos nas pastas do Mac), na pasta da autora e nas das clientes: pular a etapa 5. A etapa 5 (Drive) só acontece quando a Amanda combinou o Drive com aquela cliente: a pessoa pede pra conectar o Google Drive ("meus vídeos ficam no Drive", "a Amanda disse pra conectar o Drive"), ou o `config/ambiente.json` já tem o Drive conectado (aí seguir no modo Drive, sem refazer nada). Na dúvida, perguntar com botões "Meus vídeos ficam no Mac" / "A Amanda combinou o Google Drive comigo", e nunca instalar o rclone nem pedir a chave do Google sem esse sim (`CLAUDE.md` → "Onde ficam os vídeos").
 
 Antes de cada etapa demorada, uma frase simpática dizendo o que está acontecendo, o tamanho do download e quanto tempo leva. Depois de cada uma, uma linha feliz curta. Se uma etapa falhar, tentar de novo uma vez; se falhar de novo, explicar em uma frase simples o que aconteceu, o que você fez e o que ela faz agora.
 
@@ -99,7 +111,7 @@ Se faltar, **baixar o binário direto** (sem Homebrew). O motor tem o instalador
 ~/.video-skill/bin/python -I motor/config.py --instalar-ffmpeg
 ```
 
-Ele tenta múltiplas fontes automaticamente (evermeet.cx para Mac, BtbN/FFmpeg-Builds para Windows/Linux), verificando o SHA256. Se uma fonte falhar, tenta a próxima. O binário vai para `~/.local/bin/`.
+Ele baixa a versão estável de uma fonte oficial (Mac com chip Apple e Mac Intel: ffmpeg.martin-riedl.de; Windows: BtbN/FFmpeg-Builds, senão gyan.dev; Linux: BtbN), **confere o SHA256 publicado de cada arquivo antes de instalar** (não bateu = não instala nada e tenta a próxima fonte), põe o ffmpeg e o ffprobe em `~/.local/bin/` e confere que rodam. O motor acha essa pasta sozinho (`config.garantir_path`), sem mexer na configuração do computador. Leva uns 10 segundos (~130 MB). Já instalado: ele só diz onde está.
 
 Se o script falhar em todas as fontes, avisar a pessoa com calma e sugerir baixar manualmente de https://ffmpeg.org/download.html.
 
@@ -148,13 +160,13 @@ python3 -m venv ~/.video-skill
 
 No Mac, `pyobjc-framework-Vision` dá o Apple Vision pro mapa do rosto (`motor/rosto.py`) e pro mapa de legendas de referências; `yt-dlp` baixa os vídeos escolhidos das redes sociais. Se faltar num Mac já configurado, instalar só o que falta: `~/.video-skill/bin/pip install pyobjc-framework-Vision yt-dlp`. Se não instalar mesmo tentando de novo, o editor funciona assim mesmo (rosto pelo método da cor da pele; vídeos da internet ela coloca na pasta de inserções) — dizer isso em uma frase e seguir. No Mac Intel, avisar com carinho que funciona, só um pouco mais devagar.
 
-### 5. Conectando o seu Google Drive (clientes; pular na pasta da autora)
+### 5. Conectando o seu Google Drive (só quem combinou o Drive com a Amanda; nas outras pastas, pular)
 
 Explicar em duas frases: os vídeos dela ficam no Google Drive (ela sobe pelo navegador, celular ou app) e o editor busca de lá, edita no Mac e devolve o vídeo pronto pro Drive. Pra isso o Mac precisa de uma ferramenta de transporte e de uma autorização dela, **uma vez só**.
 
 **5.1 A ferramenta de transporte (rclone).** Conferir: `rclone version` ou `~/.local/bin/rclone version`. Se faltar, baixar o binário oficial de https://downloads.rclone.org (versão em `version.txt`; arquivo `rclone-<versão>-osx-arm64.zip`, ou `osx-amd64` em Mac Intel), **conferir o SHA256** com o `SHA256SUMS` do mesmo diretório e copiar só o executável pra `~/.local/bin/rclone`. Em uma frase: "é a ferramenta que leva os vídeos do seu Drive pro Mac e devolve o editado; não fica rodando nem guarda cópias".
 
-**5.2 A chave e a autorização.** Explicar: primeiro ela cria uma **chave própria** no Google (grátis, ~10 min, eu guio passo a passo), depois autoriza o acesso ao Drive **uma vez**; eu nunca vejo a senha nem a chave. Seguir **`chave-google.md`** (nesta pasta), um passo por mensagem, com botões de confirmação em cada passo ("Pronto" / "Travei aqui"): projeto → Drive API → tela de autorização → chave → `chave-google.sh` (cria a conexão `gdrive` com a chave e abre o Google pra autorizar). Conferir: `rclone lsd gdrive:` lista as pastas do Meu Drive **sem** o aviso de `client_id`.
+**5.2 A autorização (Amanda, 2026-11-26: a chave do editor vem no pacote).** O editor já traz a chave do app **Editor de video** da Amanda (`chave-google-editor.json`, nesta pasta; Externo, Em produção). Ela **não** entra no Google Cloud: só autoriza o acesso ao Drive dela, **uma vez**. Avisar antes, numa mensagem só, com botões "Pronto" / "Travei aqui": "Vou abrir o Google no seu navegador. Escolha a conta do seu Drive. Vai aparecer **O Google não verificou este app**: é normal, o app é da Amanda. Clique em **Avançado** (embaixo, à esquerda), depois em **Acessar Editor de video (não seguro)** e em **Continuar**/**Permitir**. Quando aparecer **Success!**, pode fechar a aba." Rodar **em segundo plano** `~/.video-skill/bin/python -I .claude/skills/video-editor-configurar/conectar-drive.py` (espera a autorização até 15 min) e ler a última linha: `PRONTO` = conectado; o resto, tabela do passo 5 do `chave-google.md`. Se o Google recusar o app da Amanda (ex.: "Acesso bloqueado", limite de pessoas), seguir o **plano B**: **`chave-google.md`**, ela cria a chave própria clique por clique e eu rodo `conectar-drive.py --propria`. Cada página do Google abre no navegador dela com `open`, nunca no painel do app; ela **nunca** abre o Terminal nem cola código; eu nunca vejo a senha.
 
 **Já conectado** (instalação antiga que atualizou): se `config/ambiente.json` já tem `"configurado": true` e `rclone lsd gdrive:` funciona, **não refazer nada** desta etapa — dizer "seu Drive já está conectado" e seguir.
 
@@ -249,4 +261,4 @@ Por fim, o próximo passo — modo Drive: "suba um vídeo na pasta **Edição de
 
 ## Se o modo Auto bloquear um comando
 
-Alguns comandos da instalação (download, descompactar, permissão de arquivo) podem ser recusados pelo modo Auto do Claude sem aparecer o botão Permitir. Aí rodar o mesmo comando no **Terminal do app** (`run_in_terminal`), dizer pra ela clicar em **Run** e ler o resultado de lá. Se não der, pedir uma vez: "Embaixo da caixa de mensagem, clique em **Auto** e escolha **Manual**, depois me escreva oi de novo." Nunca pedir pra ela abrir o app Terminal e digitar comandos.
+Alguns comandos da instalação (download, descompactar, permissão de arquivo, a conexão com o Drive) podem ser recusados pelo modo Auto do Claude sem aparecer o botão Permitir. Aí pedir uma vez: "Embaixo da caixa de mensagem, clique em **Auto** e escolha **Manual**, depois me escreva oi de novo." e rodar o mesmo comando de novo (agora aparece o **Permitir**). Nunca usar terminal com ela: nem o app Terminal, nem a aba de terminal do app (`run_in_terminal`), nem o botão ▶ Run (Amanda, 2026-11-26: confundiu a cliente).

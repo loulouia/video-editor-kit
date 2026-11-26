@@ -6,8 +6,9 @@ Capa: o melhor quadro do vídeo que ela gravou (o bruto, com a cor escolhida —
 Legenda: escrita pelo Claude com o prompt da marca (marcas/<marca>/legenda.md), a partir do roteiro/transcrição.
 Sem esse arquivo, não há legenda (nunca inventar): a aba avisa que entra quando o prompt estiver pronto.
 
-Arquivos: projetos/<slug>/entrega/ (capa.jpg, legenda.txt, candidatos) — vão no backup — e cópias em editados/
-ao lado do vídeo: <nome>-capa.jpg e <nome>-legenda.txt. Registrados em projeto.json -> entregas[-1].
+Arquivos: projetos/<slug>/entrega/ (capa.jpg, legenda.txt, candidatos) — vão no backup — e cópia da legenda em editados/
+ao lado do vídeo (<nome>-legenda.txt). A capa NÃO vai pro editados/ por enquanto (CAPA_NOS_EDITADOS). Registrados em
+projeto.json -> entregas[-1].
 
 Uso:
   python motor/post.py projetos/<slug> candidatos            12 quadros candidatos (folha numerada entrega/candidatos.jpg)
@@ -31,11 +32,19 @@ if not p.get("entregas"):
     sys.exit("o vídeo ainda não foi entregue (motor/entregar.py)")
 ent = p["entregas"][-1]
 # os quadros da capa vêm do bruto (o vídeo entregue tem legenda e mídias por cima); com a cor escolhida no vídeo
-VIDEO = os.path.join(RAIZ, "brutos", (p.get("brutos") or [p["bruto"]])[0])
+# gravação em partes (projeto.json -> "brutos", 2026-11-25): os quadros saem de todas as partes, no tempo emendado
+ARQS = __import__("config").partes_da_gravacao(p)
 import armazem
-if not os.path.exists(VIDEO) and armazem.modo() == "drive":     # o Mac já foi liberado depois da entrega: baixa de novo
-    armazem.garantir("brutos/" + os.path.basename(VIDEO))
+for VIDEO in ARQS:
+    if not os.path.exists(VIDEO) and armazem.modo() == "drive":     # o Mac já foi liberado depois da entrega: baixa de novo
+        armazem.garantir("brutos/" + os.path.basename(VIDEO))
 LUT = P.lut()
+# A CAPA FICA SÓ NO EDITOR, POR ENQUANTO (Amanda, 2026-11-23: "todos os vídeos entregues estão sendo entregues com uma
+# versão com essa faixa branca no fundo, remova isso por enquanto até eu lapidar sobre a capa do vídeo. As clientes que
+# usam o fluxo do drive estão recebendo isso junto com o vídeo e não estão entendendo nada"; "Só do que é entregue"):
+# a capa continua na aba Entrega e na Semana (projetos/<slug>/entrega/capa.jpg), mas não vai pro editados/ (nem pro Drive
+# das clientes). Pra voltar: True. No editor das clientes, o envio da capa pro Drive fica DENTRO do mesmo `if`.
+CAPA_NOS_EDITADOS = False
 FILTRO = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920" + (("," + P.filtro()) if P.filtro() else "")
 BASE = os.path.splitext(os.path.basename(ent["arquivo"]))[0]     # editor antigo dos clientes guardava "editados/<nome>"
 PASTA = P.path("entrega")
@@ -52,8 +61,18 @@ def duracao(v):
                                 capture_output=True, text=True).stdout.strip())
 
 
+_DURS = []
+
+
 def quadro(t, saida):
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{t:.2f}", "-i", VIDEO, "-frames:v", "1", "-vf", FILTRO, "-q:v", "2", saida],
+    """o quadro no segundo t da gravação (com partes, na parte em que t cai)."""
+    if not _DURS:
+        _DURS.extend(duracao(a) for a in ARQS)
+    k = 0
+    while k < len(ARQS) - 1 and t >= _DURS[k]:
+        t -= _DURS[k]; k += 1
+    t = max(0.0, min(t, _DURS[k] - 0.1))      # nunca no último instante de uma parte (ali não há quadro)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{t:.2f}", "-i", ARQS[k], "-frames:v", "1", "-vf", FILTRO, "-q:v", "2", saida],
                    check=True, stdin=subprocess.DEVNULL)
 
 
@@ -81,7 +100,7 @@ def nitidez(arq):
 
 
 if cmd == "candidatos":
-    D = duracao(VIDEO)
+    D = sum(duracao(a) for a in ARQS)     # a gravação inteira, com todas as partes
     n = 36
     tmp = []
     for k in range(n):
@@ -251,10 +270,13 @@ elif cmd == "capa":
     out = os.path.join(PASTA, "capa.jpg")
     final.save(out, quality=92)
     os.remove(base_q)
-    shutil.copy(out, os.path.join(RAIZ, "editados", BASE + "-capa.jpg"))
-    armazem.enviar("editados/" + BASE + "-capa.jpg")          # modo Drive: a capa vai pro editados/ do Drive (conferida)
-    ent["capa"] = {"arquivo": "entrega/capa.jpg", "editados": BASE + "-capa.jpg", "segundo": round(t, 2), "n": n_esc,
+    if CAPA_NOS_EDITADOS:     # (cliente: o armazem.enviar da capa pro Drive fica aqui dentro, logo depois da cópia)
+        shutil.copy(out, os.path.join(RAIZ, "editados", BASE + "-capa.jpg"))
+        armazem.enviar("editados/" + BASE + "-capa.jpg")          # modo Drive: a capa vai pro editados/ do Drive (conferida)
+    ent["capa"] = {"arquivo": "entrega/capa.jpg", "segundo": round(t, 2), "n": n_esc,
                    "titulo": args[1] if len(args) > 1 else ant.get("titulo"), "cor": cor_esc}
+    if CAPA_NOS_EDITADOS:
+        ent["capa"]["editados"] = BASE + "-capa.jpg"
     salvar_projeto()
     print("capa:", out, f"(quadro de {t:.2f} s{', caixa ' + cor_esc if cor_esc else ''})")
 

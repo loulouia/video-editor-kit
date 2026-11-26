@@ -65,7 +65,7 @@
 | L20 | **Tela verde: você recortada na frente da imagem** (decisão da Amanda, 2026-11-10, v0.8; substitui L02, L03, L04, L05, L06, L10 e L18) | 1 mídia atrás + ela sem fundo, do topo da cabeça à base do recorte = **40% da altura da tela** (corpo inteiro no vídeo: **cortada da cintura/peito pra cima**, topo da cabeça + 1,8 × altura do rosto, `corte_cabecas`; decisão da Amanda 2026-11-10), numa das **9 posições** (topo/meio/base × esquerda/meio/direita, `"posicao"` do trecho); o plano propõe a posição de cada trecho sem cobrir o que importa na mídia (rosto, manchete). Mídia vertical: tela cheia; outro formato: cortada pra encher a tela, ou **inteira sobre fundo preto** (`"ajuste": "conter"`, escolhido na aba Mídias; gravação de tela sempre inteira) no espaço livre do lado oposto a ela. **Só com pedido** (opcional "Tela verde" na aba Plano) |
 | L21 | **Tela dividida com fade no meio** — *a definir* (criado 2026-11-11, sem especificações; a Amanda define depois) | — |
 | L22 | **Tela dividida com você recortada por cima** — *a definir* (criado 2026-11-11, sem especificações; precisa do recorte, só com pedido) | — |
-| L19 | **Print ou vídeo à frente dela, sobreposto** (decisão da Amanda, 2026-11-09) | 1 print ou vídeo à frente do talking head, o maior possível na zona livre abaixo do queixo (até 80%), cantos arredondados e sombra; ela aparece atrás; **é o jeito padrão de mostrar print/matéria/vídeo de tela** — nada de tela cheia nem fundo preto pra isso |
+| L19 | **(fora do painel desde 2026-11-17: só vídeos antigos)** **Print ou vídeo à frente dela, sobreposto** (decisão da Amanda, 2026-11-09) | 1 print ou vídeo à frente do talking head, o maior possível na zona livre abaixo do queixo (até 80%), cantos arredondados e sombra; ela aparece atrás; **é o jeito padrão de mostrar print/matéria/vídeo de tela** — nada de tela cheia nem fundo preto pra isso |
 
 ### 2.3 Medidas (% da tela: esquerda, topo, direita, base)
 
@@ -83,8 +83,8 @@ Estimadas sobre quadros reais com grade de 5% (`analise/layouts/medidas/medir_*.
 | L05 | print/site: tela cheia | recortada pequena (40–60% da largura) num espaço vazio da página, levemente inclinada: ex. 0, 10, 66, 52 — **removido na v0.8: virou o L20 (tela verde)** |
 | L06 | gravação do app de IA: tela cheia | recortada no centro, ~75% da largura: 12, 20, 88, 80 — **removido na v0.8: virou o L20 (tela verde)** |
 | L07 | card arredondado (raio ~4%): 10, 3, 90, 93 | talking head atrás |
-| L08 | mockup de celular à direita, cortado na borda: 34, 1, 100, 71 | talking head atrás, à esquerda — **rosto dela a ~18% da largura** (o motor amplia o mínimo pra caber) |
-| L09 | 1 a 3 prints empilhados, 75–90% da largura: 10, 17, 90, 37 · 8, 37, 92, 56 · 5, 56, 95, 79 (1 print: 25, 4, 92, 60, arredondado) | talking head atrás |
+| L08 | **desde 2026-11-17:** mockup de celular no centro (3% à direita, pra não tocar o rosto), 70% do tamanho de antes: 29,9, 25,5, 76,1, 74,5 (antes: à direita, cortado na borda, 34, 1, 100, 71) | talking head atrás, à esquerda — **rosto dela a ~18% da largura** (o motor amplia o mínimo pra caber) |
+| L09 | 1 a 3 prints empilhados, 75–90% da largura: 10, 17, 90, 37 · 8, 37, 92, 56 · 5, 56, 95, 79 (1 print: 16,5, 4, 83,5, 60, arredondado e centrado na tela; até 2026-11-21 era 25, 4, 92, 60, puxado pra direita) | talking head atrás |
 | L10 | card de vídeo arredondado: 10, 6, 90, 89 | recortada NA FRENTE do card, embaixo à esquerda: 0, 70, 50, 100 — **removido na v0.8: virou o L20 (tela verde)** |
 | L11 | moldura com sombra, cantos retos, sobre fundo claro: 10, 8, 90, 81 | (vídeo dela dentro da moldura) |
 | L12 | card arredondado sobre preto: 5, 26, 93, 73; etiqueta acima (22–26%), legenda abaixo (74–78%) | — |

@@ -7,7 +7,7 @@ Uso: python motor/reabrir.py projetos/<slug> [--versao-entregue | --padrao-atual
 import json, os, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from config import RAIZ, HYPERFRAMES_VERSION
+from config import RAIZ, HYPERFRAMES_VERSION, hyperframes
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 pj = os.path.abspath(sys.argv[1])
@@ -34,7 +34,7 @@ info = json.loads(subprocess.run(PY + [os.path.join(AQUI, "preparar.py"), pj], c
 if not os.path.exists(bruto):
     sys.exit(f"Bruto não encontrado: {bruto}")
 rodar(*PY, os.path.join(motor, "cortes.py"), pj, bruto)
-rodar("npx", "-y", f"hyperframes@{HYPERFRAMES_VERSION}", "remove-background",
+rodar(*hyperframes(), "remove-background",
       os.path.join(pj, "composicao", "assets", "aroll.mp4"),
       "-o", os.path.join(pj, "cache", "subject.webm"), capture_output=True)
 rodar(*PY, os.path.join(motor, "rosto.py"), os.path.join(pj, "composicao", "assets", "aroll.mp4"),

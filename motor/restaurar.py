@@ -11,10 +11,10 @@ O que confere e refaz, sem tocar no que existe:
   - o recorte dela (cache/subject.webm), só se algum trecho usa a tela verde.
 Usado pelo Ajuste fino (ajuste.py) e pelo projeto do CapCut (capcut.py) — Amanda, 2026-11-12.
 """
-import glob, json, os, shutil, subprocess, sys
+import glob, json, os, re, shutil, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from config import Projeto, RAIZ, HYPERFRAMES_VERSION
+from config import Projeto, RAIZ, HYPERFRAMES_VERSION, hyperframes
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 PY = [sys.executable, "-I"]
@@ -29,7 +29,7 @@ def _dur(f):
         return 0.0
 
 
-def _achar_midia(P, nome, MJ):
+def _achar_midia(P, nome, MJ, dur=None):
     """onde está, no computador, o arquivo que o edicao.json chama de img/<nome>. Ordem (2026-11-12, C0290): primeiro o
     arquivo de MESMO NOME em insercoes/<bruto>/ — é exatamente o que ela aprovou (vídeo já cortado no trecho, print
     em tamanho cheio); depois a cópia guardada da opção; só por último baixar de novo pelo link. Baixar primeiro
@@ -46,6 +46,19 @@ def _achar_midia(P, nome, MJ):
             f = o.get(k) and (o[k] if os.path.isabs(o[k]) else os.path.join(RAIZ, o[k]))
             if f and os.path.exists(f):
                 return f
+    # um PEDAÇO de vídeo que ela escolheu (aba Mídias ou Ajuste fino, "_a<seg>s" no nome): baixa de novo só aquele pedaço,
+    # nunca o vídeo inteiro do começo (Amanda, 2026-11-24: revisão pra todo projeto futuro; nas clientes com Drive o
+    # pedaço pode ter saído do Mac)
+    mm = re.search(r"_a(\d+)s\.\w+$", base)
+    for o in opcoes:
+        ini = next((o[k] for k in ("trecho_baixado", "inicio_dela") if isinstance(o.get(k), (int, float))), None)
+        ini = ini if ini is not None else (int(mm.group(1)) if mm else None)
+        if o.get("link") and ini is not None:
+            import midias_trecho as MT
+            dest = P.path("composicao", "assets", "img", base)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            fim = ini + int(round(max(dur or 14, 0.5) + 1))
+            return dest if not MT._baixar(o["link"], ini, fim, dest) else None
     for o in opcoes:
         if o.get("link") and ajuste._baixar(P, o, P.path("composicao", "assets", "img", base)):
             return P.path("composicao", "assets", "img", base)
@@ -105,9 +118,12 @@ def restaurar(pj, avisar=print):
         if abs(_dur(aroll) - E.get("duracao", 0)) > 0.5:
             falta.append(f"o vídeo cortado saiu com {_dur(aroll):.1f} s, e a edição tem {E.get('duracao', 0):.1f} s")
 
-    if precisa_recorte(P) and not os.path.exists(P.path("cache", "subject.webm")):
+    # tela verde (estilos com layouts): a montagem recorta só os momentos que pedem (montar_layouts.recorte_trecho); o
+    # vídeo inteiro aqui levava ~9 min a cada Salvar e refazer que tirava um trecho (Amanda, 2026-11-24: "15min só para
+    # incluir na frente de um dos momentos uma palavra que foi cortada?")
+    if precisa_recorte(P) and not usa_tela_verde(P) and not os.path.exists(P.path("cache", "subject.webm")):
         avisar("refazendo o seu recorte…")
-        subprocess.run(["npx", "-y", f"hyperframes@{HYPERFRAMES_VERSION}", "remove-background", aroll,
+        subprocess.run([*hyperframes(), "remove-background", aroll,
                         "-o", P.path("cache", "subject.webm")], check=True, capture_output=True)
         if os.path.exists(P.path("cache", "rosto.json")):     # só ela no recorte (o remove-background pega todo mundo)
             subprocess.run(PY + [os.path.join(AQUI, "recorte_pessoa.py"), P.dir], capture_output=True)
@@ -131,7 +147,7 @@ def restaurar(pj, avisar=print):
             a = src if isinstance(src, str) else (src or {}).get("arquivo")
             if not a or a == "aroll" or os.path.exists(os.path.join(assets, a)):
                 continue
-            f = _achar_midia(P, a, MJ)
+            f = _achar_midia(P, a, MJ, t.get("ate", 0) - t.get("de", 0))
             if f:
                 if os.path.abspath(f) != os.path.abspath(os.path.join(assets, a)):
                     os.makedirs(os.path.dirname(os.path.join(assets, a)), exist_ok=True)
@@ -142,13 +158,15 @@ def restaurar(pj, avisar=print):
     return falta
 
 
-def montar(pj):
+def montar(pj, capcut=False):
     """monta de novo: padrão com layouts = montar_layouts.py; padrões antigos = compor_camadas.py (fundo mesclado, texto
-    atrás); depois o gerar.py (que nos antigos também grava os dados do projeto do CapCut)"""
+    atrás); depois o gerar.py. capcut=True (só o botão do CapCut): nos antigos o gerar.py também grava os dados do projeto
+    do CapCut (VE_CAPCUT=1)"""
     _p = Projeto(pj)
     from config import passos_montagem
+    env = dict(os.environ, VE_CAPCUT="1") if capcut else None
     for passo in passos_montagem(_p.S, _p.edicao()):
-        r = subprocess.run(PY + [os.path.join(AQUI, passo), os.path.abspath(pj)], capture_output=True, text=True)
+        r = subprocess.run(PY + [os.path.join(AQUI, passo), os.path.abspath(pj)], capture_output=True, text=True, env=env)
         if r.returncode:
             raise RuntimeError(f"{passo}: {(r.stderr or r.stdout)[-600:]}")
 

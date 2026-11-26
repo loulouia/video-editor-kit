@@ -11,6 +11,12 @@ e <saida>/medidas.json com todos os vídeos.
 Uso: python motor/analisar_referencias.py <pasta_dos_videos> padroes/<padrão>/analise [--sem-transcricao] [--idioma en|auto]
 """
 import glob, json, os, platform, re, subprocess, sys
+try:   # as pastas onde o editor instala o ffmpeg e o ffprobe (~/.local/bin) entram no PATH (config.garantir_path)
+    import os as _os, sys as _sys
+    _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+    import config as _config_path  # noqa: F401
+except Exception:
+    pass
 
 from PIL import Image, ImageDraw, ImageFont
 

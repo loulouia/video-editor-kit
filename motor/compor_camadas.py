@@ -41,9 +41,28 @@ W, H, FPS, D = 1080, 1920, 30, E["duracao"]
 FONT, _ = P.fonte_video()      # a fonte da marca escolhida na aba Escolhas, ou a do padrão
 
 if not E["topo_mesclado"] and not E["texto_atras"]:
-    shutil.copy2(AROLL, OUT)
-    json.dump({"deslocamentos_px": [], "janelas": []}, open(P.path("cache/camadas.json"), "w", encoding="utf-8"), indent=1)
+    # sem camadas: o vídeo-base É o vídeo cortado. Um link (mesmo arquivo, sem copiar ~centenas de MB a cada montagem);
+    # se o aroll.mp4 foi trocado (filtro, respiros), o link velho aponta pro antigo e é refeito aqui
+    if not (os.path.exists(OUT) and os.path.samefile(OUT, AROLL)):
+        if os.path.exists(OUT):
+            os.remove(OUT)
+        try:
+            os.link(AROLL, OUT)
+        except OSError:
+            shutil.copy2(AROLL, OUT)
+        json.dump({"deslocamentos_px": [], "janelas": []}, open(P.path("cache/camadas.json"), "w", encoding="utf-8"), indent=1)
     print("sem camadas: aroll_comp = aroll"); sys.exit(0)
+# com camadas: nada que entra nelas mudou -> não recodifica o vídeo inteiro
+import hashlib
+_mt = lambda f: round(os.path.getmtime(f), 3) if os.path.exists(f) else None
+CHAVE = hashlib.sha1(json.dumps([E["topo_mesclado"], E["texto_atras"], C, TA, ZOOM, FONT, _mt(FONT), D, _mt(AROLL), _mt(SUB),
+                                 _mt(os.path.abspath(__file__))], sort_keys=True, default=str).encode()).hexdigest()[:20]
+try:
+    _ant = json.load(open(P.path("cache/camadas.json"), encoding="utf-8"))
+except (OSError, ValueError):
+    _ant = {}
+if _ant.get("chave") == CHAVE and os.path.exists(OUT) and not os.path.samefile(OUT, AROLL):
+    print("camadas sem mudança: aroll_comp reaproveitado"); sys.exit(0)
 
 
 def ffpipe(path, w, h):
@@ -164,9 +183,9 @@ for n, (a, b, _, by) in enumerate(atras_movs):
     fc.append(f"[{cur}][{idx}:v]overlay=0:{by}:eof_action=pass:enable='between(t,{a},{b})'[x{n}]"); cur, idx = f"x{n}", idx + 1
 en = "+".join(f"between(t,{a},{b})" for a, b in win_sub)
 fc.append(f"[{cur}][1:v]overlay=x=0:y='{yexpr}':eval=frame:enable='{en}',format=yuv420p[v]")
-args += ["-filter_complex", ";".join(fc), "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-preset", "medium",
+args += ["-filter_complex", ";".join(fc), "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-preset", "veryfast",
          "-crf", "16", "-c:a", "copy", "-movflags", "+faststart", OUT]
 subprocess.run(args, check=True)
-json.dump({"deslocamentos_px": shifts, "janelas": [[t["de"], t["ate"]] for t in E["topo_mesclado"]]},
+json.dump({"chave": CHAVE, "deslocamentos_px": shifts, "janelas": [[t["de"], t["ate"]] for t in E["topo_mesclado"]]},
           open(P.path("cache/camadas.json"), "w", encoding="utf-8"), indent=1)
 print("gerado:", OUT)

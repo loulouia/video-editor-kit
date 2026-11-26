@@ -11,7 +11,11 @@
     if (!root || !v) return;
     if (/[?&]leve=1/.test(location.search)) {
       const s = v.getAttribute("src") || "";
-      if (s.indexOf("_leve") < 0) v.setAttribute("src", s.replace("aroll_comp.mp4", "aroll_comp_leve.mp4"));
+      if (s.indexOf("_leve") < 0 && s.indexOf("aroll_comp.mp4") >= 0) {
+        v.setAttribute("src", s.replace("aroll_comp.mp4", "aroll_comp_leve.mp4"));
+        // sem a versão leve (ainda não feita), volta pro vídeo cheio: nunca fica preto
+        v.addEventListener("error", () => v.setAttribute("src", s), { once: true });
+      }
     }
     document.documentElement.style.cssText = "margin:0;height:100%;background:#000;overflow:hidden";
     // REGRA (Amanda, 2026-11-14: "o que o usuário vê no preview não pode ser diferente do padrão"): este arquivo só mexe
@@ -41,6 +45,7 @@
         if (tl) tl.seek(t, false);
         ultimo = t;
       }
+      cruAcompanha();
       parent.postMessage({ viva: "t", t, dur: v.duration || +root.dataset.duration || 0, parado: v.paused }, "*");
       requestAnimationFrame(quadro);
     }
@@ -51,7 +56,36 @@
       else if (m.viva === "seek" && isFinite(m.t)) v.currentTime = Math.max(0, m.t);
       else if (m.viva === "alternar") v.paused ? v.play().catch(() => {}) : v.pause();
       else if (m.viva === "cobrir") { cobrir = !!m.v; escala(); }
+      else if (m.viva === "zoom") zoomAoVivo(m);
     });
+    // ZOOM NA HORA (Amanda, 2026-11-18): a página manda o zoom que ela escolheu e ainda não está no vídeo.
+    //  "cru": momento sem imagem — o vídeo dela sem nada por cima (assets/aroll.mp4) aparece no lugar da câmera, ampliado
+    //         em volta do rosto, embaixo da legenda e dos textos (a legenda continua igual);
+    //  "escala": momento com imagem (estilos com layouts) — a montagem ganha a diferença entre o zoom novo e o de antes;
+    //  "nada": volta como está. Só tamanho, posição e o que aparece (a regra deste arquivo).
+    const cam = v.closest(".cam") || v.parentNode;
+    let cru = null, cruV = null;
+    function zoomAoVivo(m) {
+      const ori = (m.ox * 100).toFixed(2) + "% " + (m.oy * 100).toFixed(2) + "%";
+      if (m.modo === "cru") {
+        if (!cru) {
+          cru = cam.cloneNode(false); cru.removeAttribute("id"); cru.className = cam.className;
+          cruV = document.createElement("video"); cruV.muted = true; cruV.playsInline = true; cruV.setAttribute("preload", "auto");
+          cruV.setAttribute("src", "assets/aroll.mp4"); cru.appendChild(cruV); cam.parentNode.insertBefore(cru, cam.nextSibling);
+        }
+        cru.style.visibility = "visible"; cru.style.transformOrigin = ori; cru.style.transform = "scale(" + m.s + ")";
+        if (Math.abs((cruV.currentTime || 0) - v.currentTime) > 0.12) cruV.currentTime = v.currentTime;
+        v.style.transform = ""; return;
+      }
+      if (cru) cru.style.visibility = "hidden";
+      if (m.modo === "escala") { v.style.transformOrigin = ori; v.style.transform = "scale(" + m.s + ")"; }
+      else v.style.transform = "";
+    }
+    function cruAcompanha() {
+      if (!cru || cru.style.visibility !== "visible") return;
+      if (Math.abs((cruV.currentTime || 0) - v.currentTime) > 0.12) cruV.currentTime = v.currentTime;
+      if (v.paused !== cruV.paused) v.paused ? cruV.pause() : cruV.play().catch(() => {});
+    }
     v.addEventListener("click", () => v.paused ? v.play() : v.pause());
     requestAnimationFrame(quadro);
   }

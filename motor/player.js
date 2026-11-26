@@ -5,8 +5,12 @@
    - formato certo: Shorts/vídeo em pé aparece em pé, o resto deitado (16:9);
    - embaixo: título, de onde vem, "começa no trecho que eu sugeri" e o botão "Escolher este";
    - setas ‹ › (e as setas do teclado) passam pelas opções do mesmo lugar sem fechar.
-   Uso: MidiaPlayer.abrir({lugar: "M1 · 7,3–11,8 s", fala, opcoes: [{titulo, fonte, link, trecho|inicio, vertical}],
-                           k: índice da que abre, escolhida: índice ou null, escolher: (j) => {...}}) */
+   - O TRECHO DELA (Amanda, 2026-11-23: "quando a mídia é um vídeo, como faço para selecionar qual parte do vídeo eu quero
+     incluir?" → "Escolher no player"): com `trecho: (j, segundos) => {...}`, embaixo do vídeo "Usar a partir daqui" (pega
+     onde o vídeo está: YouTube e TikTok contam o tempo pela página) e um campo m:ss (Instagram não conta: só o campo). O
+     ponto dela fica em `inicio_dela` na opção; o motor/midias_trecho.py baixa aquele pedaço.
+   Uso: MidiaPlayer.abrir({lugar: "M1 · 7,3–11,8 s", fala, opcoes: [{titulo, fonte, link, trecho|inicio, inicio_dela, vertical}],
+                           k: índice da que abre, escolhida: índice ou null, escolher: (j) => {...}, trecho: (j, s) => {...}}) */
 (function () {
   if (window.MidiaPlayer) return;
   const css = `
@@ -32,11 +36,29 @@
 .mp-esc{flex:none;border:0;border-radius:999px;padding:12px 22px;font:inherit;font-weight:600;font-size:15px;cursor:pointer;background:#fff;color:#111}
 .mp-esc.ja{background:#c8f169;color:#1d2a00;cursor:default}
 .mp-n{font-size:12px;opacity:.6;letter-spacing:.06em;text-transform:uppercase}
+.mp-trecho{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:13px}
+.mp-trecho input{width:64px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:6px 10px;font:inherit;text-align:center}
+.mp-trecho button{border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.mp-trecho button.mp-agora{background:#fff;color:#111;border-color:#fff}
+.mp-trecho .mp-seu{background:#c8f169;color:#1d2a00;border-radius:999px;padding:3px 10px;font-size:12px}
 @media(max-width:760px){.mp-x{right:0;top:-56px}.mp-ant{left:4px}.mp-prox{right:4px}.mp-video.deitado{width:calc(100vw - 40px)}}`;
   let st = null, el = null, cfg = null, k = 0;
   const ytId = u => ((u || '').match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/) || [])[1];
+  // "1:58", "a partir de 1:58", "1:02:05" ou um número (o trecho guardado vinha como "a partir de 1:58" e o player começava
+  // do 0:00: 2026-11-23)
   const segs = t => { if (t == null || t === '') return 0; if (typeof t === 'number') return Math.round(t);
-    return String(t).split(':').map(Number).reduce((a, b) => a * 60 + b, 0); };
+    const m = String(t).match(/(\d+):(\d{1,2})(?::(\d{1,2}))?/);
+    if (!m) return Math.round(Number(String(t).replace(',', '.')) || 0);
+    return m[3] != null ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : (+m[1]) * 60 + (+m[2]); };
+  const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  // onde o vídeo está agora: o YouTube (enablejsapi) e o TikTok (player v1) mandam o tempo pra página; o Instagram não
+  let AGORA = null;
+  addEventListener('message', e => {
+    let d = e.data; try { if (typeof d === 'string') d = JSON.parse(d); } catch (x) { return; }
+    if (!d || typeof d !== 'object') return;
+    if (/youtube\.com$/.test(new URL(e.origin || 'http://x').hostname) && d.info && typeof d.info.currentTime === 'number') AGORA = d.info.currentTime;
+    if (d['x-tiktok-player'] && d.type === 'onCurrentTime' && d.value && typeof d.value.currentTime === 'number') AGORA = d.value.currentTime;
+  });
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   // YouTube e Instagram (reels) tocam no mesmo player (Amanda, 2026-11-11: mídias de várias redes). TikTok não: o embed dele
   // dá "Server error" aberto de dentro do painel (testado 2026-11-11) — no TikTok fica o "abrir original" do cartão
@@ -47,12 +69,14 @@
   function desenhar() {
     const vs = videos(), pos = vs.findIndex(x => x.j === k), {o} = vs[pos];
     const id = ytId(o.link), [a, b] = String(o.trecho || '').split(/[–-]/);
-    const ini = o.trecho ? segs(a) : segs(o.inicio), fim = o.trecho && b ? segs(b) : null;
+    const ini = o.inicio_dela != null ? o.inicio_dela : (o.trecho ? segs(a) : segs(o.inicio)), fim = o.inicio_dela == null && o.trecho && b ? segs(b) : null;
+    AGORA = null;
+    const conta = !!(id || ttId(o.link));      // YouTube e TikTok contam o tempo; o Instagram, não
     const empe = o.vertical || /shorts\//.test(o.link) || !id;
-    const ja = cfg.escolhida === k;
+    const ja = cfg.escolhida === k || (cfg.escolhidas || []).includes(k);   // várias escolhidas: todas mostram "✓ Escolhido"
     el.innerHTML = `<div class="mp-caixa" role="dialog" aria-label="Ver o vídeo">
       <div class="mp-video ${empe ? 'empe' : 'deitado'}">
-        <iframe src="${id ? `https://www.youtube.com/embed/${id}?autoplay=1&rel=0&start=${ini}${fim ? '&end=' + fim : ''}`
+        <iframe src="${id ? `https://www.youtube.com/embed/${id}?autoplay=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}&start=${ini}${fim ? '&end=' + fim : ''}`
           : ttId(o.link) ? `https://www.tiktok.com/player/v1/${ttId(o.link)}?autoplay=1&rel=0` : `https://www.instagram.com/reel/${igId(o.link)}/embed/`}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></div>
       <button class="mp-x" title="fechar (Esc)" aria-label="fechar">×</button>
       ${vs.length > 1 ? `<button class="mp-seta mp-ant" ${pos ? '' : 'disabled'} aria-label="vídeo anterior">‹</button>
@@ -60,17 +84,31 @@
       <div class="mp-info"><div class="mp-txt">
         <div class="mp-n">${esc(cfg.lugar || '')}${vs.length > 1 ? ` · vídeo ${pos + 1} de ${vs.length}` : ''}</div>
         <div class="mp-t">${esc(o.titulo)}</div>${o.fonte ? `<div class="mp-f">${esc(o.fonte)}</div>` : ''}
-        ${ini ? `<span class="mp-tr">começa no trecho que eu sugeri (${Math.floor(ini / 60)}:${String(ini % 60).padStart(2, '0')})</span>` : ''}</div>
+        ${o.inicio_dela != null ? '' : ini ? `<span class="mp-tr">começa no trecho que eu sugeri (${mmss(ini)})</span>` : ''}
+        ${cfg.trecho ? `<div class="mp-trecho">${o.inicio_dela != null ? `<span class="mp-seu">o seu trecho: a partir de ${mmss(o.inicio_dela)}</span>` : '<span>o trecho:</span>'}
+          ${conta ? '<button class="mp-agora" title="pause o vídeo no ponto que você quer e clique">Usar a partir daqui</button>' : ''}
+          <span>a partir de</span><input class="mp-tin" value="${mmss(ini)}" aria-label="a partir de (minuto:segundo)"><button class="mp-tok">Usar este ponto</button></div>` : ''}</div>
         ${cfg.escolher ? (ja ? `<span class="mp-esc ja" aria-label="este é o escolhido">✓ Escolhido</span>`
                                  : `<button class="mp-esc">Escolher este</button>`) : ''}</div></div>`;
     el.querySelector('.mp-x').onclick = fechar;
     const ir = d => { const n = vs[pos + d]; if (n) { k = n.j; desenhar(); } };
     if (el.querySelector('.mp-ant')) { el.querySelector('.mp-ant').onclick = () => ir(-1); el.querySelector('.mp-prox').onclick = () => ir(1); }
     const be = el.querySelector('.mp-esc');
-    if (be && be.tagName === 'BUTTON') be.onclick = () => { cfg.escolher(k); cfg.escolhida = k; desenhar(); };   // só escolhe, nunca desmarca
+    if (be && be.tagName === 'BUTTON') be.onclick = () => { cfg.escolher(k); cfg.escolhida = k; if (cfg.escolhidas && !cfg.escolhidas.includes(k)) cfg.escolhidas.push(k); desenhar(); };   // só escolhe, nunca desmarca
     el._ir = ir;
+    const fr = el.querySelector('iframe');
+    if (fr && id) fr.addEventListener('load', () => {     // o YouTube só conta o tempo depois de "ouvir"
+      const ouvir = () => { try { fr.contentWindow.postMessage(JSON.stringify({event: 'listening', id: 1, channel: 'widget'}), '*'); } catch (x) {} };
+      ouvir(); setTimeout(ouvir, 800);
+    });
+    const usar = s => { if (!(s >= 0)) return; cfg.trecho(k, Math.round(s)); o.inicio_dela = Math.round(s); desenhar(); };
+    const bA = el.querySelector('.mp-agora'), bO = el.querySelector('.mp-tok'), inp = el.querySelector('.mp-tin');
+    if (bA) bA.onclick = () => { if (AGORA == null) { bA.textContent = 'dê play e pause no ponto'; return; } usar(AGORA); };      // o tempo do vídeo original (o start não zera a conta)
+    if (bO) bO.onclick = () => usar(segs(inp.value));
+    if (inp) inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') usar(segs(inp.value)); };
   }
-  function tecla(e) { if (!el) return; if (e.key === 'Escape') fechar(); if (e.key === 'ArrowRight') el._ir(1); if (e.key === 'ArrowLeft') el._ir(-1); }
+  function tecla(e) { if (!el) return; if (e.target && e.target.tagName === 'INPUT' && e.key !== 'Escape') return;   // digitando o minuto: as setas não trocam de vídeo
+    if (e.key === 'Escape') fechar(); if (e.key === 'ArrowRight') el._ir(1); if (e.key === 'ArrowLeft') el._ir(-1); }
   function fechar() {
     if (!el) return; const f = el; el = null; f.classList.remove('on');
     removeEventListener('keydown', tecla, true); setTimeout(() => f.remove(), 220);

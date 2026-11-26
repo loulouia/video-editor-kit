@@ -1,12 +1,12 @@
 """Aba ESCOLHAS da página do vídeo (antes "Plano"; as escolhas dela: gancho, fonte, música, efeitos, fotos e vídeos,
 opcionais — ids e ordem na skill video-editor-editar, etapa 8; opção com "escrever": true abre um campo de texto que
 fica em "texto"; opção com "fonte" aparece escrita nela; o plano detalhado fica em "Ver o plano completo").
-Aba PLANO da página do vídeo (http://localhost:8787/video/<slug>): perguntas, respostas e comentários do plano.
+Aba Escolhas da página do vídeo (http://localhost:8787/video/<slug>; no painel.json, a chave "plano"): perguntas, respostas e comentários.
 
 A tabela do plano vem do edicao.json ("trechos"). As perguntas ficam em painel.json -> "plano" e aparecem na aba,
 sempre nesta ordem: 1. gancho, 2. música, 3. opcionais do padrão escolhido (no amanda-dinamico, a "Tela verde"
 é um deles). Ela responde, comenta cada linha (e um comentário geral), escolhe onde fica nos trechos de tela verde
-e clica em "Aprovar plano" (ou "Enviar comentários"). O Claude lê com `ler` e aplica no edicao.json.
+e clica em "Aprovar escolhas" (ou "Enviar comentários"). O Claude lê com `ler` e aplica no edicao.json.
 
 Pergunta: {"id": "gancho", "titulo": "Gancho (primeiros segundos)", "explica": "uma linha",
            "tipo": "um" (uma opção) | "varios" (caixinhas, pode nenhuma),
@@ -34,7 +34,7 @@ Uso:
 import json, os, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from painel import marcar, escolhas_valendo, visual_do_plano
+from painel import marcar, escolhas_valendo, visual_do_plano, visual_igual
 
 pj, cmd = os.path.abspath(sys.argv[1]), sys.argv[2]
 fp = os.path.join(pj, "painel.json")
@@ -45,24 +45,58 @@ if cmd in ("perguntas", "automatico"):
     novas = json.load(open(sys.argv[3], encoding="utf-8"))
     aviso = sys.argv[4] if len(sys.argv) > 4 else "Plano pronto pra você ver"
     chave = lambda q: (q["id"], q.get("padrao"))       # a mesma pergunta em padrões diferentes é outra pergunta
-    antigas = {chave(q): q.get("resposta") for q in (d.get("plano") or {}).get("perguntas", [])}
-    for q in novas:
-        ids = {o["id"] for o in q.get("opcoes", [])}
-        # o que ela já marcou vale mais que a sugestão nova (ex.: o padrão que ela escolheu, o filtro) — senão uma
-        # pergunta reenviada apagaria a escolha dela
-        if cmd == "perguntas" and chave(q) in antigas and antigas[chave(q)] not in (None, []):
-            r = antigas[chave(q)]
-            if (isinstance(r, list) and all(x in ids for x in r)) or r in ids:
-                q["resposta"] = r
-        if q.get("tipo") == "varios" and q.get("resposta") is None:
-            q["resposta"] = []
-    pl = d.setdefault("plano", {})
-    pl["perguntas"] = novas
-    pl["automatico"] = cmd == "automatico"
-    pl["aprovado"] = ("automático · " + time.strftime("%d/%m/%Y %H:%M")) if cmd == "automatico" else None
-    json.dump(d, open(fp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    marcar(pj, "plano", aviso)
-    print("aba Plano atualizada:", len(novas), "pergunta(s)", "(automático)" if cmd == "automatico" else "")
+    # o que ela respondeu NUNCA se perde quando as perguntas são reenviadas (revisão de 2026-11-21: o título sugerido
+    # chegava depois da transcrição e apagava a aprovação, o título que ela escreveu, o subtítulo e a música)
+    RESPOSTA = ("resposta", "texto", "subtitulo", "arquivo")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import json_seguro
+    with json_seguro.editar(fp) as d:                  # sob a trava: a página e os outros scripts esperam a vez
+        ja_tinha = bool((d.get("plano") or {}).get("perguntas"))
+        antigas = {chave(q): q for q in (d.get("plano") or {}).get("perguntas", [])}
+        for q in novas:
+            ids = {o["id"] for o in q.get("opcoes", [])}
+            velha = antigas.get(chave(q))
+            if cmd == "perguntas" and velha:
+                r = velha.get("resposta")
+                if isinstance(r, list):                # várias: fica o que ainda existe (nunca descarta todas)
+                    r = [x for x in r if x in ids]
+                    if r or velha.get("resposta") == []:
+                        q["resposta"] = r
+                elif r is not None and r in ids:
+                    q["resposta"] = r
+                    # título sugerido que mudou de texto: o que ela escolheu continua, como "Escrever o meu"
+                    tv = {o["id"]: o.get("texto") for o in velha.get("opcoes", [])}
+                    tn = {o["id"]: o.get("texto") for o in q.get("opcoes", [])}
+                    if q["id"] == "gancho" and r not in ("escrever", "sem") and tv.get(r) and tv.get(r) != tn.get(r) \
+                            and "escrever" in ids:
+                        q["resposta"], q["texto"] = "escrever", tv[r]
+                for k in RESPOSTA[1:]:                 # o título que ela escreveu, o subtítulo, a faixa de música
+                    if velha.get(k) not in (None, "") and k not in q:
+                        q[k] = velha[k]
+            if q.get("tipo") == "varios" and q.get("resposta") is None:
+                q["resposta"] = []
+        # pergunta que ela já respondeu e que não veio de novo (ex.: o título, numa rodada sem os títulos) fica
+        for k, velha in antigas.items():
+            if k not in {chave(q) for q in novas} and velha.get("resposta") not in (None, []) and velha["id"] == "gancho":
+                novas.insert(1 if novas and novas[0]["id"] == "padrao" else 0, velha)
+        pl = d.setdefault("plano", {})
+        pl["perguntas"] = novas
+        pl["automatico"] = cmd == "automatico"
+        # só contam as perguntas que ela vê: as gerais e as do estilo marcado (as dos outros estilos ficam sem resposta
+        # de propósito; antes contavam e todo reenvio tirava a aprovação, 2026-11-21)
+        _est = next((q.get("resposta") for q in novas if q["id"] == "padrao"), None)
+        _vale = [q for q in novas if not q.get("padrao") or q.get("padrao") == _est]
+        tudo_respondido = all(q.get("resposta") not in (None,) for q in _vale if q.get("tipo") != "varios")
+        # pergunta que ela ainda não viu (ex.: o título chegou depois de ela aprovar) pede o olho dela: a aprovação sai,
+        # mas a etapa, os comentários e as outras respostas ficam
+        tudo_respondido = tudo_respondido and all(chave(q) in antigas for q in _vale)
+        if cmd == "automatico":
+            pl["aprovado"] = "automático · " + time.strftime("%d/%m/%Y %H:%M")
+        elif not (pl.get("aprovado") and tudo_respondido):
+            pl["aprovado"] = None                       # só sai se apareceu pergunta nova sem resposta
+    if not ja_tinha:          # 1ª vez: publica a aba; reenviar NÃO volta a etapa nem tira os comentários dela
+        marcar(pj, "plano", aviso)
+    print("aba Escolhas atualizada:", len(novas), "pergunta(s)", "(automático)" if cmd == "automatico" else "")
 
 elif cmd == "ler":
     pl = d.get("plano") or {}
@@ -71,6 +105,10 @@ elif cmd == "ler":
     tr = E.get("trechos", [])
     ap = pl.get("aprovado")
     print("APROVADO:" if ap and not str(ap).startswith("com comentários") else "COMENTÁRIOS ENVIADOS:" if ap else "AINDA NÃO ENVIADO", ap or "")
+    if pl.get("quer_estilo_proprio"):   # clicou em "Criar meu próprio estilo" (2026-11-18): perguntar no chat e seguir o /video-editor-novo-padrao
+        print(f"⚠️  ELA QUER UM ESTILO PRÓPRIO (clicou em {pl['quer_estilo_proprio']}): perguntar no chat como ela quer e criar com /video-editor-novo-padrao")
+    if pl.get("estilo_salvo"):   # partiu de um estilo salvo dela (motor/estilos.py, 2026-11-18): as escolhas já estão no plano
+        print(f"- Partiu do estilo salvo dela: {pl['estilo_salvo']} (as escolhas abaixo já vieram dele)")
     escolhido, valendo = escolhas_valendo(pl)
     pj_padrao = json.load(open(os.path.join(pj, "projeto.json"), encoding="utf-8")).get("padrao")
     if escolhido and escolhido != pj_padrao:
@@ -84,13 +122,29 @@ elif cmd == "ler":
         print(f"- Fonte: {vis['fonte_marca'] or 'do padrão'}")
         print(f"- Movimento do texto: {({'nenhum': 'Sem movimento', 'suave': 'Suave', 'palavra': 'Palavra a palavra', 'maquina': 'Máquina de escrever'}).get(vis['movimento'], vis['movimento'])}")
         print(f"- Tamanho da legenda: {round((vis['legenda_escala'] or 1) * 100)}% do padrão")
-        if any(vis[k] != (pjd.get(k) or None) for k in vis):
+        print(f"- Grossura da fonte: {'do padrão' if not vis['fonte_peso_delta'] else str(vis['fonte_peso_delta']) + ' a partir do padrão'}"
+              f" · itálico: {'como o padrão' if vis['fonte_italico'] is None else 'sim' if vis['fonte_italico'] else 'não'}"
+              f" · letras: {dict(normal='Abc', maiusculas='ABC', minusculas='abc').get(vis['fonte_caixa'], 'como o padrão')}")
+        print(f"- Cantos das fotos e vídeos: {({'arredondada': 'arredondados', 'reta': 'retos'}).get(vis['bordas'], 'do padrão')}")
+        if vis.get("sem_estilo"):     # sem estilo (2026-11-19): os três itens dela; o resto é o sistema (sem_estilo.BASE)
+            import sem_estilo as _se
+            _L = vis["sem_estilo"]; _o = _se.opcoes()
+            _nj = {o["codigo"]: o["curto"] for o in _o["layouts"]}
+            print(f"- SEM ESTILO (item por item; a legenda e o resto são os do sistema, {_se.BASE}, com as variáveis acima):"
+                  f" zooms {'sim' if _L.get('zooms') is True else 'não' if _L.get('zooms') is False else '— falta'}"
+                  f" · layout {_nj.get(_L.get('layout'), '— falta')}")
+        if not visual_igual(vis, pjd):
             print(f"⚠️  CORES/FONTE/MOVIMENTO NOVOS: rodar `motor/plano.py {sys.argv[1]} visual` (grava no projeto; o storyboard recusa sem isso).")
     for q in valendo:
         op = {o["id"]: o["texto"] for o in q.get("opcoes", [])}
         r = q.get("resposta")
         r = ", ".join(op.get(x, x) for x in r) or "nenhum" if isinstance(r, list) else op.get(r, "— sem resposta")
+        if q.get("id") == "musica" and q.get("resposta") == "com":     # Com música (2026-11-16): a faixa escolhida/enviada
+            r = f"{q['arquivo']}  (gravar em edicao.json -> musica: {{\"arquivo\": \"_audio/musicas/{q['arquivo']}\", \"confirmada\": true}})" \
+                if q.get("arquivo") else "Com música — ainda sem faixa escolhida"
         print(f"- {q['titulo']}: {r}")
+        if q.get("id") == "gancho" and q.get("subtitulo"):    # subtítulo (estilo Shelby Sapp, 2026-11-19)
+            print(f"  subtítulo: {q['subtitulo']}  (gravar em edicao.json -> titulo.subtitulo; a colagem do título = 3 fotos do vídeo em titulo.colagem)")
     for i, n in sorted((pl.get("notas") or {}).items(), key=lambda x: int(x[0])):
         t = tr[int(i)] if int(i) < len(tr) else {}
         print(f"- comentário no trecho {i} ({fmt(t.get('de', 0))}–{fmt(t.get('ate', 0))}, {t.get('layout', '')}): {n}")
@@ -103,14 +157,36 @@ elif cmd == "visual":
     fpj = os.path.join(pj, "projeto.json")
     P = json.load(open(fpj, encoding="utf-8"))
     for chave, v in visual_do_plano(pl).items():
-        if v:
+        if v is not None and v != "" and v != {}:
             P[chave] = v
         else:
             P.pop(chave, None)
+    # velocidade da fala (2026-11-18): a escolhida na aba Escolhas, ou a sugerida pelo estilo (motor/velocidade.py)
+    import velocidade
+    _v_antes = P.get("aceleracao")
+    # divisão da legenda mudou (Simples <-> Blocos): as legendas do edicao.json têm outro formato e precisam ser refeitas
+    _le_antes = json.load(open(fpj, encoding="utf-8")).get("legenda_estilo")
+    if (_le_antes or None) != (P.get("legenda_estilo") or None) and os.path.exists(os.path.join(pj, "edicao.json")):
+        print(f"REFAZER LEGENDAS: a divisão da legenda mudou ({_le_antes or 'a do estilo'} → {P.get('legenda_estilo') or 'a do estilo'}). "
+              f"Rodar motor/legendas.py {sys.argv[1]} --gravar (com os destaques revisados) e depois o storyboard.")
+    _v = velocidade.para_o_video(pj, pl, P.get("padrao")) if pl.get("perguntas") else None
+    if _v is not None:
+        P["aceleracao"] = _v
     json.dump(P, open(fpj, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if _v is not None and (_v_antes is None or abs(float(_v_antes) - _v) > 0.001):
+        _tl = os.path.join(pj, "timeline.json")
+        if os.path.exists(_tl):
+            print(f"REFAZER VELOCIDADE: {_v_antes}× → {_v}×. Refazer a partir do cortes.py (cortes.py --rascunho, respiros.py --aplicar, "
+                  f"que faz o vídeo de verdade, e o que vem depois: CLAUDE.md → Ordem de dependência). Os cortes continuam os mesmos.")
+        else:
+            print(f"velocidade da fala: {_v}× (entra quando o cortes.py rodar)")
     print("cores:", P.get("cores") or "do padrão", "· fonte:", P.get("fonte_marca") or "do padrão", "· movimento:", P.get("movimento") or "nenhum",
-          "· legenda:", f"{round((P.get('legenda_escala') or 1) * 100)}% do padrão")
-    print("REFAZER: storyboard (as legendas e o gancho saem na cor, na fonte e no movimento novos; o vídeo-base não muda).")
+          "· legenda:", f"{round((P.get('legenda_escala') or 1) * 100)}% do padrão",
+          "· grossura:", f"{P.get('fonte_peso_delta') or 0:+d}", "· itálico:", {None: "como o padrão", True: "sim", False: "não"}[P.get("fonte_italico")],
+          "· letras:", {"normal": "Abc", "maiusculas": "ABC", "minusculas": "abc"}.get(P.get("fonte_caixa"), "como o padrão"),
+          "· cantos:", {"arredondada": "arredondados", "reta": "retos"}.get(P.get("bordas"), "do padrão"))
+    print("REFAZER: storyboard (as legendas e o gancho saem na cor, na fonte e no movimento novos; o vídeo-base não muda;"
+          " cantos das fotos novos refazem só os pedaços com mídia).")
 elif cmd == "padrao":
     escolhido, _ = escolhas_valendo(d.get("plano"))
     if not escolhido:
@@ -134,8 +210,8 @@ elif cmd == "padrao":
     S = json.load(open(os.path.join(os.path.dirname(os.path.dirname(pj)), "padroes", escolhido, "padrao.json"), encoding="utf-8"))
     ac = S.get("aceleracao") or {}
     print(f"padrão do projeto: {antes} → {escolhido}")
-    print(f"REFAZER: a velocidade é do padrão — recalcular a aceleração com o {escolhido} (entre {ac.get('min')}× e "
-          f"{ac.get('max')}×, alvo {ac.get('alvo_palavras_s')} palavras/s), gravar em projeto.json e rodar o cortes.py de novo "
-          f"(os cortes continuam os mesmos). O plano detalhado, as mídias e o storyboard já saem no padrão novo.")
+    print(f"REFAZER: a velocidade é a da aba Escolhas pro {escolhido} — rodar motor/plano.py {sys.argv[1]} visual (grava a "
+          f"velocidade pelo motor/velocidade.py) e o cortes.py de novo (os cortes continuam os mesmos). O plano detalhado, as "
+          f"mídias e o storyboard já saem no padrão novo.")
 else:
     sys.exit("comando: perguntas | automatico | ler | visual | padrao")

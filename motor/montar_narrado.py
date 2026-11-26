@@ -103,6 +103,120 @@ def quadros_de_video(caminho, inicio, n):
     return [fr[i % len(fr)] for i in range(n)]
 
 
+# ---------- jeito de mostrar no narrado (Amanda, 2026-11-17: "para os jeitos que não têm mídia, deixe o fundo preto") ----
+# Só a voz: onde ela apareceria, fica preto. B1 = tela preta (só a legenda); L08 celular no centro; L09 topo e L15 embaixo
+# (acima e abaixo da legenda do meio, nunca em cima dela; L09G/L15G = maiores, a legenda sai do meio); L12 cartão no fundo preto. Medidas: motor/layouts_universais.json.
+S_JEITO = None   # o padrão (posto pelo montar), pra altura da legenda no Topo maior/Embaixo maior
+
+
+JEITOS_GRANDES = {"L09G": "L09", "L15G": "L15"}   # Topo maior / Embaixo maior: a legenda sai do meio e a foto cresce
+
+
+def caixa_jeito(jeito, cy_leg, px_leg, tela, S=None):
+    """onde a imagem de um jeito fica (px: x0, y0, x1, y1), a camada do layout universal e o centro da legenda.
+    Topo/Embaixo: acima/abaixo da legenda do meio; Topo maior/Embaixo maior (Amanda, 2026-11-17: "as 2 opções de
+    tamanho"): a legenda vai pra legenda.posicao_jeitos do padrão e a foto ocupa o espaço que sobra."""
+    base_j = JEITOS_GRANDES.get(jeito, jeito)
+    U = {l["codigo"]: l for l in json.load(open(os.path.join(AQUI, "layouts_universais.json"), encoding="utf-8"))["insercao"]}
+    if base_j not in U:
+        return None, None, cy_leg
+    cam = next(c for c in U[base_j]["camadas"] if c.get("tipo") == "midia")
+    folga = px_leg * 1.1
+    if jeito in JEITOS_GRANDES and S:
+        import narrado
+        cy_leg = narrado.centro_legenda(S, px_leg, W, H, jeito)[1]
+    topo, base = tela["seguro_topo"] * H + 0.01 * H, (tela["seguro_base"] - tela.get("folga_base_texto", 0)) * H
+    ml, mr = tela["midia_esquerda"] * W, tela["midia_direita"] * W
+    if base_j == "L08":
+        cx = cam["caixa"]
+        bw, bh = (cx[2] - cx[0]) / 100 * W, (cx[3] - cx[1]) / 100 * H
+        box = [(W - bw) / 2, (H - bh) / 2, (W + bw) / 2, (H + bh) / 2]
+    elif base_j == "L09":
+        box = [ml, topo, mr, cy_leg - folga]
+    elif base_j == "L15":
+        box = [ml, cy_leg + folga, mr, base]
+    else:   # L12
+        cx = cam["caixa"]
+        box = [cx[0] / 100 * W, cx[1] / 100 * H, cx[2] / 100 * W, cx[3] / 100 * H]
+    return box, cam, cy_leg
+
+
+def midias_tela_jeito(t, cy_leg, px_leg, S):
+    """onde a imagem do jeito fica (fração da tela), pro Ajuste fino clicar e arrastar: a caixa do jeito ou a dela."""
+    j = t.get("jeito")
+    if not j or j == "B1":
+        return []
+    if t.get("caixa_jeito"):
+        c = t["caixa_jeito"]
+        return [[round(c[0] / 100, 4), round(c[1] / 100, 4), round(c[2] / 100, 4), round(c[3] / 100, 4)]]
+    from config import tela_segura
+    box, _, _ = caixa_jeito(j, cy_leg, px_leg, tela_segura(S), S)
+    return [[round(box[0] / W, 4), round(box[1] / H, 4), round(box[2] / W, 4), round(box[3] / H, 4)]] if box else []
+
+
+def quadro_jeito(q, jeito, cy_leg, px_leg, tela, caixa=None):
+    """caixa = o lugar que ela arrastou no Ajuste fino (% da tela; 2026-11-17, todo padrão): vale como ela pôs."""
+    if jeito == "B1":
+        return Image.new("RGB", (W, H))
+    box, cam, _ = caixa_jeito(jeito, cy_leg, px_leg, tela, S_JEITO)
+    if box is not None and caixa:
+        box = [caixa[0] / 100 * W, caixa[1] / 100 * H, caixa[2] / 100 * W, caixa[3] / 100 * H]
+    if box is None:
+        return q
+    bx0, by0, bx1, by1 = (round(v) for v in box)
+    bw, bh = max(bx1 - bx0, 10), max(by1 - by0, 10)
+    m = round((cam.get("moldura_pct") or 0) * W / 100)
+    r = round((cam.get("raio_pct") or 0) * W / 100)
+    # a imagem entra INTEIRA, nunca cortada (Amanda, 2026-11-17: "cortando a imagem não faz sentido"): q é a imagem
+    # original (não o quadro de tela cheia); fora do celular a caixa encolhe pro formato dela, centrada no lugar
+    if not m:
+        k = min(bw / q.width, bh / q.height)
+        nw, nh = max(round(q.width * k), 2), max(round(q.height * k), 2)
+        bx0, by0 = bx0 + (bw - nw) // 2, by0 + (bh - nh) // 2
+        bw, bh = nw, nh
+        peca = q.resize((bw, bh), Image.BICUBIC)
+    else:   # celular: a imagem inteira dentro da tela, a moldura em volta (sobra = tela escura do celular)
+        iw, ih = bw - 2 * m, bh - 2 * m
+        k = min(iw / q.width, ih / q.height)
+        im = q.resize((max(round(q.width * k), 2), max(round(q.height * k), 2)), Image.BICUBIC)
+        kf = max(iw / q.width, ih / q.height)    # o que sobra na tela do celular = a mesma foto, desfocada e escura
+        fundo = q.resize((max(round(q.width * kf), iw), max(round(q.height * kf), ih)), Image.BICUBIC)
+        fundo = fundo.crop(((fundo.width - iw) // 2, (fundo.height - ih) // 2, (fundo.width - iw) // 2 + iw, (fundo.height - ih) // 2 + ih))
+        tela_cel = Image.eval(fundo.filter(ImageFilter.GaussianBlur(max(iw // 18, 4))), lambda v: int(v * 0.55))
+        tela_cel.paste(im, ((iw - im.width) // 2, (ih - im.height) // 2))
+        mi = Image.new("L", (iw, ih), 0)
+        ImageDraw.Draw(mi).rounded_rectangle([0, 0, iw - 1, ih - 1], radius=max(r - m, 0), fill=255)
+        peca = Image.new("RGB", (bw, bh), (18, 18, 18))
+        peca.paste(tela_cel, (m, m), mi)
+    out = Image.new("RGB", (W, H))
+    mask = Image.new("L", (bw, bh), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, bw - 1, bh - 1], radius=min(r, bw // 2, bh // 2), fill=255)
+    out.paste(peca, (bx0, by0), mask)
+    return out
+
+
+def quadros_jeito(t, tempos, abs_, desde=0.0):
+    """os quadros ORIGINAIS de um trecho com jeito de mostrar (sem o corte de tela cheia): a foto inteira, ou o vídeo
+    no formato dele."""
+    arq = abs_(t["midias"]["M1"]) if (t.get("midias") or {}).get("M1") else None
+    if not arq or not os.path.exists(arq):
+        return [Image.new("RGB", (W, H))] * len(tempos)
+    if arq.lower().endswith(EXT_VIDEO):
+        r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                            "-of", "csv=p=0", arq], capture_output=True, text=True).stdout.strip().split(",")
+        vw, vh = (int(r[0]), int(r[1])) if len(r) >= 2 and r[0].isdigit() else (W, H)
+        k = min(W / vw, H / vh)
+        tw, th = max(round(vw * k / 2) * 2, 2), max(round(vh * k / 2) * 2, 2)
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t.get('inicio_midia', 0) + desde}", "-i", arq, "-vf",
+                              f"fps={FPS},scale={tw}:{th}", "-frames:v", str(len(tempos)), "-f", "rawvideo",
+                              "-pix_fmt", "rgb24", "-"], capture_output=True, stdin=subprocess.DEVNULL).stdout
+        n = len(raw) // (tw * th * 3)
+        fr = [Image.frombuffer("RGB", (tw, th), raw[i * tw * th * 3:(i + 1) * tw * th * 3]) for i in range(n)]
+        return [fr[i % len(fr)] for i in range(len(tempos))] if fr else [Image.new("RGB", (W, H))] * len(tempos)
+    im = ImageOps.exif_transpose(Image.open(arq)).convert("RGB")
+    return [im] * len(tempos)
+
+
 def quadros_n1(t, tempos, NR, abs_, desde=0.0):
     """quadros de um trecho de foto/vídeo em tela cheia, nos `tempos` (s desde o começo do trecho); `desde` = quanto
     do vídeo já passou (a imagem que sai numa transição continua de onde estava)."""
@@ -262,7 +376,7 @@ def quadro_contador(fundo, ct, t, dur, fonte, px, peso, cx, cy, cor):
 
 # ---------- som ----------
 def lufs(args):
-    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats"] + args + ["-af", "ebur128", "-f", "null", "-"],
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats"] + args + ["-vn", "-af", "ebur128", "-f", "null", "-"],
                        capture_output=True, text=True).stderr
     m = re.findall(r"I:\s+(-?[\d.]+) LUFS", r)
     return float(m[-1]) if m else None
@@ -288,7 +402,7 @@ def efeitos_narrado(E, S):
 
 
 def montar(P):
-    global FPS
+    global FPS, S_JEITO
     S, E = P.S, P.edicao()
     FPS = int((S.get("travado") or {}).get("fps_efetivo", 12))   # Amanda escolheu 8 numa comparação (2026-11-14)
     REP = max(1, FPS_ARQ // FPS)
@@ -335,7 +449,7 @@ def montar(P):
         seg = os.path.join(SEGC, chave + ".mp4")
         usadas.add(chave)
         info.append({"de": t["de"], "ate": t["ate"], "layout": t["layout"], "chave": chave, "zoom": None, "zoom_anim": None,
-                     "rosto_tela": None, "midias_tela": [], "camadas": [], "legenda_centro": leg["posicao"],
+                     "rosto_tela": None, "midias_tela": midias_tela_jeito(t, cy_leg, px_leg, S), "camadas": [], "legenda_centro": leg["posicao"],
                      "assunto": t.get("assunto"), "mov": t.get("mov")})
         segs.append(seg)
         if os.path.exists(seg):
@@ -345,12 +459,19 @@ def montar(P):
         if t["layout"] == "N1":
             if not arq or not os.path.exists(arq):
                 AVISOS.append(f"{t['de']:.1f} s: imagem que falta ({(t.get('midias') or {}).get('M1') or 'nenhuma'}) — tela preta")
-            quadros = quadros_n1(t, tempos, NR, abs_)
+            _tl = tela_segura(S)
+            S_JEITO = S
+
+            def _q(tt, ts, desde=0.0):   # jeito de mostrar escolhido na aba Mídias: a imagem inteira, fundo preto
+                if tt.get("jeito"):
+                    return [quadro_jeito(q, tt["jeito"], cy_leg, px_leg, _tl, tt.get("caixa_jeito")) for q in quadros_jeito(tt, ts, abs_, desde)]
+                return quadros_n1(tt, ts, NR, abs_, desde)
+            quadros = _q(t, tempos)
             if ant and ant.get("layout") == "N1":
                 tr = (NR.get("transicoes") or {}).get(t["entrada"], {})
                 m = max(1, round(tr.get("duracao_s", 0.3) * FPS))
                 d_ant = ant["ate"] - ant["de"]
-                antigos = quadros_n1(ant, [d_ant + x for x in tempos[:m]], NR, abs_, desde=d_ant)
+                antigos = _q(ant, [d_ant + x for x in tempos[:m]], d_ant)
                 quadros = transicao(quadros, antigos, t["entrada"], m)
         elif t["layout"] == "N2":
             ct = esp.get("contador")
@@ -413,7 +534,7 @@ def montar(P):
     EF = efeitos_narrado(E, S)
     if EF:
         def pico(arq):
-            r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", arq, "-af", "volumedetect", "-f", "null", "-"],
+            r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", arq, "-vn", "-af", "volumedetect", "-f", "null", "-"],
                                capture_output=True, text=True).stderr
             m = re.findall(r"max_volume:\s+(-?[\d.]+) dB", r)
             return float(m[-1]) if m else -6.0
@@ -448,7 +569,7 @@ def montar(P):
                 break
         print(f"volume final: {final} LUFS (alvo {AU['lufs']})")
         if final is not None and AU["lufs"] - final > 1:
-            AVISOS.append(f"o volume ficou em {final:.1f} LUFS, abaixo do alvo do padrão ({AU['lufs']}): mais que isso distorce")
+            AVISOS.append(f"o volume ficou em {final:.1f} LUFS, abaixo do alvo do estilo ({AU['lufs']}): mais que isso distorce")
     else:
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", mix, "-c:a", "aac", "-b:a", "192k", audio], check=True)
     lista = os.path.join(TMP, "lista.txt")

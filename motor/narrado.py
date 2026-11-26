@@ -33,11 +33,12 @@ LAYOUT_ESPECIAL = {"tela_cor": "N2", "colagem": "N3", "perfil": "N4"}
 EXT_VIDEO = (".mp4", ".mov", ".m4v", ".webm")
 
 
-def centro_legenda(S, px, W=1080, H=1920):
-    """centro (x, y em px) da legenda do modo narrado: na altura do padrão (legenda.posicao), centrada entre as margens
-    da área segura do editor (a da direita depende de onde o bloco termina: regras.direita_texto)."""
+def centro_legenda(S, px, W=1080, H=1920, jeito=None):
+    """centro (x, y em px) da legenda do modo narrado: na altura do padrão (legenda.posicao; no Topo e no Embaixo,
+    legenda.posicao_jeitos, pra foto crescer), centrada entre as margens da área segura do editor (a da direita depende
+    de onde o bloco termina: regras.direita_texto)."""
     tela = tela_segura(S)
-    cy = S["legenda"]["posicao"] * H
+    cy = ((S["legenda"].get("posicao_jeitos") or {}).get(jeito) or S["legenda"]["posicao"]) * H
     dr = regras.direita_texto(tela, (cy + px * 0.6) / H)
     return round((tela["seguro_esquerda"] + dr) / 2 * W), round(cy)
 
@@ -132,6 +133,12 @@ def planejar(P):
                 f = fixas.get(round(a, 2), f)
                 t = {"de": a, "ate": b, "layout": "N1", "assunto": aid, "lugar": lid,
                      "midias": {"M1": f} if f else {}, "video": bool(f and f.lower().endswith(EXT_VIDEO))}
+                _jt = (lugares.get(lid) or lugares.get(aid, {})).get("estilo_escolhido")
+                if _jt and _jt != "L01":     # jeito de mostrar escolhido na aba Mídias (Amanda, 2026-11-17)
+                    t["jeito"] = _jt
+                    _cd = (lugares.get(lid) or lugares.get(aid, {})).get("caixa_dela")
+                    if _cd:                  # o lugar que ela arrastou no Ajuste fino (vale pro lugar inteiro)
+                        t["caixa_jeito"] = _cd
                 if t["video"]:     # o mesmo vídeo em várias trocas continua de onde parou, nunca repete o começo
                     t["inicio_midia"] = round(INICIO.get(f, 0) + usado.get(f, 0), 3)
                     usado[f] = usado.get(f, 0) + (b - a)

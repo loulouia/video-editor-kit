@@ -1,0 +1,27 @@
+{
+ "_sobre": "Palavras em destaque de fábrica (Amanda, 2026-11-19: \"aplicável para TODOS os estilos, esses atuais e próximos\"): o estilo que não tem palavras_chave no padrao.json usa estas (as do estilo Amanda 2, medidas nas referências do PLAYBOOK §3.1). Lido por config.palavras_chave_de.",
+ "palavras_chave": {
+  "posicao": 0.47,
+  "posicao_fundo_mesclado": 0.64,
+  "pequena_px": 46,
+  "espacamento_pequena": "-0.03em",
+  "principal_min_px": 110,
+  "principal_max_px": 250,
+  "largura_alvo_px": 700,
+  "espacamento_principal": "-0.045em",
+  "folga": 0.04,
+  "empilhar_acima_de_caracteres": 12,
+  "sombra": "0 4px 24px rgba(0,0,0,.30)",
+  "altura_linha_principal": 0.11,
+  "altura_linha_pequena": 0.03,
+  "entrada": {
+   "duracao": 0.22,
+   "desfoque_px": 14,
+   "sobe_px": 14
+  },
+  "saida": {
+   "duracao": 0.18,
+   "desfoque_px": 10
+  }
+ }
+}

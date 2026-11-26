@@ -15,7 +15,7 @@ import numpy as np
 sys_path_done = False
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from config import HYPERFRAMES_VERSION
+from config import HYPERFRAMES_VERSION, hyperframes
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--bruto", required=True)
@@ -49,7 +49,7 @@ def person_masks(frames):
     for f in frames:
         p.stdin.write(cv2.resize(f, (w, h)).tobytes())
     p.stdin.close(); p.wait()
-    subprocess.run(["npx", "-y", f"hyperframes@{HYPERFRAMES_VERSION}", "remove-background", src, "-o", out], capture_output=True, check=True)
+    subprocess.run([*hyperframes(), "remove-background", src, "-o", out], capture_output=True, check=True)
     raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-c:v", "libvpx-vp9", "-i", out, "-vf", "format=rgba,alphaextract",
                           "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.uint8).reshape(-1, h, w)[: len(frames)] > 128

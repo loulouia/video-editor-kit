@@ -1,1303 +1,1309 @@
 {
- "nome": "amanda-dinamico",
- "versao": "0.8",
- "status": "em criação",
- "_sobre": "Padrão em criação. Decidido: layouts e medidas, legenda base, fonte, ritmo, áudio e transições. Motor pronto (PLAYBOOK §8). Falta: o primeiro teste com um bruto. Regras e porquês em PLAYBOOK.md.",
- "layouts": {
-  "bases": [
-   {
-    "codigo": "B1",
-    "nome": "Talking head limpo",
-    "nome_simples": "Você falando (enquadramento normal)",
-    "medidas": {
-     "recorte": {
-      "tipo": "vídeo original inteiro",
-      "caixa": [
-       0,
-       0,
-       100,
-       100
+  "nome": "amanda-dinamico",
+  "versao": "0.8",
+  "status": "em criação",
+  "_sobre": "Padrão em criação. Decidido: layouts e medidas, legenda base, fonte, ritmo, áudio e transições. Motor pronto (PLAYBOOK §8). Falta: o primeiro teste com um bruto. Regras e porquês em PLAYBOOK.md.",
+  "layouts": {
+    "bases": [
+      {
+        "codigo": "B1",
+        "nome": "Talking head limpo",
+        "nome_simples": "Você falando (enquadramento normal)",
+        "medidas": {
+          "recorte": {
+            "tipo": "vídeo original inteiro",
+            "caixa": [
+              0,
+              0,
+              100,
+              100
+            ],
+            "topo_cabeca": [
+              20,
+              30
+            ]
+          }
+        },
+        "camadas": [
+          {
+            "tipo": "pessoa"
+          }
+        ],
+        "legenda_centro": 67
+      },
+      {
+        "codigo": "B2",
+        "nome": "Talking head preto e branco",
+        "nome_simples": "Você falando em preto e branco",
+        "medidas": {
+          "recorte": {
+            "tipo": "vídeo original inteiro, preto e branco",
+            "caixa": [
+              0,
+              0,
+              100,
+              100
+            ],
+            "topo_cabeca": [
+              28,
+              32
+            ]
+          }
+        },
+        "camadas": [
+          {
+            "tipo": "pessoa",
+            "pb": true
+          }
+        ],
+        "legenda_centro": 67,
+        "legenda_centro_obs": "não medido nas referências; confirmar no primeiro teste"
+      },
+      {
+        "codigo": "B3",
+        "nome": "Zoom (punch-in)",
+        "nome_simples": "Zoom em você (frase de impacto)",
+        "medidas": {
+          "recorte": {
+            "tipo": "vídeo original com zoom ~1,2×",
+            "caixa": [
+              0,
+              0,
+              100,
+              100
+            ],
+            "topo_cabeca": [
+              19,
+              23
+            ]
+          }
+        },
+        "camadas": [
+          {
+            "tipo": "pessoa",
+            "zoom": 1.2,
+            "topo_cabeca": 21
+          }
+        ],
+        "legenda_centro": 67,
+        "legenda_centro_obs": "não medido nas referências; confirmar no primeiro teste"
+      },
+      {
+        "codigo": "B4",
+        "nome": "Tela preta só com texto",
+        "nome_simples": "Tela preta só com o texto",
+        "medidas": {
+          "fundo": "preto",
+          "texto": [
+            15,
+            30,
+            85,
+            60
+          ]
+        },
+        "camadas": [
+          {
+            "tipo": "cor",
+            "cor": "#000000"
+          }
+        ],
+        "legenda_centro": 50
+      }
+    ],
+    "insercao": [
+      {
+        "codigo": "L01",
+        "nome": "B-roll em tela cheia, só a voz",
+        "nome_simples": "Imagem ou vídeo na tela inteira (só a sua voz)",
+        "placeholders": [
+          "midia_tela_cheia"
+        ],
+        "medidas": {
+          "midia": [
+            0,
+            0,
+            100,
+            100
+          ]
+        },
+        "camadas": [
+          {
+            "tipo": "midia",
+            "placeholder": "midia_tela_cheia",
+            "caixa": [
+              0,
+              0,
+              100,
+              100
+            ],
+            "ajuste": "cobrir"
+          }
+        ],
+        "legenda_centro": 51
+      },
+      {
+        "codigo": "L07",
+        "nome": "Gravação de tela do celular em tela cheia",
+        "nome_simples": "Gravação de tela do celular",
+        "placeholders": [
+          "gravacao_tela"
+        ],
+        "medidas": {
+          "card": {
+            "caixa": [
+              10,
+              3,
+              90,
+              93
+            ],
+            "raio": 4
+          },
+          "midia_obs": "gravação de tela do celular num card arredondado sobre o talking head"
+        },
+        "camadas": [
+          {
+            "tipo": "pessoa"
+          },
+          {
+            "tipo": "midia",
+            "placeholder": "gravacao_tela",
+            "caixa": [
+              10,
+              3,
+              90,
+              93
+            ],
+            "ajuste": "cobrir",
+            "raio_pct": 4,
+            "sombra": true,
+            "pode_cobrir_rosto": true
+          }
+        ],
+        "legenda_centro": 65
+      },
+      {
+        "codigo": "L08",
+        "nome": "Celular (mockup) entrando",
+        "nome_simples": "Celular entrando na tela",
+        "placeholders": [
+          "tela_do_celular"
+        ],
+        "medidas": {
+          "card": {
+            "caixa": [
+              29.9,
+              25.5,
+              76.1,
+              74.5
+            ],
+            "obs": "mockup de celular com moldura, quase no centro (3% à direita, pra não tocar o rosto dela, que fica à esquerda) — Amanda, 2026-11-17: metade do tamanho de antes e depois +40%; antes: [34,1,100,71], à direita, cortado na borda"
+          },
+          "recorte": {
+            "tipo": "talking head atrás, à esquerda"
+          }
+        },
+        "camadas": [
+          {
+            "tipo": "pessoa",
+            "rosto_x": 0.16
+          },
+          {
+            "tipo": "midia",
+            "placeholder": "tela_do_celular",
+            "caixa": [
+              29.9,
+              25.5,
+              76.1,
+              74.5
+            ],
+            "ajuste": "cobrir",
+            "moldura_pct": 1.1,
+            "raio_pct": 6.3,
+            "sombra": true
+          }
+        ],
+        "legenda_centro": 80,
+        "legenda_centro_obs": "abaixo do celular (o celular vai até 74,5%)"
+      },
+      {
+        "codigo": "L09",
+        "nome": "Print no topo sobre o talking head",
+        "nome_simples": "Topo",
+        "placeholders": [
+          "print_1",
+          "print_2",
+          "print_3"
+        ],
+        "medidas": {
+          "prints": [
+            [
+              10,
+              17,
+              90,
+              37
+            ],
+            [
+              8,
+              37,
+              92,
+              56
+            ],
+            [
+              5,
+              56,
+              95,
+              79
+            ]
+          ],
+          "midia_obs": "1 a 3 prints empilhados de cima pra baixo, 75–90% da largura; com 1 print: card arredondado [16.5, 4, 83.5, 60], centrado (era [25, 4, 92, 60], medido na hailey 34.5; centrado pela Amanda em 2026-11-21)",
+          "recorte": {
+            "tipo": "talking head atrás"
+          }
+        },
+        "camadas": [
+          {
+            "tipo": "pessoa"
+          },
+          {
+            "tipo": "midia",
+            "placeholder": "print_1",
+            "caixa": [
+              10,
+              17,
+              90,
+              37
+            ],
+            "ajuste": "conter",
+            "raio_pct": 2,
+            "sombra": true,
+            "caixa_sozinho": [
+              16.5,
+              4,
+              83.5,
+              60
+            ]
+          },
+          {
+            "tipo": "midia",
+            "placeholder": "print_2",
+            "caixa": [
+              8,
+              37,
+              92,
+              56
+            ],
+            "ajuste": "conter",
+            "raio_pct": 2,
+            "sombra": true,
+            "opcional": true
+          },
+          {
+            "tipo": "midia",
+            "placeholder": "print_3",
+            "caixa": [
+              5,
+              56,
+              95,
+              79
+            ],
+            "ajuste": "conter",
+            "raio_pct": 2,
+            "sombra": true,
+            "opcional": true
+          }
+        ],
+        "legenda_centro": 65
+      },
+      {
+        "codigo": "L11",
+        "nome": "Card de vídeo sobre fundo claro",
+        "nome_simples": "Você em moldura sobre fundo claro",
+        "placeholders": [
+          "video_card"
+        ],
+        "medidas": {
+          "card": {
+            "caixa": [
+              10,
+              8,
+              90,
+              81
+            ],
+            "raio": 0,
+            "obs": "moldura com sombra sobre fundo claro texturizado"
+          }
+        },
+        "camadas": [
+          {
+            "tipo": "cor",
+            "cor": "#ECE8E2",
+            "textura": true
+          },
+          {
+            "tipo": "midia",
+            "placeholder": "video_card",
+            "caixa": [
+              10,
+              8,
+              90,
+              81
+            ],
+            "ajuste": "cobrir",
+            "sombra": true
+          }
+        ],
+        "legenda_centro": 35,
+        "legenda_centro_obs": "não medido nas referências; confirmar no primeiro teste"
+      },
+      {
+        "codigo": "L12",
+        "nome": "Card no fundo preto com etiqueta",
+        "nome_simples": "Imagem em cartão no fundo preto",
+        "placeholders": [
+          "midia_card",
+          "etiqueta"
+        ],
+        "medidas": {
+          "card": {
+            "caixa": [
+              5,
+              26,
+              93,
+              73
+            ],
+            "raio": 4
+          },
+          "etiqueta": [
+            5,
+            22,
+            60,
+            26
+          ],
+          "legenda": [
+            5,
+            74,
+            95,
+            78
+          ],
+          "fundo": "preto"
+        },
+        "camadas": [
+          {
+            "tipo": "cor",
+            "cor": "#000000"
+          },
+          {
+            "tipo": "midia",
+            "placeholder": "midia_card",
+            "caixa": [
+              5,
+              26,
+              93,
+              73
+            ],
+            "ajuste": "cobrir",
+            "raio_pct": 4
+          }
+        ],
+        "legenda_centro": 80,
+        "legenda_centro_obs": "abaixo do card (o card vai até ~73%); 76 encostava no card — ajustado no c0286"
+      },
+      {
+        "codigo": "L13",
+        "nome": "3 imagens horizontais no fundo",
+        "nome_simples": "Três imagens empilhadas",
+        "placeholders": [
+          "midia_1",
+          "midia_2",
+          "midia_3"
+        ],
+        "medidas": {
+          "midias": [
+            [
+              0,
+              0,
+              100,
+              34
+            ],
+            [
+              0,
+              34,
+              100,
+              67
+            ],
+            [
+              0,
+              67,
+              100,
+              100
+            ]
+          ],
+          "midia_obs": "3 faixas de largura toda, ~1/3 da altura cada, coladas"
+        },
+        "camadas": [
+          {
+            "tipo": "midia",
+            "placeholder": "midia_1",
+            "caixa": [
+              0,
+              0,
+              100,
+              34
+            ],
+            "ajuste": "cobrir"
+          },
+          {
+            "tipo": "midia",
+            "placeholder": "midia_2",
+            "caixa": [
+              0,
+              34,
+              100,
+              67
+            ],
+            "ajuste": "cobrir"
+          },
+          {
+            "tipo": "midia",
+            "placeholder": "midia_3",
+            "caixa": [
+              0,
+              67,
+              100,
+              100
+            ],
+            "ajuste": "cobrir"
+          }
+        ],
+        "legenda_centro": 50,
+        "legenda_centro_obs": "não medido nas referências; confirmar no primeiro teste"
+      },
+      {
+        "codigo": "L14",
+        "nome": "Cartela de título/logo",
+        "nome_simples": "Logo ou título na tela inteira",
+        "placeholders": [
+          "imagem_logo"
+        ],
+        "medidas": {
+          "midia": [
+            0,
+            0,
+            100,
+            100
+          ],
+          "midia_obs": "logo/cartela centralizada sobre cor sólida"
+        },
+        "camadas": [
+          {
+            "tipo": "midia",
+            "placeholder": "imagem_logo",
+            "caixa": [
+              0,
+              0,
+              100,
+              100
+            ],
+            "ajuste": "cobrir"
+          }
+        ],
+        "legenda_centro": 50,
+        "legenda_centro_obs": "não medido nas referências; confirmar no primeiro teste"
+      },
+      {
+        "codigo": "L15",
+        "nome": "Fotos/logos um por vez, grandes, fora do rosto",
+        "nome_simples": "Embaixo",
+        "placeholders": [
+          "logo_1",
+          "logo_2",
+          "logo_3",
+          "logo_4"
+        ],
+        "medidas": {
+          "logos": [
+            [
+              8,
+              11,
+              55,
+              26
+            ],
+            [
+              45,
+              19,
+              92,
+              33
+            ]
+          ],
+          "midia_obs": "fotos retas lado a lado na base (64–90% da altura), abaixo do queixo; topo (6–30%) só se a base não couber",
+          "recorte": {
+            "tipo": "talking head",
+            "topo_cabeca": [
+              26,
+              28
+            ]
+          }
+        },
+        "camadas": [
+          {
+            "tipo": "pessoa"
+          },
+          {
+            "tipo": "midia",
+            "placeholder": "logo_1",
+            "caixa": [
+              8,
+              11,
+              55,
+              26
+            ],
+            "ajuste": "conter"
+          },
+          {
+            "tipo": "midia",
+            "placeholder": "logo_2",
+            "caixa": [
+              45,
+              19,
+              92,
+              33
+            ],
+            "ajuste": "conter",
+            "opcional": true
+          },
+          {
+            "tipo": "midia",
+            "placeholder": "logo_3",
+            "caixa": [
+              4,
+              30,
+              40,
+              42
+            ],
+            "ajuste": "conter",
+            "opcional": true
+          },
+          {
+            "tipo": "midia",
+            "placeholder": "logo_4",
+            "caixa": [
+              60,
+              4,
+              95,
+              16
+            ],
+            "ajuste": "conter",
+            "opcional": true
+          }
+        ],
+        "legenda_centro": 86,
+        "legenda_centro_obs": "abaixo da imagem (a zona dela vai até 76% — com 80% a legenda encostava)",
+        "fila": {
+          "placeholders": [
+            "logo_1",
+            "logo_2",
+            "logo_3",
+            "logo_4"
+          ],
+          "ordem": [
+            "base",
+            "topo"
+          ],
+          "zona_base": [
+            4,
+            40,
+            96,
+            76
+          ],
+          "zona_topo": [
+            4,
+            5,
+            96,
+            30
+          ],
+          "folga_rosto": 3,
+          "altura_min": 12,
+          "por_linha": 3,
+          "espaco": 2,
+          "ajuste": "cobrir",
+          "raio_pct": 2.5,
+          "sombra": true,
+          "obs": "decisão da Amanda (2026-11-09): fotos de pessoas/obras que ela FALA uma a uma entram UMA POR VEZ, grandes, na parte de baixo, cada uma na hora do nome (o plano divide o trecho pelas palavras). Logos/ícones que ela não fala um a um (\"a IA tá aqui como uma ferramenta\" → ChatGPT, Claude, Gemz) entram JUNTOS, lado a lado, menores (até ~13% da altura), com animação leve (entram em sequência subindo e flutuam devagar). Nunca cobrem o rosto.",
+          "altura_max_varias": 13,
+          "animacao_varias": {
+            "intervalo_s": 0.18,
+            "entrada_s": 0.35,
+            "sobe_px": 30,
+            "flutua_px": 8,
+            "periodo_s": 2.4
+          }
+        }
+      },
+      {
+        "codigo": "L16",
+        "nome": "Matéria em tela cheia",
+        "nome_simples": "Matéria na tela inteira",
+        "placeholders": [
+          "print_materia"
+        ],
+        "medidas": {
+          "midia": [
+            0,
+            0,
+            100,
+            100
+          ],
+          "midia_obs": "matéria em tela cheia, com leve zoom"
+        },
+        "camadas": [
+          {
+            "tipo": "midia",
+            "placeholder": "print_materia",
+            "caixa": [
+              0,
+              0,
+              100,
+              100
+            ],
+            "ajuste": "cobrir",
+            "zoom_lento": 1.08
+          }
+        ],
+        "legenda_centro": 50,
+        "legenda_centro_obs": "não medido nas referências; confirmar no primeiro teste"
+      },
+      {
+        "codigo": "L17",
+        "nome": "Amanda como b-roll",
+        "nome_simples": "Vídeo seu de bastidor (b-roll)",
+        "placeholders": [
+          "video_amanda"
+        ],
+        "medidas": {
+          "midia": [
+            0,
+            0,
+            100,
+            100
+          ]
+        },
+        "camadas": [
+          {
+            "tipo": "midia",
+            "placeholder": "video_amanda",
+            "caixa": [
+              0,
+              0,
+              100,
+              100
+            ],
+            "ajuste": "cobrir"
+          }
+        ],
+        "legenda_centro": 50
+      },
+      {
+        "codigo": "L19",
+        "nome": "Print/vídeo à frente dela, sobreposto",
+        "nome_simples": "Print ou vídeo à sua frente, sobrepondo (você atrás)",
+        "placeholders": [
+          "midia_frente"
+        ],
+        "medidas": {
+          "midia_obs": "decisão da Amanda (2026-11-09): o print ou vídeo fica À FRENTE dela, sobrepondo o talking head, na zona livre abaixo do queixo (ou acima da cabeça se não couber), o maior possível; nunca tela cheia nem fundo preto; nunca cobre o rosto"
+        },
+        "camadas": [
+          {
+            "tipo": "pessoa"
+          },
+          {
+            "tipo": "midia",
+            "placeholder": "midia_frente",
+            "caixa": [
+              6,
+              48,
+              94,
+              80
+            ],
+            "ajuste": "conter"
+          }
+        ],
+        "fila": {
+          "placeholders": [
+            "midia_frente"
+          ],
+          "ordem": [
+            "base",
+            "topo"
+          ],
+          "zona_base": [
+            6,
+            40,
+            94,
+            76
+          ],
+          "zona_topo": [
+            6,
+            5,
+            94,
+            30
+          ],
+          "folga_rosto": 2,
+          "altura_min": 14,
+          "por_linha": 1,
+          "espaco": 2,
+          "raio_pct": 3,
+          "sombra": true
+        },
+        "legenda_centro": 86,
+        "legenda_centro_obs": "abaixo da imagem (a zona dela vai até 76% — com 80% a legenda encostava)"
+      },
+      {
+        "codigo": "L20",
+        "nome": "Tela verde: recorte na frente da mídia",
+        "nome_simples": "Tela verde: você recortada na frente da imagem",
+        "placeholders": [
+          "midia_fundo"
+        ],
+        "medidas": {
+          "midia": [
+            0,
+            0,
+            100,
+            100
+          ],
+          "midia_obs": "mídia vertical: tela cheia. Outro formato: cortada pra encher a tela; com \"ajuste\": \"conter\" (escolhido na aba Mídias, ou gravação de tela) fica inteira, sobre fundo preto, no espaço livre do lado oposto a ela",
+          "recorte": {
+            "altura_pct": 40,
+            "obs": "ela sem fundo, do topo da cabeça até a base do recorte, ocupando 40% da altura da tela; 9 posições (topo/meio/base × esquerda/meio/direita); corpo inteiro no vídeo → cortada da cintura/peito pra cima (topo da cabeça + 1,8 × altura do rosto, decisão da Amanda 2026-11-10)"
+          }
+        },
+        "camadas": [
+          {
+            "tipo": "cor",
+            "cor": "#000000"
+          },
+          {
+            "tipo": "midia",
+            "placeholder": "midia_fundo",
+            "caixa": [
+              0,
+              0,
+              100,
+              100
+            ],
+            "ajuste": "cobrir",
+            "livre_do_recorte": true
+          },
+          {
+            "tipo": "recorte",
+            "altura_pct": 40,
+            "posicao": "base-direita",
+            "topo_cabeca_no_topo": 8,
+            "margem_lateral": 0,
+            "corte_cabecas": 1.8
+          }
+        ],
+        "legenda_centro": 48,
+        "legenda_centro_por_posicao": {
+          "topo": 66,
+          "meio": 82,
+          "base": 48
+        },
+        "legenda_centro_obs": "a legenda sai do rosto sozinha (gerar_layouts.py); confirmar no primeiro teste",
+        "recorte": true,
+        "so_com_pedido": true
+      }
+    ],
+    "_medidas": "caixas em % da tela (x0, y0, x1, y1), medidas nos editados (analise/layouts/medidas/); confirmar no primeiro teste",
+    "_camadas": "Receita de cada layout pro motor (motor/montar_layouts.py), desenhada em ordem: cor (fundo), pessoa (o vídeo dela inteiro; pb = preto e branco; zoom + topo_cabeca em %), midia (placeholder na caixa; ajuste cobrir|conter|largura; raio_pct = % da largura da tela; sombra; moldura_pct = moldura de celular; inclinacao em graus; zoom_lento; opcional; caixa_sozinho = caixa quando só ela é usada) e recorte (ela recortada: a escala põe o topo da cabeça no topo da caixa e o corpo até a base da caixa; centro do rosto no centro da caixa; lado esquerda|direita espelha a caixa; com altura_pct = tela verde, L20: ela sem fundo com essa altura do topo da cabeça à base do recorte, numa das 9 posições \"topo|meio|base-esquerda|meio|direita\" — posicao do trecho ou do layout; livre_do_recorte na mídia = com ajuste conter ela fica inteira no espaço livre do lado oposto a ela). legenda_centro = centro do bloco de legenda em % da altura (PLAYBOOK §3.1). L15 logo_3/logo_4 e todas as inclinações: estimados, confirmar no primeiro teste. pode_cobrir_rosto = a mídia pode ficar na frente do rosto (L07: a gravação de tela cobre o talking head); nos outros, o motor avisa.",
+    "recorte_so_com_pedido": "Layout com recorte (fundo dela removido) = só a tela verde (L20): só entra se a Amanda pedir, marcando o opcional \"Tela verde\" na aba Plano. Sem pedido, o plano usa só layouts sem recorte e nenhum recorte é feito."
+  },
+  "aceleracao": {
+    "min": 1.1,
+    "max": 1.2,
+    "alvo_palavras_s": 3.9,
+    "_sobre": "fator calculado em cada bruto, já sem as pausas; vai no plano pra aprovação"
+  },
+  "ritmo": {
+    "pausa_corte_s": 0.3,
+    "pausas_mantidas_max": 2,
+    "primeira_palavra_s": 0.0,
+    "troca_imagem_mediana_s": 2.0,
+    "troca_imagem_max_s": 6.0,
+    "troca_imagem_excecao": "gravação de tela explicando algo",
+    "base_max_fracao": 0.3,
+    "base_seguida_max_s": 7.0,
+    "jump_cut_cada_s": 3.0,
+    "jump_cut": "alterna enquadramento normal e zoom",
+    "zoom_forte": {
+      "escala": 1.2,
+      "por_video": [
+        1,
+        2
       ],
-      "topo_cabeca": [
-       20,
-       30
-      ]
-     }
+      "quando": "frase de impacto"
     },
-    "camadas": [
-     {
-      "tipo": "pessoa"
-     }
-    ],
-    "legenda_centro": 67
-   },
-   {
-    "codigo": "B2",
-    "nome": "Talking head preto e branco",
-    "nome_simples": "Você falando em preto e branco",
-    "medidas": {
-     "recorte": {
-      "tipo": "vídeo original inteiro, preto e branco",
-      "caixa": [
-       0,
-       0,
-       100,
-       100
+    "preto_e_branco": "opcional, só quando a Amanda pedir",
+    "jump_cut_zoom": 1.1,
+    "_jump_cut_zoom": "zoom do enquadramento alternado nos jump cuts (não medido; confirmar no primeiro teste). O motor alterna sozinho nos cortes das bases B1; edicao.json -> \"jump_cut\": false desliga",
+    "_sobre": "Decidido pela Amanda em 2026-11-08 (PLAYBOOK §4). O Claude aplica no plano (tempos dos trechos); o motor alterna o zoom dos jump cuts.",
+    "zooms": {
+      "enquadramentos": [
+        1.0,
+        1.35,
+        1.7
       ],
-      "topo_cabeca": [
-       28,
-       32
-      ]
-     }
+      "cada_s": 2.5,
+      "fechado_na_frase_forte": true,
+      "max_mesmo_s": 3.0,
+      "animado": {
+        "ganho": 0.15,
+        "frase_longa_s": 3.0,
+        "alterna": "in_out"
+      },
+      "_sobre": "EM TESTE (Amanda, 2026-11-09, valores fortalecidos no mesmo dia — 1,1/1,25 não se viam): trecho só falando alterna 3 enquadramentos por CORTE SECO a cada ~2–3 s, nas pausas: normal 1,0× (corpo inteiro) · médio ~1,35× (cintura pra cima) · fechado ~1,7× (rosto e ombros, o punch-in da frase de impacto = bloco de legenda com palavra grande); nunca o mesmo duas vezes seguidas; frase longa (≥3 s) ganha zoom ANIMADO lento, alternando zoom in (1,0→1,15×) e zoom out (1,15→1,0×). Vídeo gravado em 1080×1920: o fechado perde um pouco de nitidez — pra punch-in nítido, gravar em 4K."
     },
-    "camadas": [
-     {
-      "tipo": "pessoa",
-      "pb": true
-     }
-    ],
-    "legenda_centro": 67,
-    "legenda_centro_obs": "não medido nas referências; confirmar no primeiro teste"
-   },
-   {
-    "codigo": "B3",
-    "nome": "Zoom (punch-in)",
-    "nome_simples": "Zoom em você (frase de impacto)",
-    "medidas": {
-     "recorte": {
-      "tipo": "vídeo original com zoom ~1,2×",
-      "caixa": [
-       0,
-       0,
-       100,
-       100
-      ],
-      "topo_cabeca": [
-       19,
-       23
-      ]
-     }
+    "base_estourada": "tempo só falando acima de base_seguida_max_s ou base_max_fracao = faltam mídias E cortes de zoom (zooms acima) — buscar/pedir mídias, nunca inventar layout"
+  },
+  "audio": {
+    "_sobre": "PLAYBOOK §5. motor/montar_layouts.py mixa a música (só confirmada) e normaliza em lufs.",
+    "lufs": -14,
+    "musica": {
+      "modo": "opcional, sempre confirmada com a Amanda no plano",
+      "biblioteca": "_audio/musicas",
+      "sugerir": 3,
+      "abaixo_da_voz_db": 18,
+      "_volume": "ponto de partida; confirmar no primeiro vídeo com música",
+      "edicao": "musica: {arquivo, confirmada: true} — sem confirmada: true o motor não coloca",
+      "fade_saida_s": 1.5
     },
-    "camadas": [
-     {
-      "tipo": "pessoa",
-      "zoom": 1.2,
-      "topo_cabeca": 21
-     }
-    ],
-    "legenda_centro": 67,
-    "legenda_centro_obs": "não medido nas referências; confirmar no primeiro teste"
-   },
-   {
-    "codigo": "B4",
-    "nome": "Tela preta só com texto",
-    "nome_simples": "Tela preta só com o texto",
-    "medidas": {
-     "fundo": "preto",
-     "texto": [
-      15,
-      30,
-      85,
-      60
-     ]
+    "efeitos_sonoros": {
+      "_sobre": "PLAYBOOK §5 (decidido pela Amanda em 2026-11-10). Opcional \"Efeitos sonoros\" na aba Plano (edicao.json -> \"efeitos_sonoros\": true); sem isso, nenhum. motor/efeitos_sonoros.py escolhe os momentos, o montar_layouts.py mixa. Som = arquivo de _audio/efeitos que começa com o nome do uso (whoosh-1-…, whoosh-2-…: alterna). O pico do som cai no momento do gatilho. abaixo_da_voz_db = quanto abaixo do volume da voz. No storyboard ela tira ou põe som em cada cartão (edicao.json -> efeitos_forcados).",
+      "biblioteca": "_audio/efeitos",
+      "intervalo_min_s": 5.0,
+      "max_por_minuto": 8,
+      "gatilhos": [
+        {
+          "quando": "final_preto",
+          "som": "impacto",
+          "abaixo_da_voz_db": 6,
+          "prioridade": 1
+        },
+        {
+          "quando": "zoom_forte",
+          "som": "impacto",
+          "abaixo_da_voz_db": 8,
+          "prioridade": 2
+        },
+        {
+          "quando": "flash_branco",
+          "som": "flash",
+          "abaixo_da_voz_db": 8,
+          "prioridade": 3
+        },
+        {
+          "quando": "trecho_com_som",
+          "_sobre": "trecho do plano com \"som\": \"notificacao\" (print de conversa/mensagem) ou outro uso",
+          "abaixo_da_voz_db": 8,
+          "prioridade": 4
+        },
+        {
+          "quando": "numero_grande",
+          "som": "pop",
+          "abaixo_da_voz_db": 10,
+          "prioridade": 5,
+          "_sobre": "palavra grande da legenda (|2) com número"
+        },
+        {
+          "quando": "celular",
+          "som": "swipe",
+          "layouts": [
+            "L08"
+          ],
+          "abaixo_da_voz_db": 10,
+          "prioridade": 6
+        },
+        {
+          "quando": "entrada_midia",
+          "som": "whoosh",
+          "so_depois_de_base_s": 4.0,
+          "abaixo_da_voz_db": 12,
+          "prioridade": 7,
+          "_sobre": "entra foto/vídeo/print depois de pelo menos ~4 s só ela falando"
+        },
+        {
+          "quando": "tema",
+          "som": "dinheiro",
+          "palavras": [
+            "dinheiro",
+            "faturou",
+            "faturamento",
+            "faturar",
+            "lucro",
+            "milhões",
+            "milhão",
+            "mil reais",
+            "reais",
+            "r$",
+            "vendeu",
+            "vender",
+            "vendas",
+            "grana",
+            "ganhou"
+          ],
+          "abaixo_da_voz_db": 12,
+          "max_s": 1.6,
+          "prioridade": 8
+        },
+        {
+          "quando": "tema",
+          "som": "relogio",
+          "palavras": [
+            "prazo",
+            "tempo",
+            "dias",
+            "horas",
+            "minutos",
+            "todo dia",
+            "rápido",
+            "demora",
+            "atrasado"
+          ],
+          "abaixo_da_voz_db": 14,
+          "max_s": 1.5,
+          "prioridade": 9
+        },
+        {
+          "quando": "tema",
+          "som": "vidro",
+          "palavras": [
+            "quebrou",
+            "quebrar",
+            "acabou",
+            "morreu",
+            "morta",
+            "morto",
+            "destruiu",
+            "fim"
+          ],
+          "abaixo_da_voz_db": 12,
+          "max_s": 1.2,
+          "prioridade": 9
+        }
+      ],
+      "so_com_pedido": [
+        "riser",
+        "suspense"
+      ],
+      "_so_com_pedido": "riser (termina no momento da revelação) e suspense só entram quando ela põe no storyboard (botão + som)"
     },
-    "camadas": [
-     {
-      "tipo": "cor",
-      "cor": "#000000"
-     }
-    ],
-    "legenda_centro": 50
-   }
-  ],
-  "insercao": [
-   {
-    "codigo": "L01",
-    "nome": "B-roll em tela cheia, só a voz",
-    "nome_simples": "Imagem ou vídeo na tela inteira (só a sua voz)",
-    "placeholders": [
-     "midia_tela_cheia"
-    ],
-    "medidas": {
-     "midia": [
-      0,
-      0,
-      100,
-      100
-     ]
+    "efeitos_sonoros_padrao": "nenhum por padrão: só com o opcional \"Efeitos sonoros\" marcado na aba Plano"
+  },
+  "transicoes": {
+    "_sobre": "PLAYBOOK §5. Flash branco e final preto: motor/gerar_layouts.py.",
+    "padrao": "corte seco",
+    "flash_branco": {
+      "modo": "opcional",
+      "por_video_max": 2,
+      "quadros": [
+        2,
+        4
+      ],
+      "quando": "momento de virada",
+      "edicao": "flash_branco: [segundos do corte]"
     },
-    "camadas": [
-     {
-      "tipo": "midia",
-      "placeholder": "midia_tela_cheia",
-      "caixa": [
-       0,
-       0,
-       100,
-       100
-      ],
-      "ajuste": "cobrir"
-     }
-    ],
-    "legenda_centro": 51
-   },
-   {
-    "codigo": "L07",
-    "nome": "Gravação de tela do celular em tela cheia",
-    "nome_simples": "Gravação de tela do celular",
-    "placeholders": [
-     "gravacao_tela"
-    ],
-    "medidas": {
-     "card": {
-      "caixa": [
-       10,
-       3,
-       90,
-       93
-      ],
-      "raio": 4
-     },
-     "midia_obs": "gravação de tela do celular num card arredondado sobre o talking head"
-    },
-    "camadas": [
-     {
-      "tipo": "pessoa"
-     },
-     {
-      "tipo": "midia",
-      "placeholder": "gravacao_tela",
-      "caixa": [
-       10,
-       3,
-       90,
-       93
-      ],
-      "ajuste": "cobrir",
-      "raio_pct": 4,
-      "sombra": true,
-      "pode_cobrir_rosto": true
-     }
-    ],
-    "legenda_centro": 65
-   },
-   {
-    "codigo": "L08",
-    "nome": "Celular (mockup) entrando",
-    "nome_simples": "Celular entrando na tela",
-    "placeholders": [
-     "tela_do_celular"
-    ],
-    "medidas": {
-     "card": {
-      "caixa": [
-       34,
-       1,
-       100,
-       71
-      ],
-      "obs": "mockup de celular com moldura, à direita, cortado na borda"
-     },
-     "recorte": {
-      "tipo": "talking head atrás, à esquerda"
-     }
-    },
-    "camadas": [
-     {
-      "tipo": "pessoa",
-      "rosto_x": 0.16
-     },
-     {
-      "tipo": "midia",
-      "placeholder": "tela_do_celular",
-      "caixa": [
-       34,
-       1,
-       100,
-       71
-      ],
-      "ajuste": "cobrir",
-      "moldura_pct": 2.2,
-      "raio_pct": 9,
-      "sombra": true
-     }
-    ],
-    "legenda_centro": 80,
-    "legenda_centro_obs": "abaixo do celular (o celular vai até ~71%); 67 caía em cima da tela — ajustado no c0286"
-   },
-   {
-    "codigo": "L09",
-    "nome": "Print no topo sobre o talking head",
-    "nome_simples": "Prints no alto, você atrás",
-    "placeholders": [
-     "print_1",
-     "print_2",
-     "print_3"
-    ],
-    "medidas": {
-     "prints": [
-      [
-       10,
-       17,
-       90,
-       37
-      ],
-      [
-       8,
-       37,
-       92,
-       56
-      ],
-      [
-       5,
-       56,
-       95,
-       79
-      ]
-     ],
-     "midia_obs": "1 a 3 prints empilhados de cima pra baixo, 75–90% da largura; com 1 print: card arredondado [25, 4, 92, 60] (hailey 34.5)",
-     "recorte": {
-      "tipo": "talking head atrás"
-     }
-    },
-    "camadas": [
-     {
-      "tipo": "pessoa"
-     },
-     {
-      "tipo": "midia",
-      "placeholder": "print_1",
-      "caixa": [
-       10,
-       17,
-       90,
-       37
-      ],
-      "ajuste": "conter",
-      "raio_pct": 2,
-      "sombra": true,
-      "caixa_sozinho": [
-       25,
-       4,
-       92,
-       60
-      ]
-     },
-     {
-      "tipo": "midia",
-      "placeholder": "print_2",
-      "caixa": [
-       8,
-       37,
-       92,
-       56
-      ],
-      "ajuste": "conter",
-      "raio_pct": 2,
-      "sombra": true,
-      "opcional": true
-     },
-     {
-      "tipo": "midia",
-      "placeholder": "print_3",
-      "caixa": [
-       5,
-       56,
-       95,
-       79
-      ],
-      "ajuste": "conter",
-      "raio_pct": 2,
-      "sombra": true,
-      "opcional": true
-     }
-    ],
-    "legenda_centro": 65
-   },
-   {
-    "codigo": "L11",
-    "nome": "Card de vídeo sobre fundo claro",
-    "nome_simples": "Você em moldura sobre fundo claro",
-    "placeholders": [
-     "video_card"
-    ],
-    "medidas": {
-     "card": {
-      "caixa": [
-       10,
-       8,
-       90,
-       81
-      ],
-      "raio": 0,
-      "obs": "moldura com sombra sobre fundo claro texturizado"
-     }
-    },
-    "camadas": [
-     {
-      "tipo": "cor",
-      "cor": "#ECE8E2",
-      "textura": true
-     },
-     {
-      "tipo": "midia",
-      "placeholder": "video_card",
-      "caixa": [
-       10,
-       8,
-       90,
-       81
-      ],
-      "ajuste": "cobrir",
-      "sombra": true
-     }
-    ],
-    "legenda_centro": 35,
-    "legenda_centro_obs": "não medido nas referências; confirmar no primeiro teste"
-   },
-   {
-    "codigo": "L12",
-    "nome": "Card no fundo preto com etiqueta",
-    "nome_simples": "Imagem em cartão no fundo preto",
-    "placeholders": [
-     "midia_card",
-     "etiqueta"
-    ],
-    "medidas": {
-     "card": {
-      "caixa": [
-       5,
-       26,
-       93,
-       73
-      ],
-      "raio": 4
-     },
-     "etiqueta": [
-      5,
-      22,
-      60,
-      26
-     ],
-     "legenda": [
-      5,
-      74,
-      95,
-      78
-     ],
-     "fundo": "preto"
-    },
-    "camadas": [
-     {
-      "tipo": "cor",
-      "cor": "#000000"
-     },
-     {
-      "tipo": "midia",
-      "placeholder": "midia_card",
-      "caixa": [
-       5,
-       26,
-       93,
-       73
-      ],
-      "ajuste": "cobrir",
-      "raio_pct": 4
-     }
-    ],
-    "legenda_centro": 80,
-    "legenda_centro_obs": "abaixo do card (o card vai até ~73%); 76 encostava no card — ajustado no c0286"
-   },
-   {
-    "codigo": "L13",
-    "nome": "3 imagens horizontais no fundo",
-    "nome_simples": "Três imagens empilhadas",
-    "placeholders": [
-     "midia_1",
-     "midia_2",
-     "midia_3"
-    ],
-    "medidas": {
-     "midias": [
-      [
-       0,
-       0,
-       100,
-       34
-      ],
-      [
-       0,
-       34,
-       100,
-       67
-      ],
-      [
-       0,
-       67,
-       100,
-       100
-      ]
-     ],
-     "midia_obs": "3 faixas de largura toda, ~1/3 da altura cada, coladas"
-    },
-    "camadas": [
-     {
-      "tipo": "midia",
-      "placeholder": "midia_1",
-      "caixa": [
-       0,
-       0,
-       100,
-       34
-      ],
-      "ajuste": "cobrir"
-     },
-     {
-      "tipo": "midia",
-      "placeholder": "midia_2",
-      "caixa": [
-       0,
-       34,
-       100,
-       67
-      ],
-      "ajuste": "cobrir"
-     },
-     {
-      "tipo": "midia",
-      "placeholder": "midia_3",
-      "caixa": [
-       0,
-       67,
-       100,
-       100
-      ],
-      "ajuste": "cobrir"
-     }
-    ],
-    "legenda_centro": 50,
-    "legenda_centro_obs": "não medido nas referências; confirmar no primeiro teste"
-   },
-   {
-    "codigo": "L14",
-    "nome": "Cartela de título/logo",
-    "nome_simples": "Logo ou título na tela inteira",
-    "placeholders": [
-     "imagem_logo"
-    ],
-    "medidas": {
-     "midia": [
-      0,
-      0,
-      100,
-      100
-     ],
-     "midia_obs": "logo/cartela centralizada sobre cor sólida"
-    },
-    "camadas": [
-     {
-      "tipo": "midia",
-      "placeholder": "imagem_logo",
-      "caixa": [
-       0,
-       0,
-       100,
-       100
-      ],
-      "ajuste": "cobrir"
-     }
-    ],
-    "legenda_centro": 50,
-    "legenda_centro_obs": "não medido nas referências; confirmar no primeiro teste"
-   },
-   {
-    "codigo": "L15",
-    "nome": "Fotos/logos um por vez, grandes, fora do rosto",
-    "nome_simples": "Fotos embaixo de você",
-    "placeholders": [
-     "logo_1",
-     "logo_2",
-     "logo_3",
-     "logo_4"
-    ],
-    "medidas": {
-     "logos": [
-      [
-       8,
-       11,
-       55,
-       26
-      ],
-      [
-       45,
-       19,
-       92,
-       33
-      ]
-     ],
-     "midia_obs": "fotos retas lado a lado na base (64–90% da altura), abaixo do queixo; topo (6–30%) só se a base não couber",
-     "recorte": {
-      "tipo": "talking head",
-      "topo_cabeca": [
-       26,
-       28
-      ]
-     }
-    },
-    "camadas": [
-     {
-      "tipo": "pessoa"
-     },
-     {
-      "tipo": "midia",
-      "placeholder": "logo_1",
-      "caixa": [
-       8,
-       11,
-       55,
-       26
-      ],
-      "ajuste": "conter"
-     },
-     {
-      "tipo": "midia",
-      "placeholder": "logo_2",
-      "caixa": [
-       45,
-       19,
-       92,
-       33
-      ],
-      "ajuste": "conter",
-      "opcional": true
-     },
-     {
-      "tipo": "midia",
-      "placeholder": "logo_3",
-      "caixa": [
-       4,
-       30,
-       40,
-       42
-      ],
-      "ajuste": "conter",
-      "opcional": true
-     },
-     {
-      "tipo": "midia",
-      "placeholder": "logo_4",
-      "caixa": [
-       60,
-       4,
-       95,
-       16
-      ],
-      "ajuste": "conter",
-      "opcional": true
-     }
-    ],
-    "legenda_centro": 86,
-    "legenda_centro_obs": "abaixo da imagem (a zona dela vai até 76% — com 80% a legenda encostava)",
-    "fila": {
-     "placeholders": [
-      "logo_1",
-      "logo_2",
-      "logo_3",
-      "logo_4"
-     ],
-     "ordem": [
-      "base",
-      "topo"
-     ],
-     "zona_base": [
-      4,
-      40,
-      96,
-      76
-     ],
-     "zona_topo": [
-      4,
-      5,
-      96,
-      30
-     ],
-     "folga_rosto": 3,
-     "altura_min": 12,
-     "por_linha": 3,
-     "espaco": 2,
-     "ajuste": "cobrir",
-     "raio_pct": 2.5,
-     "sombra": true,
-     "obs": "decisão da Amanda (2026-11-09): fotos de pessoas/obras que ela FALA uma a uma entram UMA POR VEZ, grandes, na parte de baixo, cada uma na hora do nome (o plano divide o trecho pelas palavras). Logos/ícones que ela não fala um a um (\"a IA tá aqui como uma ferramenta\" → ChatGPT, Claude, Gemz) entram JUNTOS, lado a lado, menores (até ~13% da altura), com animação leve (entram em sequência subindo e flutuam devagar). Nunca cobrem o rosto.",
-     "altura_max_varias": 13,
-     "animacao_varias": {
-      "intervalo_s": 0.18,
-      "entrada_s": 0.35,
-      "sobe_px": 30,
-      "flutua_px": 8,
-      "periodo_s": 2.4
-     }
+    "dissolve": false,
+    "final_preto": {
+      "modo": "opcional",
+      "texto": "palavra do CTA",
+      "edicao": "final_preto: {de, texto}",
+      "px_max": 300,
+      "largura_max": 0.85,
+      "centro": 0.45,
+      "maiusculas": true
     }
-   },
-   {
-    "codigo": "L16",
-    "nome": "Matéria em tela cheia",
-    "nome_simples": "Matéria na tela inteira",
-    "placeholders": [
-     "print_materia"
-    ],
-    "medidas": {
-     "midia": [
-      0,
-      0,
-      100,
-      100
-     ],
-     "midia_obs": "matéria em tela cheia, com leve zoom"
-    },
-    "camadas": [
-     {
-      "tipo": "midia",
-      "placeholder": "print_materia",
-      "caixa": [
-       0,
-       0,
-       100,
-       100
-      ],
-      "ajuste": "cobrir",
-      "zoom_lento": 1.08
-     }
-    ],
-    "legenda_centro": 50,
-    "legenda_centro_obs": "não medido nas referências; confirmar no primeiro teste"
-   },
-   {
-    "codigo": "L17",
-    "nome": "Amanda como b-roll",
-    "nome_simples": "Vídeo seu de bastidor (b-roll)",
-    "placeholders": [
-     "video_amanda"
-    ],
-    "medidas": {
-     "midia": [
-      0,
-      0,
-      100,
-      100
-     ]
-    },
-    "camadas": [
-     {
-      "tipo": "midia",
-      "placeholder": "video_amanda",
-      "caixa": [
-       0,
-       0,
-       100,
-       100
-      ],
-      "ajuste": "cobrir"
-     }
-    ],
-    "legenda_centro": 50
-   },
-   {
-    "codigo": "L19",
-    "nome": "Print/vídeo à frente dela, sobreposto",
-    "nome_simples": "Print ou vídeo à sua frente, sobrepondo (você atrás)",
-    "placeholders": [
-     "midia_frente"
-    ],
-    "medidas": {
-     "midia_obs": "decisão da Amanda (2026-11-09): o print ou vídeo fica À FRENTE dela, sobrepondo o talking head, na zona livre abaixo do queixo (ou acima da cabeça se não couber), o maior possível; nunca tela cheia nem fundo preto; nunca cobre o rosto"
-    },
-    "camadas": [
-     {
-      "tipo": "pessoa"
-     },
-     {
-      "tipo": "midia",
-      "placeholder": "midia_frente",
-      "caixa": [
-       6,
-       48,
-       94,
-       80
-      ],
-      "ajuste": "conter"
-     }
-    ],
-    "fila": {
-     "placeholders": [
-      "midia_frente"
-     ],
-     "ordem": [
-      "base",
-      "topo"
-     ],
-     "zona_base": [
-      6,
-      40,
-      94,
-      76
-     ],
-     "zona_topo": [
-      6,
-      5,
-      94,
-      30
-     ],
-     "folga_rosto": 2,
-     "altura_min": 14,
-     "por_linha": 1,
-     "espaco": 2,
-     "raio_pct": 3,
-     "sombra": true
-    },
-    "legenda_centro": 86,
-    "legenda_centro_obs": "abaixo da imagem (a zona dela vai até 76% — com 80% a legenda encostava)"
-   },
-   {
-    "codigo": "L20",
-    "nome": "Tela verde: recorte na frente da mídia",
-    "nome_simples": "Tela verde: você recortada na frente da imagem",
-    "placeholders": [
-     "midia_fundo"
-    ],
-    "medidas": {
-     "midia": [
-      0,
-      0,
-      100,
-      100
-     ],
-     "midia_obs": "mídia vertical: tela cheia. Outro formato: cortada pra encher a tela; com \"ajuste\": \"conter\" (escolhido na aba Mídias, ou gravação de tela) fica inteira, sobre fundo preto, no espaço livre do lado oposto a ela",
-     "recorte": {
-      "altura_pct": 40,
-      "obs": "ela sem fundo, do topo da cabeça até a base do recorte, ocupando 40% da altura da tela; 9 posições (topo/meio/base × esquerda/meio/direita); corpo inteiro no vídeo → cortada da cintura/peito pra cima (topo da cabeça + 1,8 × altura do rosto, decisão da Amanda 2026-11-10)"
-     }
-    },
-    "camadas": [
-     {
-      "tipo": "cor",
-      "cor": "#000000"
-     },
-     {
-      "tipo": "midia",
-      "placeholder": "midia_fundo",
-      "caixa": [
-       0,
-       0,
-       100,
-       100
-      ],
-      "ajuste": "cobrir",
-      "livre_do_recorte": true
-     },
-     {
-      "tipo": "recorte",
-      "altura_pct": 40,
-      "posicao": "base-direita",
-      "topo_cabeca_no_topo": 8,
-      "margem_lateral": 0,
-      "corte_cabecas": 1.8
-     }
-    ],
-    "legenda_centro": 48,
-    "legenda_centro_por_posicao": {
-     "topo": 66,
-     "meio": 82,
-     "base": 48
-    },
-    "legenda_centro_obs": "a legenda sai do rosto sozinha (gerar_layouts.py); confirmar no primeiro teste",
-    "recorte": true,
-    "so_com_pedido": true
-   }
-  ],
-  "_medidas": "caixas em % da tela (x0, y0, x1, y1), medidas nos editados (analise/layouts/medidas/); confirmar no primeiro teste",
-  "_camadas": "Receita de cada layout pro motor (motor/montar_layouts.py), desenhada em ordem: cor (fundo), pessoa (o vídeo dela inteiro; pb = preto e branco; zoom + topo_cabeca em %), midia (placeholder na caixa; ajuste cobrir|conter|largura; raio_pct = % da largura da tela; sombra; moldura_pct = moldura de celular; inclinacao em graus; zoom_lento; opcional; caixa_sozinho = caixa quando só ela é usada) e recorte (ela recortada: a escala põe o topo da cabeça no topo da caixa e o corpo até a base da caixa; centro do rosto no centro da caixa; lado esquerda|direita espelha a caixa; com altura_pct = tela verde, L20: ela sem fundo com essa altura do topo da cabeça à base do recorte, numa das 9 posições \"topo|meio|base-esquerda|meio|direita\" — posicao do trecho ou do layout; livre_do_recorte na mídia = com ajuste conter ela fica inteira no espaço livre do lado oposto a ela). legenda_centro = centro do bloco de legenda em % da altura (PLAYBOOK §3.1). L15 logo_3/logo_4 e todas as inclinações: estimados, confirmar no primeiro teste. pode_cobrir_rosto = a mídia pode ficar na frente do rosto (L07: a gravação de tela cobre o talking head); nos outros, o motor avisa.",
-  "recorte_so_com_pedido": "Layout com recorte (fundo dela removido) = só a tela verde (L20): só entra se a Amanda pedir, marcando o opcional \"Tela verde\" na aba Plano. Sem pedido, o plano usa só layouts sem recorte e nenhum recorte é feito."
- },
- "aceleracao": {
-  "min": 1.1,
-  "max": 1.2,
-  "alvo_palavras_s": 3.9,
-  "_sobre": "fator calculado em cada bruto, já sem as pausas; vai no plano pra aprovação"
- },
- "ritmo": {
-  "pausa_corte_s": 0.3,
-  "pausas_mantidas_max": 2,
-  "primeira_palavra_s": 0.0,
-  "troca_imagem_mediana_s": 2.0,
-  "troca_imagem_max_s": 6.0,
-  "troca_imagem_excecao": "gravação de tela explicando algo",
-  "base_max_fracao": 0.3,
-  "base_seguida_max_s": 7.0,
-  "jump_cut_cada_s": 3.0,
-  "jump_cut": "alterna enquadramento normal e zoom",
-  "zoom_forte": {
-   "escala": 1.2,
-   "por_video": [
-    1,
-    2
-   ],
-   "quando": "frase de impacto"
   },
-  "preto_e_branco": "opcional, só quando a Amanda pedir",
-  "jump_cut_zoom": 1.1,
-  "_jump_cut_zoom": "zoom do enquadramento alternado nos jump cuts (não medido; confirmar no primeiro teste). O motor alterna sozinho nos cortes das bases B1; edicao.json -> \"jump_cut\": false desliga",
-  "_sobre": "Decidido pela Amanda em 2026-11-08 (PLAYBOOK §4). O Claude aplica no plano (tempos dos trechos); o motor alterna o zoom dos jump cuts.",
-  "zooms": {
-   "enquadramentos": [
-    1.0,
-    1.35,
-    1.7
-   ],
-   "cada_s": 2.5,
-   "fechado_na_frase_forte": true,
-   "max_mesmo_s": 3.0,
-   "animado": {
-    "ganho": 0.15,
-    "frase_longa_s": 3.0,
-    "alterna": "in_out"
-   },
-   "_sobre": "EM TESTE (Amanda, 2026-11-09, valores fortalecidos no mesmo dia — 1,1/1,25 não se viam): trecho só falando alterna 3 enquadramentos por CORTE SECO a cada ~2–3 s, nas pausas: normal 1,0× (corpo inteiro) · médio ~1,35× (cintura pra cima) · fechado ~1,7× (rosto e ombros, o punch-in da frase de impacto = bloco de legenda com palavra grande); nunca o mesmo duas vezes seguidas; frase longa (≥3 s) ganha zoom ANIMADO lento, alternando zoom in (1,0→1,15×) e zoom out (1,15→1,0×). Vídeo gravado em 1080×1920: o fechado perde um pouco de nitidez — pra punch-in nítido, gravar em 4K."
+  "recursos": {
+    "layouts": true,
+    "efeito_negativo": "opcional",
+    "musica": "opcional (confirmar sempre)",
+    "flash_branco": "opcional",
+    "final_preto": "opcional"
   },
-  "base_estourada": "tempo só falando acima de base_seguida_max_s ou base_max_fracao = faltam mídias E cortes de zoom (zooms acima) — buscar/pedir mídias, nunca inventar layout"
- },
- "audio": {
-  "_sobre": "PLAYBOOK §5. motor/montar_layouts.py mixa a música (só confirmada) e normaliza em lufs.",
-  "lufs": -14,
-  "musica": {
-   "modo": "opcional, sempre confirmada com a Amanda no plano",
-   "biblioteca": "_audio/musicas",
-   "sugerir": 3,
-   "abaixo_da_voz_db": 18,
-   "_volume": "ponto de partida; confirmar no primeiro vídeo com música",
-   "edicao": "musica: {arquivo, confirmada: true} — sem confirmada: true o motor não coloca",
-   "fade_saida_s": 1.5
+  "legenda": {
+    "_sobre": "Tamanhos medidos nas referências (PLAYBOOK §3, analise.md §3.6); confirmar no primeiro teste. Posição: legenda_centro de cada layout.",
+    "efeito_negativo": {
+      "modo": "por legenda",
+      "onde": "normalmente palavras-chave e textos maiores; sem regra fixa",
+      "edicao": "legendas_negativo"
+    },
+    "tamanho_px": 62,
+    "palavras_max": 3,
+    "linhas_max": 1,
+    "caracteres_por_linha": 24,
+    "_palavras_max": "bloco simples: 1–3 palavras numa linha (PLAYBOOK §3.1); o motor divide sozinho o que passar (motor/legenda_divide.py). Amanda, 2026-11-12",
+    "espacamento": "-0.02em",
+    "gigante_px": 120,
+    "gancho_px": 48,
+    "composta": {
+      "_sobre": "Bloco com palavras em 3 tamanhos, em até 2 grupos de frase (PLAYBOOK §3.1); lido por motor/legenda_composta.py.",
+      "fracao_blocos": 0.18,
+      "pequena_px": 62,
+      "razao_media": 1.45,
+      "razao": 2.1,
+      "largura_max": 0.82,
+      "largura_linha": 1.0,
+      "espacamento_pequena": -0.02,
+      "espacamento_grande": -0.045,
+      "folga_em": 0.1,
+      "vao_grupos_em": 0.15,
+      "degrau": 0.12,
+      "vao_inicio_max": 0.4,
+      "distancia_em": 0.15,
+      "distancia_mesmo_tamanho_em": 0.15,
+      "encaixe_altas": true,
+      "_encaixe_altas": "decisão da Amanda (2026-11-09): duas médias/grandes seguidas — a de baixo sai da escadinha quando uma letra alta/pingo dela pode subir AO LADO da palavra de cima, nas pontas (antes do começo ou depois do fim), na distância mínima de tinta ('lead / frio': o pingo do 'i' ao lado do 'l'); o encaixe mais perto da escadinha; sem descer a linha nem passar da largura máxima"
+    },
+    "efeitos_fonte": {
+      "italico": "opcional por palavra/frase (pendente: arquivo itálico)",
+      "negativo": "opcional por legenda (edicao.json -> legendas_negativo)",
+      "contorno": "opcional (pendente no motor)"
+    },
+    "animacoes_fonte": {
+      "maquina_de_escrever": "opcional por palavra/frase (pendente no motor)"
+    },
+    "sombra": {
+      "opacidade": 0.35,
+      "desfoque_px": 6,
+      "desce_px": 3,
+      "_sobre": "sombra leve (PLAYBOOK §3); não vale no efeito negativo"
+    },
+    "fim_extra_s": 0.25
   },
-  "efeitos_sonoros": {
-   "_sobre": "PLAYBOOK §5 (decidido pela Amanda em 2026-11-10). Opcional \"Efeitos sonoros\" na aba Plano (edicao.json -> \"efeitos_sonoros\": true); sem isso, nenhum. motor/efeitos_sonoros.py escolhe os momentos, o montar_layouts.py mixa. Som = arquivo de _audio/efeitos que começa com o nome do uso (whoosh-1-…, whoosh-2-…: alterna). O pico do som cai no momento do gatilho. abaixo_da_voz_db = quanto abaixo do volume da voz. No storyboard ela tira ou põe som em cada cartão (edicao.json -> efeitos_forcados).",
-   "biblioteca": "_audio/efeitos",
-   "intervalo_min_s": 5.0,
-   "max_por_minuto": 8,
-   "gatilhos": [
-    {
-     "quando": "final_preto",
-     "som": "impacto",
-     "abaixo_da_voz_db": 6,
-     "prioridade": 1
+  "fonte": {
+    "arquivo": "fontes/HelveticaNowDisplay-ExtraBold.ttf",
+    "peso": 800
+  },
+  "tela": {
+    "folga_rosto": 0.02,
+    "_sobre": "área segura (topo/base: fração da altura; esquerda/direita: fração da largura) e folga entre legenda e rosto; nada cobre o rosto (PLAYBOOK §0). Laterais: área segura do editor (motor/config.py -> AREA_SEGURA), igual pra todo padrão."
+  },
+  "textos": {
+    "etiqueta": {
+      "px": 40,
+      "cor": "#000000",
+      "fundo": "#FFD400",
+      "raio_px": 6,
+      "_sobre": "etiqueta amarela (etiqueta do L12; antes também o ano do L03, removido na v0.8)"
     },
-    {
-     "quando": "zoom_forte",
-     "som": "impacto",
-     "abaixo_da_voz_db": 8,
-     "prioridade": 2
+    "nome": {
+      "px": 44,
+      "cor": "#FFFFFF",
+      "_sobre": "nome da pessoa citada (V6), branco com a sombra da legenda"
     },
-    {
-     "quando": "flash_branco",
-     "som": "flash",
-     "abaixo_da_voz_db": 8,
-     "prioridade": 3
-    },
-    {
-     "quando": "trecho_com_som",
-     "_sobre": "trecho do plano com \"som\": \"notificacao\" (print de conversa/mensagem) ou outro uso",
-     "abaixo_da_voz_db": 8,
-     "prioridade": 4
-    },
-    {
-     "quando": "numero_grande",
-     "som": "pop",
-     "abaixo_da_voz_db": 10,
-     "prioridade": 5,
-     "_sobre": "palavra grande da legenda (|2) com número"
-    },
-    {
-     "quando": "celular",
-     "som": "swipe",
-     "layouts": [
-      "L08"
-     ],
-     "abaixo_da_voz_db": 10,
-     "prioridade": 6
-    },
-    {
-     "quando": "entrada_midia",
-     "som": "whoosh",
-     "so_depois_de_base_s": 4.0,
-     "abaixo_da_voz_db": 12,
-     "prioridade": 7,
-     "_sobre": "entra foto/vídeo/print depois de pelo menos ~4 s só ela falando"
-    },
-    {
-     "quando": "tema",
-     "som": "dinheiro",
-     "palavras": [
-      "dinheiro",
-      "faturou",
-      "faturamento",
-      "faturar",
-      "lucro",
-      "milhões",
-      "milhão",
-      "mil reais",
-      "reais",
-      "r$",
-      "vendeu",
-      "vender",
-      "vendas",
-      "grana",
-      "ganhou"
-     ],
-     "abaixo_da_voz_db": 12,
-     "max_s": 1.6,
-     "prioridade": 8
-    },
-    {
-     "quando": "tema",
-     "som": "relogio",
-     "palavras": [
-      "prazo",
-      "tempo",
-      "dias",
-      "horas",
-      "minutos",
-      "todo dia",
-      "rápido",
-      "demora",
-      "atrasado"
-     ],
-     "abaixo_da_voz_db": 14,
-     "max_s": 1.5,
-     "prioridade": 9
-    },
-    {
-     "quando": "tema",
-     "som": "vidro",
-     "palavras": [
-      "quebrou",
-      "quebrar",
-      "acabou",
-      "morreu",
-      "morta",
-      "morto",
-      "destruiu",
-      "fim"
-     ],
-     "abaixo_da_voz_db": 12,
-     "max_s": 1.2,
-     "prioridade": 9
+    "_nome_pessoa": "decisão da Amanda (2026-11-09): o nome da pessoa citada entra como bloco de LEGENDA (mesma fonte e design, palavra grande), nunca etiqueta amarela",
+    "gancho": {
+      "px": 76,
+      "topo": 15,
+      "lados": 9,
+      "entrelinha": 1.08,
+      "espacamento": -0.02,
+      "duracao_s": 4.0,
+      "_sobre": "título do começo escolhido na aba Escolhas (LG5, variação sem caixa): no alto, centralizado, na fonte e na cor do texto do vídeo, igual à prévia do celular da aba Escolhas (2026-11-11)"
     }
-   ],
-   "so_com_pedido": [
-    "riser",
-    "suspense"
-   ],
-   "_so_com_pedido": "riser (termina no momento da revelação) e suspense só entram quando ela põe no storyboard (botão + som)"
   },
-  "efeitos_sonoros_padrao": "nenhum por padrão: só com o opcional \"Efeitos sonoros\" marcado na aba Plano"
- },
- "transicoes": {
-  "_sobre": "PLAYBOOK §5. Flash branco e final preto: motor/gerar_layouts.py.",
-  "padrao": "corte seco",
-  "flash_branco": {
-   "modo": "opcional",
-   "por_video_max": 2,
-   "quadros": [
-    2,
-    4
-   ],
-   "quando": "momento de virada",
-   "edicao": "flash_branco: [segundos do corte]"
+  "capa": {
+    "_sobre": "Capa do post (motor/post.py; decisão da Amanda, 2026-11-10): ela escolhe o quadro (12 candidatos do vídeo gravado) e a cor da caixa (branca ou preta) na aba Entrega; título do gancho no meio da tela, com a fonte \"Classic\" do Instagram (Instagram Sans — procurada nas fontes instaladas, nunca vai no pacote; sem ela, a fonte do padrão), em caixas arredondadas por linha como o texto com fundo do Instagram; nunca em cima do rosto e dentro do recorte 4:5 do perfil (zona_4x5).",
+    "estilo": "caixa_linhas",
+    "posicao": "meio",
+    "fonte_sistema": [
+      "Instagram Sans Medium.ttf",
+      "Instagram Sans.ttf"
+    ],
+    "px": 64,
+    "px_min": 44,
+    "linhas_max": 3,
+    "largura_max": 0.8,
+    "entrelinha": 1.22,
+    "folga_px": 16,
+    "raio_fator": 0.32,
+    "maiusculas": false,
+    "cores": {
+      "branca": {
+        "fundo": "#FFFFFF",
+        "cor": "#000000"
+      },
+      "preta": {
+        "fundo": "#000000",
+        "cor": "#FFFFFF"
+      }
+    },
+    "cor_padrao": "branca",
+    "zona_4x5": [
+      0.148,
+      0.852
+    ],
+    "folga_rosto": 0.025
   },
-  "dissolve": false,
-  "final_preto": {
-   "modo": "opcional",
-   "texto": "palavra do CTA",
-   "edicao": "final_preto: {de, texto}",
-   "px_max": 300,
-   "largura_max": 0.85,
-   "centro": 0.45,
-   "maiusculas": true
-  }
- },
- "recursos": {
-  "layouts": true,
-  "efeito_negativo": "opcional",
-  "musica": "opcional (confirmar sempre)",
-  "flash_branco": "opcional",
-  "final_preto": "opcional"
- },
- "legenda": {
-  "_sobre": "Tamanhos medidos nas referências (PLAYBOOK §3, analise.md §3.6); confirmar no primeiro teste. Posição: legenda_centro de cada layout.",
-  "efeito_negativo": {
-   "modo": "por legenda",
-   "onde": "normalmente palavras-chave e textos maiores; sem regra fixa",
-   "edicao": "legendas_negativo"
+  "filtros": {
+    "_sobre": "Filtros do vídeo inteiro (decisão da Amanda, 2026-11-10: a etapa de cor virou \"Filtros\"). Ela escolhe na aba Escolhas vendo a miniatura do próprio vídeo em cada um (motor/filtros.py); projeto.json -> \"filtro\": id. Aplicado no A-roll (cortes.py) e na capa (post.py). {RAIZ} = pasta do projeto. Direto ao resultado: corrigir_lavado se o medir_cor.py disser lavado, senão original.",
+    "lista": [
+      {
+        "id": "original",
+        "nome": "Original",
+        "ffmpeg": null
+      },
+      {
+        "id": "corrigir_lavado",
+        "nome": "Corrigir lavado",
+        "ffmpeg": "lut3d='{RAIZ}/padroes/amanda/cor/lavado.cube'",
+        "so_se_lavado": true,
+        "_sobre": "só pra vídeo com cor apagada (medir_cor.py); em vídeo normal deixa a pele laranja"
+      },
+      {
+        "id": "quente",
+        "nome": "Quente",
+        "ffmpeg": "colortemperature=temperature=4800:mix=0.6,eq=saturation=1.08"
+      },
+      {
+        "id": "frio",
+        "nome": "Frio",
+        "ffmpeg": "colortemperature=temperature=7800:mix=0.6"
+      },
+      {
+        "id": "vivido",
+        "nome": "Vívido",
+        "ffmpeg": "eq=contrast=1.12:saturation=1.35:brightness=0.01"
+      },
+      {
+        "id": "suave",
+        "nome": "Suave",
+        "ffmpeg": "eq=contrast=0.88:saturation=0.9:brightness=0.03,curves=all='0/0.06 1/0.97'"
+      },
+      {
+        "id": "cinema",
+        "nome": "Cinema",
+        "ffmpeg": "colorbalance=rs=-0.08:gs=-0.02:bs=0.10:rh=0.10:gh=0.03:bh=-0.08,eq=contrast=1.08:saturation=1.05"
+      },
+      {
+        "id": "vintage",
+        "nome": "Vintage",
+        "ffmpeg": "curves=preset=vintage,eq=saturation=0.85"
+      },
+      {
+        "id": "pb",
+        "nome": "Preto e branco",
+        "ffmpeg": "hue=s=0,eq=contrast=1.15"
+      }
+    ]
   },
-  "tamanho_px": 62,
-  "palavras_max": 3,
-  "linhas_max": 1,
-  "caracteres_por_linha": 24,
-  "_palavras_max": "bloco simples: 1–3 palavras numa linha (PLAYBOOK §3.1); o motor divide sozinho o que passar (motor/legenda_divide.py). Amanda, 2026-11-12",
-  "espacamento": "-0.02em",
-  "gigante_px": 120,
-  "gancho_px": 48,
-  "composta": {
-   "_sobre": "Bloco com palavras em 3 tamanhos, em até 2 grupos de frase (PLAYBOOK §3.1); lido por motor/legenda_composta.py.",
-   "fracao_blocos": 0.18,
-   "pequena_px": 62,
-   "razao_media": 1.45,
-   "razao": 2.1,
-   "largura_max": 0.82,
-   "largura_linha": 1.0,
-   "espacamento_pequena": -0.02,
-   "espacamento_grande": -0.045,
-   "folga_em": 0.1,
-   "vao_grupos_em": 0.15,
-   "degrau": 0.12,
-   "vao_inicio_max": 0.4,
-   "distancia_em": 0.15,
-   "distancia_mesmo_tamanho_em": 0.15,
-   "encaixe_altas": true,
-   "_encaixe_altas": "decisão da Amanda (2026-11-09): duas médias/grandes seguidas — a de baixo sai da escadinha quando uma letra alta/pingo dela pode subir AO LADO da palavra de cima, nas pontas (antes do começo ou depois do fim), na distância mínima de tinta ('lead / frio': o pingo do 'i' ao lado do 'l'); o encaixe mais perto da escadinha; sem descer a linha nem passar da largura máxima"
-  },
-  "efeitos_fonte": {
-   "italico": "opcional por palavra/frase (pendente: arquivo itálico)",
-   "negativo": "opcional por legenda (edicao.json -> legendas_negativo)",
-   "contorno": "opcional (pendente no motor)"
-  },
-  "animacoes_fonte": {
-   "maquina_de_escrever": "opcional por palavra/frase (pendente no motor)"
-  },
-  "sombra": {
-   "opacidade": 0.35,
-   "desfoque_px": 6,
-   "desce_px": 3,
-   "_sobre": "sombra leve (PLAYBOOK §3); não vale no efeito negativo"
-  },
-  "fim_extra_s": 0.25
- },
- "fonte": {
-  "arquivo": "fontes/HelveticaNowDisplay-ExtraBold.ttf",
-  "peso": 800
- },
- "tela": {
-  "folga_rosto": 0.02,
-  "_sobre": "área segura (topo/base: fração da altura; esquerda/direita: fração da largura) e folga entre legenda e rosto; nada cobre o rosto (PLAYBOOK §0). Laterais: área segura do editor (motor/config.py -> AREA_SEGURA), igual pra todo padrão."
- },
- "textos": {
-  "etiqueta": {
-   "px": 40,
-   "cor": "#000000",
-   "fundo": "#FFD400",
-   "raio_px": 6,
-   "_sobre": "etiqueta amarela (etiqueta do L12; antes também o ano do L03, removido na v0.8)"
-  },
-  "nome": {
-   "px": 44,
-   "cor": "#FFFFFF",
-   "_sobre": "nome da pessoa citada (V6), branco com a sombra da legenda"
-  },
-  "_nome_pessoa": "decisão da Amanda (2026-11-09): o nome da pessoa citada entra como bloco de LEGENDA (mesma fonte e design, palavra grande), nunca etiqueta amarela",
-  "gancho": {
-   "px": 76,
-   "topo": 15,
-   "lados": 9,
-   "entrelinha": 1.08,
-   "espacamento": -0.02,
-   "duracao_s": 4.0,
-   "_sobre": "título do começo escolhido na aba Escolhas (LG5, variação sem caixa): no alto, centralizado, na fonte e na cor do texto do vídeo, igual à prévia do celular da aba Escolhas (2026-11-11)"
-  }
- },
- "capa": {
-  "_sobre": "Capa do post (motor/post.py; decisão da Amanda, 2026-11-10): ela escolhe o quadro (12 candidatos do vídeo gravado) e a cor da caixa (branca ou preta) na aba Entrega; título do gancho no meio da tela, com a fonte \"Classic\" do Instagram (Instagram Sans — procurada nas fontes instaladas, nunca vai no pacote; sem ela, a fonte do padrão), em caixas arredondadas por linha como o texto com fundo do Instagram; nunca em cima do rosto e dentro do recorte 4:5 do perfil (zona_4x5).",
-  "estilo": "caixa_linhas",
-  "posicao": "meio",
-  "fonte_sistema": [
-   "Instagram Sans Medium.ttf",
-   "Instagram Sans.ttf"
+  "estilos_painel": [
+    {
+      "codigo": "B1",
+      "nome": "Só você falando (lo-fi)",
+      "curto": "Só você falando (lo-fi)"
+    },
+    {
+      "codigo": "L01",
+      "nome": "B-roll: só a imagem ou o vídeo na tela",
+      "curto": "B-roll na tela inteira"
+    },
+    {
+      "codigo": "L08",
+      "nome": "Celular entrando na tela",
+      "curto": "Celular entrando"
+    },
+    {
+      "codigo": "L09",
+      "nome": "Topo: prints no alto, você atrás",
+      "curto": "Topo"
+    },
+    {
+      "codigo": "L15",
+      "nome": "Embaixo: fotos embaixo do seu rosto",
+      "curto": "Embaixo"
+    },
+    {
+      "codigo": "L12",
+      "nome": "Cartão no fundo preto",
+      "curto": "Cartão no fundo preto"
+    },
+    {
+      "codigo": "L20",
+      "nome": "Tela verde: você recortada na frente",
+      "curto": "Tela verde"
+    },
+    {
+      "codigo": "L21",
+      "nome": "Tela dividida com fade no meio",
+      "curto": "Tela dividida com fade",
+      "pendente": true
+    },
+    {
+      "codigo": "L22",
+      "nome": "Tela dividida com você recortada por cima",
+      "curto": "Tela dividida recortada",
+      "pendente": true
+    }
   ],
-  "px": 64,
-  "px_min": 44,
-  "linhas_max": 3,
-  "largura_max": 0.8,
-  "entrelinha": 1.22,
-  "folga_px": 16,
-  "raio_fator": 0.32,
-  "maiusculas": false,
-  "cores": {
-   "branca": {
-    "fundo": "#FFFFFF",
-    "cor": "#000000"
-   },
-   "preta": {
-    "fundo": "#000000",
-    "cor": "#FFFFFF"
-   }
-  },
-  "cor_padrao": "branca",
-  "zona_4x5": [
-   0.148,
-   0.852
+  "layouts_pendentes": [
+    {
+      "codigo": "L21",
+      "nome": "Tela dividida com fade no meio",
+      "nome_simples": "Tela dividida com fade no meio",
+      "status": "a definir",
+      "obs": "Criado a pedido da Amanda (2026-11-11), ainda sem especificações: ela define depois (divisão, proporção, onde ela fica, a mídia, o fade, legenda). Sem camadas, o motor não usa; no painel aparece como \"em breve\"."
+    },
+    {
+      "codigo": "L22",
+      "nome": "Tela dividida com você recortada por cima",
+      "nome_simples": "Tela dividida com você recortada por cima",
+      "status": "a definir",
+      "obs": "Criado a pedido da Amanda (2026-11-11), ainda sem especificações: tela dividida em que ela aparece recortada (fundo removido) passando por cima da divisão. Ela define depois as medidas. Precisa do recorte (só com pedido dela). Sem camadas, o motor não usa; no painel aparece como \"em breve\"."
+    }
   ],
-  "folga_rosto": 0.025
- },
- "filtros": {
-  "_sobre": "Filtros do vídeo inteiro (decisão da Amanda, 2026-11-10: a etapa de cor virou \"Filtros\"). Ela escolhe na aba Escolhas vendo a miniatura do próprio vídeo em cada um (motor/filtros.py); projeto.json -> \"filtro\": id. Aplicado no A-roll (cortes.py) e na capa (post.py). {RAIZ} = pasta do projeto. Direto ao resultado: corrigir_lavado se o medir_cor.py disser lavado, senão original.",
-  "lista": [
-   {
-    "id": "original",
-    "nome": "Original",
-    "ffmpeg": null
-   },
-   {
-    "id": "corrigir_lavado",
-    "nome": "Corrigir lavado",
-    "ffmpeg": "lut3d='{RAIZ}/padroes/amanda/cor/lavado.cube'",
-    "so_se_lavado": true,
-    "_sobre": "só pra vídeo com cor apagada (medir_cor.py); em vídeo normal deixa a pele laranja"
-   },
-   {
-    "id": "quente",
-    "nome": "Quente",
-    "ffmpeg": "colortemperature=temperature=4800:mix=0.6,eq=saturation=1.08"
-   },
-   {
-    "id": "frio",
-    "nome": "Frio",
-    "ffmpeg": "colortemperature=temperature=7800:mix=0.6"
-   },
-   {
-    "id": "vivido",
-    "nome": "Vívido",
-    "ffmpeg": "eq=contrast=1.12:saturation=1.35:brightness=0.01"
-   },
-   {
-    "id": "suave",
-    "nome": "Suave",
-    "ffmpeg": "eq=contrast=0.88:saturation=0.9:brightness=0.03,curves=all='0/0.06 1/0.97'"
-   },
-   {
-    "id": "cinema",
-    "nome": "Cinema",
-    "ffmpeg": "colorbalance=rs=-0.08:gs=-0.02:bs=0.10:rh=0.10:gh=0.03:bh=-0.08,eq=contrast=1.08:saturation=1.05"
-   },
-   {
-    "id": "vintage",
-    "nome": "Vintage",
-    "ffmpeg": "curves=preset=vintage,eq=saturation=0.85"
-   },
-   {
-    "id": "pb",
-    "nome": "Preto e branco",
-    "ffmpeg": "hue=s=0,eq=contrast=1.15"
-   }
-  ]
- },
- "estilos_painel": [
-  {
-   "codigo": "B1",
-   "nome": "Só você falando (lo-fi)",
-   "curto": "Só você falando (lo-fi)"
+  "_estilos_painel": "curto = texto do botão (uma linha). Jeito de mostrar que ela pode trocar em cada lugar da aba Mídias, embaixo da prévia (Amanda, 2026-11-11). Só layouts do padrão com uma mídia (ou nenhuma, B1). Tela dividida com fade e tela dividida com ela recortada passando por cima: ela vai trazer pro padrão depois — entram aqui quando virarem layouts. 2026-11-17 (Amanda): \"Na sua frente\" (L19) saiu da lista (o layout continua pros vídeos antigos); \"Print no alto\" virou \"Topo\" e \"Foto embaixo de você\" virou \"Embaixo\".",
+  "thumbnail_youtube": {
+    "layout": "L15",
+    "_sobre": "Thumbnail de vídeo do YouTube (foto 16:9 com o título escrito) nunca é cortada (Amanda, 2026-11-11): entra inteira em qualquer layout (ajuste conter) e, no celular entrando na tela (L08, moldura), troca pra este layout — Embaixo (desde 2026-11-17; antes ia pro L19, \"Na sua frente\", que saiu do painel), com os cantos e a sombra do padrão. Motor: montar_layouts.py; prévia: midias_quadros.py."
   },
-  {
-   "codigo": "L01",
-   "nome": "B-roll: só a imagem ou o vídeo na tela",
-   "curto": "B-roll na tela inteira"
-  },
-  {
-   "codigo": "L19",
-   "nome": "Na sua frente, você atrás",
-   "curto": "Na sua frente"
-  },
-  {
-   "codigo": "L08",
-   "nome": "Celular entrando na tela",
-   "curto": "Celular entrando"
-  },
-  {
-   "codigo": "L09",
-   "nome": "Print no alto, você atrás",
-   "curto": "Print no alto"
-  },
-  {
-   "codigo": "L15",
-   "nome": "Foto embaixo de você",
-   "curto": "Foto embaixo de você"
-  },
-  {
-   "codigo": "L12",
-   "nome": "Cartão no fundo preto",
-   "curto": "Cartão no fundo preto"
-  },
-  {
-   "codigo": "L20",
-   "nome": "Tela verde: você recortada na frente",
-   "curto": "Tela verde"
-  },
-  {
-   "codigo": "L21",
-   "nome": "Tela dividida com fade no meio",
-   "curto": "Tela dividida com fade",
-   "pendente": true
-  },
-  {
-   "codigo": "L22",
-   "nome": "Tela dividida com você recortada por cima",
-   "curto": "Tela dividida recortada",
-   "pendente": true
+  "opcionais_escolha": [
+    {
+      "id": "tela_verde",
+      "texto": "Tela verde",
+      "explica": "você sem o fundo na frente da foto ou do vídeo"
+    },
+    {
+      "id": "flash_branco",
+      "texto": "Flash branco",
+      "explica": "um piscar branco nas viradas fortes"
+    },
+    {
+      "id": "final_preto",
+      "texto": "Final preto",
+      "explica": "termina numa tela preta com uma frase"
+    },
+    {
+      "id": "pb",
+      "texto": "Preto e branco",
+      "explica": "um trecho em preto e branco pra dar peso"
+    },
+    {
+      "id": "efeito_negativo",
+      "texto": "Efeito negativo",
+      "explica": "letras que invertem a cor do vídeo atrás"
+    }
+  ],
+  "apresentacao": {
+    "nome": "Amanda",
+    "resumo": "muitas fotos e vídeos entrando, zoom nos cortes e legenda em tamanhos diferentes",
+    "jeito_amostra": "L08",
+    "_sobre": "como o estilo aparece pra pessoa na aba Escolhas (motor/estilo_info.py; Amanda, 2026-11-18): nome e resumo pelo resultado, a legenda em poucas palavras e o jeito de mostrar da prévia do celular",
+    "exemplo": {
+      "origem": "erewhon-video.mp4",
+      "de": 0.0,
+      "ate": 12.0
+    }
   }
- ],
- "layouts_pendentes": [
-  {
-   "codigo": "L21",
-   "nome": "Tela dividida com fade no meio",
-   "nome_simples": "Tela dividida com fade no meio",
-   "status": "a definir",
-   "obs": "Criado a pedido da Amanda (2026-11-11), ainda sem especificações: ela define depois (divisão, proporção, onde ela fica, a mídia, o fade, legenda). Sem camadas, o motor não usa; no painel aparece como \"em breve\"."
-  },
-  {
-   "codigo": "L22",
-   "nome": "Tela dividida com você recortada por cima",
-   "nome_simples": "Tela dividida com você recortada por cima",
-   "status": "a definir",
-   "obs": "Criado a pedido da Amanda (2026-11-11), ainda sem especificações: tela dividida em que ela aparece recortada (fundo removido) passando por cima da divisão. Ela define depois as medidas. Precisa do recorte (só com pedido dela). Sem camadas, o motor não usa; no painel aparece como \"em breve\"."
-  }
- ],
- "_estilos_painel": "curto = texto do botão (uma linha). Jeito de mostrar que ela pode trocar em cada lugar da aba Mídias, embaixo da prévia (Amanda, 2026-11-11). Só layouts do padrão com uma mídia (ou nenhuma, B1). Tela dividida com fade e tela dividida com ela recortada passando por cima: ela vai trazer pro padrão depois — entram aqui quando virarem layouts.",
- "thumbnail_youtube": {
-  "layout": "L19",
-  "_sobre": "Thumbnail de vídeo do YouTube (foto 16:9 com o título escrito) nunca é cortada (Amanda, 2026-11-11): entra inteira em qualquer layout (ajuste conter) e, no celular entrando na tela (L08, moldura), troca pra este layout — print ou vídeo à frente dela, com os cantos e a sombra do padrão. Motor: montar_layouts.py; prévia: midias_quadros.py."
- },
- "opcionais_escolha": [
-  {
-   "id": "tela_verde",
-   "texto": "Tela verde",
-   "explica": "você sem o fundo na frente da foto ou do vídeo"
-  },
-  {
-   "id": "flash_branco",
-   "texto": "Flash branco",
-   "explica": "um piscar branco nas viradas fortes"
-  },
-  {
-   "id": "final_preto",
-   "texto": "Final preto",
-   "explica": "termina numa tela preta com uma frase"
-  },
-  {
-   "id": "pb",
-   "texto": "Preto e branco",
-   "explica": "um trecho em preto e branco pra dar peso"
-  },
-  {
-   "id": "efeito_negativo",
-   "texto": "Efeito negativo",
-   "explica": "letras que invertem a cor do vídeo atrás"
-  }
- ]
 }

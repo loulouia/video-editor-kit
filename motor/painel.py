@@ -10,6 +10,7 @@ painel.json = {"etapa": "plano|midias|storyboard|preview|entrega", "aviso": "tex
                         (perguntas e respostas: motor/plano.py),
                "storyboard": {"notas": {"<n>": "comentário"}, "zooms": {"<n>": {"corte": "medio", "animado": "in"}},
                               "sons": {"<n>": ["whoosh"]},
+                              "unir": [{"de", "ate", "zoom": {"corte"}}], "separar": [{"de", "ate"}],  (quadros sem mídia unidos)
                               "trocas": {"<n>": {"midias": {"M4": {"tipo": "midia", "lugar": "M4", "opcao": 2, "titulo"}},
                                        "layout": {"tipo": "layout", "layout": "L09", "nome"}}},  ("outras opções" do quadro)
                               "respostas": {"<n>": "Achei 3 opções mais dinâmicas, estão aqui embaixo"},  (Claude responde no quadro)
@@ -40,12 +41,62 @@ def visual_do_plano(plano):
     Movimento sem escolha = "suave" (o de fábrica pra vídeo novo, com aba Escolhas); "nenhum" = sem movimento, como era
     antes no padrão (o texto aparece e some); vídeo antigo, sem Escolhas = nenhum."""
     pl = plano or {}
-    from config import escala_legenda
+    from config import escala_legenda, passo_peso
     k = escala_legenda(pl.get("legenda_escala")) if pl.get("legenda_escala") is not None else 1.0
     return {"cores": pl.get("cores") or None, "fonte_marca": pl.get("fonte_marca") or None,
             "movimento": pl.get("movimento") or ("suave" if pl.get("perguntas") else None),
             # tamanho da legenda (Amanda, 2026-11-14): proporção do tamanho do padrão; 1 = do padrão (não grava)
-            "legenda_escala": k if k != 1.0 else None}
+            "legenda_escala": k if k != 1.0 else None,
+            # grossura e itálico da fonte (Amanda, 2026-11-16): delta de 100 em 100 a partir do padrão (0 = do padrão, não
+            # grava) e itálico ligado/desligado (sem escolha = como o padrão; False também é escolha e é gravado)
+            "fonte_peso_delta": passo_peso(pl.get("fonte_peso_delta")) or None,
+            "fonte_italico": pl["fonte_italico"] if isinstance(pl.get("fonte_italico"), bool) else None,
+            # maiúsculas e minúsculas (Detalhes da fonte, 2026-11-18): normal/maiusculas/minusculas; sem = como o padrão
+            "fonte_caixa": pl["fonte_caixa"] if pl.get("fonte_caixa") in ("normal", "maiusculas", "minusculas") else None,
+            # cantos das fotos e vídeos (Amanda, 2026-11-17): "arredondada"/"reta"; sem escolha = o do padrão
+            "bordas": _bordas(pl),
+            # SEM ESTILO (Amanda, 2026-11-19; motor/sem_estilo.py): {zooms, layout} que ela escolheu item por item;
+            # com um estilo marcado = None (não grava). Vai pro projeto.json -> "sem_estilo" como as outras escolhas.
+            "sem_estilo": __import__("sem_estilo").do_plano(pl),
+            # glow (cartão Efeitos da legenda, 2026-11-19): marcado nos opcionais do estilo marcado -> projeto.json "glow"
+            "glow": True if "glow" in _opcionais(pl) else None,
+            # divisão da legenda (Estilo da legenda, 2026-11-19: agora também no Amanda 2 e no Shelby Sapp) -> "legenda_estilo"
+            "legenda_estilo": _resposta(pl, "legenda_estilo"),
+            # zooms dinâmicos nos estilos de cartão (2026-11-19): plano.zooms_din = {estilo: true/false} -> "zooms_dinamicos"
+            "zooms_dinamicos": True if (pl.get("zooms_din") or {}).get(escolhas_valendo(dict(pl, perguntas=[x for x in pl.get("perguntas") or [] if isinstance(x, dict)]))[0]) and not pl.get("sem_estilo") else None}
+
+
+def _resposta(pl, qid):
+    """a resposta de uma pergunta do estilo marcado (None se não há a pergunta)."""
+    pl = dict(pl or {}, perguntas=[x for x in (pl or {}).get("perguntas") or [] if isinstance(x, dict)])
+    _, qs = escolhas_valendo(pl)
+    q = next((x for x in qs if x.get("id") == qid), None)
+    return (q or {}).get("resposta")
+
+
+def _opcionais(pl):
+    """as respostas do opcional do estilo marcado (lista de ids)."""
+    pl = dict(pl or {}, perguntas=[x for x in (pl or {}).get("perguntas") or [] if isinstance(x, dict)])
+    _, qs = escolhas_valendo(pl)
+    q = next((x for x in qs if x.get("id") == "opcionais"), None)
+    return list((q or {}).get("resposta") or [])
+
+
+def _bordas(pl):
+    """cantos escolhidos pro padrão marcado (plano.bordas = {padrão: "arredondada"|"reta"}); sem escolha = None."""
+    b = pl.get("bordas")
+    if not isinstance(b, dict):
+        return None        # texto solto (gravação antiga) a página ignora: o motor também (2026-11-17, C0286 saía "retos")
+    if True:
+        pq = next((q for q in pl.get("perguntas") or [] if q.get("id") == "padrao"), None)
+        b = b.get(pq.get("resposta")) if pq else (next(iter(b.values())) if len(b) == 1 else None)
+    return b if b in ("arredondada", "reta") else None
+
+
+def visual_igual(vis, pj):
+    """o que ela escolheu (visual_do_plano) já está no projeto.json? (False é escolha, 0/""/{} não)"""
+    vazio = lambda x: x is None or x == "" or x == {} or (type(x) in (int, float) and x == 0)
+    return all((None if vazio(v) else v) == (None if vazio(pj.get(k)) else pj.get(k)) for k, v in vis.items())
 
 
 def escolhas_valendo(plano):
@@ -58,6 +109,22 @@ def escolhas_valendo(plano):
 
 
 
+
+def _editar(f):
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import json_seguro
+    return json_seguro.editar(f)
+
+
+def _gravar(f, d):
+    """grava o json de uma vez (arquivo temporário + troca): o servidor nunca lê um painel.json pela metade enquanto o
+    motor grava (2026-11-19: o andamento do render passou a gravar durante a entrega)."""
+    tmp = f + f".{os.getpid()}.tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(d, fh, ensure_ascii=False, indent=1)
+    os.replace(tmp, f)
+
+
 def marcar(projeto_dir, etapa, aviso="", conferir=None):
     """conferir="o que falta conferir": publica a etapa mas a aba continua no cartão de espera ("Claude está conferindo…")
     até o Claude rodar `painel.py <pj> pronto` — logo antes de mandar no chat a mensagem com o que ela deve fazer
@@ -65,105 +132,245 @@ def marcar(projeto_dir, etapa, aviso="", conferir=None):
     if etapa not in ETAPAS:
         raise SystemExit(f"etapa desconhecida: {etapa} (use {', '.join(ETAPAS)})")
     f = os.path.join(projeto_dir, "painel.json")
-    d = json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}
-    d.update({"etapa": etapa, "aviso": aviso, "quando": time.strftime("%d/%m %H:%M")})
-    # a lista de vídeos (registro.json) acompanha a etapa sozinha — nunca fica "plano" com o vídeo já no preview
-    if etapa in ("plano", "midias", "storyboard", "preview"):
-        try:
-            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-            import registro
-            registro.etapa(os.path.basename(os.path.abspath(projeto_dir)), etapa)
-        except Exception:
-            pass
-    if conferir:   # pronta, mas o Claude ainda confere: a aba segue em espera até o "pronto"
-        d["trabalhando"] = {"aba": etapa, "texto": conferir, "tempo": "uns minutos", "desde": time.strftime("%H:%M")}
-    else:
-        d.pop("trabalhando", None)      # a etapa chegou: acabou a espera
-    # etapa refeita = comentários anteriores já atendidos: vão pro histórico e os campos ficam vazios
-    # (senão voltam na página e são enviados de novo, duplicados)
-    if etapa == "plano" and d.get("plano"):
-        pl = d["plano"]
-        notas = {k: v for k, v in {"trechos": pl.get("notas"), "geral": pl.get("geral"), "posicoes": pl.get("posicoes")}.items() if v}
-        if notas:
-            d.setdefault("historico", []).append({"etapa": "plano", "quando": time.strftime("%d/%m %H:%M"), "notas": notas})
-        pl.update({"notas": {}, "geral": "", "posicoes": {}})
-        if not pl.get("automatico"):
-            pl["aprovado"] = None
-    if etapa == "entrega" and (d.get("entrega") or {}).get("notas"):   # capa/legenda refeitas: comentário atendido
-        d.setdefault("historico", []).append({"etapa": "entrega", "quando": time.strftime("%d/%m %H:%M"), "notas": d["entrega"]["notas"]})
-        d["entrega"] = {"notas": "", "aprovado": None}
-    if etapa == "storyboard" and (d.get("storyboard") or {}).get("respostas"):  # respostas do Claude aos comentários: atendidas
-        d.setdefault("historico", []).append({"etapa": "storyboard-respostas", "quando": time.strftime("%d/%m %H:%M"),
-                                              "notas": d["storyboard"]["respostas"]})
-        d["storyboard"]["respostas"] = {}
-    if etapa == "storyboard" and (d.get("storyboard") or {}).get("trocas"):  # "outras opções" escolhidas: já aplicadas
-        d.setdefault("historico", []).append({"etapa": "storyboard-trocas", "quando": time.strftime("%d/%m %H:%M"),
-                                              "notas": d["storyboard"]["trocas"]})
-        d["storyboard"]["trocas"] = {}
-    if etapa == "storyboard" and (d.get("storyboard") or {}).get("sons"):    # sons escolhidos por ela: já aplicados
-        d.setdefault("historico", []).append({"etapa": "storyboard-sons", "quando": time.strftime("%d/%m %H:%M"),
-                                              "notas": d["storyboard"]["sons"]})
-        d["storyboard"]["sons"] = {}
-    if etapa == "storyboard" and (d.get("storyboard") or {}).get("zooms"):   # zoom escolhido por ela: já aplicado
-        d.setdefault("historico", []).append({"etapa": "storyboard-zoom", "quando": time.strftime("%d/%m %H:%M"),
-                                              "notas": d["storyboard"]["zooms"]})
-        d["storyboard"]["zooms"] = {}
-    for k in ("storyboard", "preview"):
-        if etapa == k:
-            e = d.setdefault(k, {})
-            notas = e.get("notas")
+    with _editar(f) as d:   # sob a trava entre programas; grava só se mudou (revisão de 2026-11-21)
+        d.update({"etapa": etapa, "aviso": aviso, "quando": time.strftime("%d/%m %H:%M")})
+        # a lista de vídeos (registro.json) acompanha a etapa sozinha — nunca fica "plano" com o vídeo já no preview
+        if etapa in ("plano", "midias", "storyboard", "preview"):
+            try:
+                sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+                import registro
+                registro.etapa(os.path.basename(os.path.abspath(projeto_dir)), etapa)
+            except Exception:
+                pass
+        if conferir:   # pronta, mas o Claude ainda confere: a aba segue em espera até o "pronto"
+            # já montou: os passos aparecem feitos e o atual é o último (conferir), nunca de volta no primeiro
+            # (2026-11-17: a aba mostrava "Baixando as fotos" com o storyboard já pronto)
+            d["trabalhando"] = {"aba": etapa, "texto": conferir, "tempo": "uns minutos", "desde": time.strftime("%H:%M"),
+                                "passo": 99}
+        else:
+            d.pop("trabalhando", None)      # a etapa chegou: acabou a espera
+        # etapa refeita = comentários anteriores já atendidos: vão pro histórico e os campos ficam vazios
+        # (senão voltam na página e são enviados de novo, duplicados)
+        if etapa == "plano" and d.get("plano"):
+            pl = d["plano"]
+            notas = {k: v for k, v in {"trechos": pl.get("notas"), "geral": pl.get("geral"), "posicoes": pl.get("posicoes")}.items() if v}
             if notas:
-                d.setdefault("historico", []).append({"etapa": k, "quando": time.strftime("%d/%m %H:%M"), "notas": notas})
-            e["notas"] = {} if k == "storyboard" else []
-            e["aprovado"] = None
-    json.dump(d, open(f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+                d.setdefault("historico", []).append({"etapa": "plano", "quando": time.strftime("%d/%m %H:%M"), "notas": notas})
+            pl.update({"notas": {}, "geral": "", "posicoes": {}})
+            if not pl.get("automatico"):
+                pl["aprovado"] = None
+        if etapa == "entrega" and (d.get("entrega") or {}).get("notas"):   # capa/legenda refeitas: comentário atendido
+            d.setdefault("historico", []).append({"etapa": "entrega", "quando": time.strftime("%d/%m %H:%M"), "notas": d["entrega"]["notas"]})
+            d["entrega"] = {"notas": "", "aprovado": None}
+        if etapa == "storyboard" and (d.get("storyboard") or {}).get("respostas"):  # respostas do Claude aos comentários: atendidas
+            d.setdefault("historico", []).append({"etapa": "storyboard-respostas", "quando": time.strftime("%d/%m %H:%M"),
+                                                  "notas": d["storyboard"]["respostas"]})
+            d["storyboard"]["respostas"] = {}
+        if etapa == "storyboard" and (d.get("storyboard") or {}).get("trocas"):  # "outras opções" escolhidas: já aplicadas
+            d.setdefault("historico", []).append({"etapa": "storyboard-trocas", "quando": time.strftime("%d/%m %H:%M"),
+                                                  "notas": d["storyboard"]["trocas"]})
+            d["storyboard"]["trocas"] = {}
+        if etapa == "storyboard" and (d.get("storyboard") or {}).get("sons"):    # sons escolhidos por ela: já aplicados
+            d.setdefault("historico", []).append({"etapa": "storyboard-sons", "quando": time.strftime("%d/%m %H:%M"),
+                                                  "notas": d["storyboard"]["sons"]})
+            d["storyboard"]["sons"] = {}
+        for _k in ("unir", "separar"):   # quadros que ela uniu ou separou (2026-11-18): já aplicados no edicao.json
+            if etapa == "storyboard" and (d.get("storyboard") or {}).get(_k):
+                d.setdefault("historico", []).append({"etapa": f"storyboard-{_k}", "quando": time.strftime("%d/%m %H:%M"),
+                                                      "notas": d["storyboard"][_k]})
+                d["storyboard"][_k] = []
+        if etapa == "storyboard" and (d.get("storyboard") or {}).get("zooms"):   # zoom escolhido por ela: já aplicado
+            d.setdefault("historico", []).append({"etapa": "storyboard-zoom", "quando": time.strftime("%d/%m %H:%M"),
+                                                  "notas": d["storyboard"]["zooms"]})
+            d["storyboard"]["zooms"] = {}
+        for k in ("storyboard", "preview"):
+            if etapa == k:
+                e = d.setdefault(k, {})
+                notas = e.get("notas")
+                if notas:
+                    d.setdefault("historico", []).append({"etapa": k, "quando": time.strftime("%d/%m %H:%M"), "notas": notas})
+                e["notas"] = {} if k == "storyboard" else []
+                e["aprovado"] = None
+    # a etapa foi publicada: o pedido confirmado no chat que levou até ela está atendido (motor/pedidos.py). Sem isso a
+    # entrega (que publica pelo marcar, sem o "pronto") deixava a aba Preview parada em "O Claude começou" (2026-11-22)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import pedidos
+    pedidos.atender_etapa(projeto_dir, etapa)
     return d
 
 
 def responder(projeto_dir, n, texto):
     """resposta do Claude no quadro n do storyboard (aparece no cartão, em cima das "Outras opções" novas)."""
     f = os.path.join(projeto_dir, "painel.json")
-    d = json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}
-    d.setdefault("storyboard", {}).setdefault("respostas", {})[str(n)] = texto
-    json.dump(d, open(f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    with _editar(f) as d:   # sob a trava entre programas; grava só se mudou (revisão de 2026-11-21)
+        d.setdefault("storyboard", {}).setdefault("respostas", {})[str(n)] = texto
 
 
-def trabalhando(projeto_dir, aba, texto, tempo="", passos=None):
+def trabalhando(projeto_dir, aba, texto, tempo="", passos=None, extra=None):
     """passos: as etapas do trabalho, em português claro (a página mostra uma lista com ✓ nas feitas, a atual girando e
     uma barra de progresso pelo tempo; Amanda, 2026-11-14: "mostrar que está trabalhando, de forma bonita e organizada").
     Sem passos, a página usa os de sempre daquela aba (video.html -> PASSOS_PADRAO). `painel.py <pj> passo <n>` avança."""
+    if tempo in ("", "auto"):   # pela duração do vídeo (regras.minutos_etapa), nunca um número fixo
+        tempo = tempo_etapa(projeto_dir, aba) or tempo
     f = os.path.join(projeto_dir, "painel.json")
-    d = json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}
-    if texto:
-        d["trabalhando"] = {"aba": aba, "texto": texto, "tempo": tempo, "desde": time.strftime("%H:%M"),
-                            "desde_ts": int(time.time() * 1000)}
-        if passos:
-            d["trabalhando"]["passos"] = passos
-    else:
-        d.pop("trabalhando", None)
-    json.dump(d, open(f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    with _editar(f) as d:   # sob a trava entre programas; grava só se mudou (revisão de 2026-11-21)
+        if texto:
+            d["trabalhando"] = {"aba": aba, "texto": texto, "tempo": tempo, "desde": time.strftime("%H:%M"),
+                                "desde_ts": int(time.time() * 1000)}
+            if passos:
+                d["trabalhando"]["passos"] = passos
+            if extra:      # ex.: render da entrega: {"render": True, "aviso": {espaço livre e o que apagar}} (2026-11-19)
+                d["trabalhando"].update(extra)
+        else:
+            d.pop("trabalhando", None)
+
+
+# ANDAMENTO DA ENTREGA E O QUE SEGUE POR TRÁS (2026-11-19) ficam FORA do painel.json, em cache/andamento.json e
+# cache/guardar.json: o painel.json faz a página se redesenhar inteira (a "versão" do vídeo) e o render grava o andamento a
+# cada 10 s — a aba aberta (até o Ajuste fino) seria redesenhada a cada 10 s, com o vídeo dela recomeçando. O servidor
+# junta os dois na resposta (painel.trabalhando.pct/tempo e painel.guardar) e a página troca só aquele pedaço da tela.
+def _cache(projeto_dir, nome):
+    os.makedirs(os.path.join(projeto_dir, "cache"), exist_ok=True)
+    return os.path.join(projeto_dir, "cache", nome)
+
+
+def progresso(projeto_dir, pct=None, tempo=None):
+    """o render da entrega conta o quanto andou de verdade (2026-11-19: o "faltam 20" ficava parado 83 min): a barra usa a
+    porcentagem e o tempo vira "faltam uns N min", medido pela velocidade real (regras.faltam_render)."""
+    f = _cache(projeto_dir, "andamento.json")
+    _gravar(f, {"pct": None if pct is None else round(float(pct), 1), "tempo": tempo or "", "ts": int(time.time() * 1000)})
+
+
+def guardar(projeto_dir, item, texto, estado, detalhe=""):
+    """o que segue por trás depois do vídeo final (2026-11-19, Amanda: "enquanto isso ele vai subindo ... pra não travar
+    as coisas"): a aba Entrega mostra cada item (cópia de segurança, e nas clientes a subida pro Google Drive) com o
+    estado ("fazendo" | "feito" | "erro") e o detalhe ("compactando", "subindo pro Google Drive"), sem travar nada."""
+    f = _cache(projeto_dir, "guardar.json")
+    try:
+        g = json.load(open(f, encoding="utf-8"))
+    except Exception:
+        g = {"itens": []}
+    it = next((x for x in g["itens"] if x.get("id") == item), None)
+    if not it:
+        it = {"id": item}; g["itens"].append(it)
+    it.update({"texto": texto, "estado": estado, "detalhe": detalhe, "quando": time.strftime("%H:%M")})
+    _gravar(f, g)
+
+
+def zerar_entrega(projeto_dir):
+    """entrega nova (inclusive a -v2): o andamento, a lista de por trás e o "baixado"/aprovação da entrega de antes saem,
+    senão a página mostraria "✓ Baixado" e "guardada" de outro vídeo."""
+    for n in ("andamento.json", "guardar.json"):
+        try:
+            os.remove(os.path.join(projeto_dir, "cache", n))
+        except OSError:
+            pass
+    f = os.path.join(projeto_dir, "painel.json")
+    with _editar(f) as d:   # sob a trava entre programas; grava só se mudou (revisão de 2026-11-21)
+        e = d.get("entrega") or {}
+        if e.get("baixado") or e.get("aprovado"):
+            e.pop("baixado", None); e["aprovado"] = None
+            d["entrega"] = e
+
+
+def trabalho_vivo(pd, tb):
+    """o "trabalhando" do painel.json com o andamento de verdade do render da entrega (cache/andamento.json, fora da
+    "versão" da página; 2026-11-19). Entrega que morreu no meio (a trava sumiu há mais de 1 min) = None: a página e a
+    lista nunca ficam presas em "fazendo o seu vídeo final"."""
+    if not isinstance(tb, dict) or not tb.get("render"):
+        return tb
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import trava as _tv
+    if _tv.quem(pd) != "entrega" and time.time() * 1000 - (tb.get("desde_ts") or 0) > 60000:
+        return None
+    try:
+        with open(os.path.join(pd, "cache", "andamento.json"), encoding="utf-8") as fh:
+            an = json.load(fh)
+    except (OSError, ValueError):
+        an = {}
+    return dict(tb, pct=an.get("pct"), tempo=an.get("tempo") or tb.get("tempo"))
+
+
+def tempo_etapa(projeto_dir, aba):
+    """"uns N min" da etapa (aba da página: midias, storyboard, preview, entrega; "cortar" = transcrever e cortar) pela
+    duração deste vídeo. Sem duração conhecida, ""."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import regras, subprocess
+    from config import Projeto, RAIZ
+    try:
+        P = Projeto(projeto_dir)
+    except Exception:
+        return ""
+    # vídeo novo ainda não tem edicao.json (o preparar.py chama isto antes do plano): sem ele, só a gravação conta
+    E = (P.edicao() or {}) if os.path.exists(P.path("edicao.json")) else {}
+    dur = E.get("duracao")
+    if not dur and os.path.exists(P.path("timeline.json")):
+        dur = json.load(open(P.path("timeline.json"), encoding="utf-8")).get("duration")
+    bruto_s = None
+    from config import partes_da_gravacao, duracao_arquivo
+    arqs = [b for b in partes_da_gravacao(P.p) if os.path.isfile(b)]     # gravação em partes: a soma de todas (2026-11-25)
+    if aba == "cortar" and arqs:
+        bruto_s = sum(duracao_arquivo(b) for b in arqs) or None
+        dur = dur or (bruto_s or 0) * 0.3
+    if not dur:
+        return ""
+    com = "narrado" if P.S.get("modo") == "narrado" else bool(P.S.get("layouts") and "trechos" in E)
+    try:
+        return regras.texto_minutos(regras.minutos_etapa(aba, float(dur), com, bruto_s))
+    except ValueError:
+        return ""
+
+
+def minutos_etapas(projeto_dir):
+    """minutos (inteiros) de cada etapa que se refaz quando ela mexe numa aba de antes (o aviso "Quero mexer em …" da
+    página; Amanda, 2026-11-23), pela mesma conta das outras etapas (regras.minutos_etapa). Sem duração, {}."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import regras
+    from config import Projeto
+    try:
+        P = Projeto(projeto_dir)
+        E = P.edicao() or {}
+        dur = float(E.get("duracao") or 0)
+        if not dur:
+            return {}
+        com = "narrado" if P.S.get("modo") == "narrado" else bool(P.S.get("layouts") and "trechos" in E)
+        return {k: regras.minutos_etapa(k, dur, com) for k in ("midias", "storyboard", "preview")}
+    except Exception:  # noqa: BLE001 — o aviso só deixa de dizer os minutos
+        return {}
 
 
 def fundo(projeto_dir, texto, tempo=""):
     """trabalho do Claude que NÃO trava a aba (Amanda, 2026-11-16: "o chat tem que sincronizar com o que ela vê"):
     ex. transcrever e cortar enquanto ela responde as Escolhas. A pílula diz "Claude está <texto> · pode escolher" e a
     aba mostra um aviso no topo de que ela pode ir escolhendo. Texto vazio tira o aviso — rodar assim que terminar."""
+    if tempo == "auto":
+        tempo = tempo_etapa(projeto_dir, "cortar")
     f = os.path.join(projeto_dir, "painel.json")
-    d = json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}
-    if texto:
-        d["fundo"] = {"texto": texto, "tempo": tempo, "desde": time.strftime("%H:%M")}
-    else:
-        d.pop("fundo", None)
-    json.dump(d, open(f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    with _editar(f) as d:   # sob a trava entre programas; grava só se mudou (revisão de 2026-11-21)
+        if texto:
+            d["fundo"] = {"texto": texto, "tempo": tempo, "desde": time.strftime("%H:%M")}
+        else:
+            d.pop("fundo", None)
+
+
+def estilo_novo(projeto_dir, texto):
+    """o Claude está criando um estilo novo com ela pelo chat (Amanda, 2026-11-18): a pílula diz "Claude está criando o seu
+    estilo · siga no chat do Claude" e a aba Escolhas mostra o aviso de que os próximos passos chegam no chat. Não trava
+    nada: o vídeo segue com o estilo marcado. Texto vazio tira o aviso (estilo pronto ou ela desistiu)."""
+    f = os.path.join(projeto_dir, "painel.json")
+    with _editar(f) as d:   # sob a trava entre programas; grava só se mudou (revisão de 2026-11-21)
+        if texto:
+            d["estilo_novo"] = {"texto": texto, "desde": time.strftime("%H:%M")}
+        else:
+            d.pop("estilo_novo", None)
 
 
 def passo(projeto_dir, n):
     """marca em que passo do trabalho o Claude está (a página mostra ✓ nos anteriores e o atual girando)."""
     f = os.path.join(projeto_dir, "painel.json")
-    d = json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}
-    if d.get("trabalhando"):
-        d["trabalhando"]["passo"] = n
-        json.dump(d, open(f, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    with _editar(f) as d:   # sob a trava entre programas; grava só se mudou (revisão de 2026-11-21)
+        if d.get("trabalhando"):
+            d["trabalhando"]["passo"] = n
 
 
 if __name__ == "__main__":
@@ -175,6 +382,9 @@ if __name__ == "__main__":
     if sys.argv[2] == "fundo":        # python motor/painel.py projetos/<slug> fundo "texto" "tempo"   (fundo "" = terminou)
         fundo(os.path.abspath(sys.argv[1]), sys.argv[3] if len(sys.argv) > 3 else "", sys.argv[4] if len(sys.argv) > 4 else "")
         print("página do vídeo:", ("Claude " + sys.argv[3] + " (sem travar)") if len(sys.argv) > 3 and sys.argv[3] else "aviso tirado"); sys.exit(0)
+    if sys.argv[2] == "estilo-novo":  # python motor/painel.py projetos/<slug> estilo-novo "criando o seu estilo"  ("" = pronto)
+        estilo_novo(os.path.abspath(sys.argv[1]), sys.argv[3] if len(sys.argv) > 3 else "")
+        print("página do vídeo:", ("Claude " + sys.argv[3] + " · siga no chat") if len(sys.argv) > 3 and sys.argv[3] else "aviso do estilo novo tirado"); sys.exit(0)
     if sys.argv[2] == "passo":        # python motor/painel.py projetos/<slug> passo <n>  (0 = o primeiro)
         passo(os.path.abspath(sys.argv[1]), int(sys.argv[3])); sys.exit(0)
     if sys.argv[2] == "pronto":
@@ -201,21 +411,17 @@ if __name__ == "__main__":
             if os.path.exists(os.path.join(os.path.abspath(sys.argv[1]), "painel.json")) else {}
         _era = (_d.get("trabalhando") or {}).get("aba")
         trabalhando(os.path.abspath(sys.argv[1]), "", ""); print("página do vídeo: sem aviso de trabalho")
+        # a etapa ficou pronta: o pedido confirmado no chat que levou até ela está atendido (motor/pedidos.py)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import pedidos
+        for _ab in {_era, _d.get("etapa")} - {None}:
+            pedidos.atender_etapa(os.path.abspath(sys.argv[1]), _ab)
         if _era:   # um trabalho terminou e a etapa foi liberada: aviso do computador (Amanda, 2026-11-12)
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
             import avisar
             _nome = {"plano": "As escolhas", "midias": "As fotos e vídeos", "storyboard": "O storyboard", "preview": "O preview",
                      "entrega": "A entrega"}.get(_era, "A etapa")
             avisar.avisar("LOULOU Studios", f"{_nome} do {os.path.basename(os.path.abspath(sys.argv[1])).upper()} está pronto pra você")
-        sys.exit(0)
-    if sys.argv[2] == "confirmado":   # python motor/painel.py projetos/<slug> confirmado entrega "Feito. …"
-        # ela confirmou no chat o que aprovou na página: a caixa preta "Digite no chat do Claude" da aba mostra ✓ e a resposta
-        _pf = os.path.join(os.path.abspath(sys.argv[1]), "painel.json")
-        _d = json.load(open(_pf, encoding="utf-8"))
-        _d.setdefault(sys.argv[3], {})["confirmado"] = {"quando": time.strftime("%d/%m/%Y %H:%M"),
-                                                        "resposta": sys.argv[4] if len(sys.argv) > 4 else "Feito."}
-        json.dump(_d, open(_pf, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-        print("confirmado no chat:", sys.argv[3])
         sys.exit(0)
     if sys.argv[2] == "resposta":     # python motor/painel.py projetos/<slug> resposta <nº do quadro> "texto"
         responder(os.path.abspath(sys.argv[1]), sys.argv[3], sys.argv[4])

@@ -115,6 +115,7 @@ def conferir(pj, corrigir=False):
         for av in L.get("avisos", []):
             m = re.search(r"trecho ([\d.]+)-", av)
             probs.append({"t": float(m.group(1)) if m else 0, "tipo": "montagem", "texto": av})
+    probs += __import__("efeitos_visuais").problemas(P)      # efeitos dos quadros "Só você falando" (motor/efeitos_visuais.py)
     # sem repetição
     vistos, unicos = set(), []
     for p in sorted(probs, key=lambda p: p["t"]):

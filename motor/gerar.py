@@ -8,6 +8,7 @@ import cv2
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import Projeto, tela_segura
+from config import tempo_legenda as _tempo_legenda
 
 P = Projeto(sys.argv[1])
 
@@ -20,6 +21,8 @@ if P.S.get("modo") == "narrado":
 if P.S.get("layouts") and "trechos" in P.edicao():
     import runpy
     runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gerar_layouts.py"), run_name="__main__")
+    for _av in __import__("efeitos_visuais").aplicar(P):      # efeitos dos quadros "Só você falando" (motor/efeitos_visuais.py)
+        print("⚠️ ", _av)
     sys.exit(0)
 S, M = P.S, P.M
 # legenda palavra por palavra em blocos com destaques (padrão basico, vindo do video-editor-kit v1.3, Amanda 2026-11-13).
@@ -33,6 +36,8 @@ E = P.edicao()
 W = json.load(open(P.path("transcricao/aroll.words.json"), encoding="utf-8"))
 import voz   # legenda nunca antes da fala: o início de cada palavra pelo som da voz (Amanda, 2026-11-12)
 W = voz.alinhar(P, W)   # (no basico não muda nada: as palavras já vêm acertadas pelo tom, motor/sincronizar.py)
+from config import aplicar_caixa as _caixa
+E = _caixa(E, W, P.caixa)   # maiúsculas/minúsculas escolhidas nos Detalhes da fonte (2026-11-18)
 if PP is not None and E.get("legendas_texto"):
     # legendas montadas sobre outro texto (transcrição corrigida depois do legendas.py): os índices das linhas e dos
     # destaques apontariam pras palavras erradas. Para e pede pra montar de novo.
@@ -51,6 +56,14 @@ os.makedirs(os.path.join(P.assets, "img"), exist_ok=True)
 FONTE_V, FONTE_MARCA = P.fonte_video()          # a fonte da marca escolhida na aba Escolhas, ou a do padrão
 FONT_FILE = os.path.basename(FONTE_V)
 shutil.copy2(FONTE_V, os.path.join(P.assets, "fonts", FONT_FILE))
+
+
+def faces_padrao(pesos):
+    """@font-face da fonte do vídeo. Grossura e itálico das Escolhas (Amanda, 2026-11-16): fonte variável = um arquivo com
+    a faixa toda; família de arquivos (Regular, Bold...) ou itálico feito pelo motor = um arquivo por peso usado."""
+    return P.faces_css(pesos, os.path.join(P.assets, "fonts"))
+
+
 CORES = P.cores_video()                          # cor do texto e cor de destaque (palavras-chave) do vídeo
 MOV = P.p.get("movimento") if P.p.get("movimento") in ("suave", "palavra", "maquina") else None   # motor/movimento.js
 CUR = '<i class="mvcur"></i>' if MOV == "maquina" else ""
@@ -80,7 +93,43 @@ atras = [(a["de"], a["ate"], a) for a in E["texto_atras"]]
 T = E.get("titulo")
 blocked = [(a, b) for a, b, _ in kws] + [(a, b) for a, b, _ in atras] + \
           ([(T["de"], T["ate"])] if T and S["titulo"].get("bloqueia_legenda", True) else [])
-cards = [(c["de"], c["ate"], c) for c in E["cards"]]
+# jeitos de mostrar, várias mídias e animações nos padrões de cartões (Amanda, 2026-11-17): o cartão com outro jeito,
+# mais de uma mídia ou animação foi montado à parte pelo montar_layouts.py (modo momentos) e já está dentro do
+# composicao/assets/aroll_mom.mp4 (cache/momentos.json diz quais). Aqui ele não é desenhado; "só você falando" (B1) tira
+# o cartão. Momento velho (o edicao.json mudou e a montagem não rodou) = cartão de sempre, com aviso.
+from config import cartao_momento as _quer_momento   # porta única (2026-11-17: lugar e "inteira" do Ajuste fino também)
+MOM = set()
+_mj = P.path("cache/momentos.json")
+_quer = {k for k, c in enumerate(E["cards"]) if _quer_momento(c)}
+if _quer:
+    _feitos = {}
+    if os.path.exists(_mj) and os.path.exists(os.path.join(P.assets, "aroll_mom.mp4")):
+        _feitos = {m["card"]: m for m in json.load(open(_mj, encoding="utf-8")).get("momentos", [])}
+    MOM = {k for k in _quer if k in _feitos and abs(_feitos[k]["de"] - E["cards"][k]["de"]) < 0.06}
+    if MOM != _quer:
+        print("⚠️  momentos dos cartões desatualizados: rodar motor/montar_layouts.py antes (por ora, cartão de sempre)")
+        MOM = set()
+MOM_SPANS = [(E["cards"][k]["de"], E["cards"][k]["ate"]) for k in MOM]
+# Topo maior / Embaixo maior (Amanda, 2026-11-17): nesses momentos ela foi deslizada (desliza_y, fração da tela) e a
+# legenda fica no topo que a montagem calculou (logo embaixo do queixo, sem encostar na foto)
+DESL = [(m["de"], m["ate"], m.get("desliza_y") or 0, m.get("leg_topo")) for k, m in (_feitos.items() if MOM else [])
+        if k in MOM and (m.get("desliza_y") or m.get("leg_topo") is not None)] if _quer else []
+cards = [(c["de"], c["ate"], c) for k, c in enumerate(E["cards"]) if k not in MOM and c.get("jeito") != "B1"]
+if MOM_SPANS:   # sem zoom durante os momentos (o momento já vem montado com o enquadramento dele)
+    ZOOM["trechos"] = [(a, b) for a, b in ZOOM["trechos"] if not any(a < y and b > x for x, y in MOM_SPANS)]
+# zoom que ela escolheu no storyboard (Amanda, 2026-11-17, todo padrão): edicao.json -> zooms_forcados
+# [{"de", "ate", "corte": "sem|medio|forte|padrao", "animado": "sem|in|out"}] vale por cima do automático só naquele corte
+from config import niveis_zoom, ganho_zoom_animado
+ZF = []
+_niv, _gz = niveis_zoom(S), ganho_zoom_animado(S)
+for _f in E.get("zooms_forcados") or []:
+    if any(_f["de"] < y and _f["ate"] > x for x, y in MOM_SPANS):
+        continue
+    ZOOM["trechos"] = [(a, b) for a, b, *_ in ZOOM["trechos"] if not (a < _f["ate"] - 0.01 and b > _f["de"] + 0.01)]
+    _z = _niv.get(_f.get("corte") or "sem", 1.0)
+    _an = _f.get("animado") or "sem"
+    if _z > 1.0 or _an != "sem":
+        ZF.append((_f["de"], _f["ate"], _z, _an))
 
 def overlaps(a, b, spans):
     return any(a < y and b > x for x, y in spans)
@@ -114,13 +163,27 @@ def face_span(a, b):
             for (w0, w1), s in zip(SHIFT["janelas"], SHIFT["deslocamentos_px"]):
                 if w0 <= t <= w1:
                     y0 += s / 1920; y1 += s / 1920
-            if any(z0 <= t < z1 for z0, z1 in ZOOM["trechos"]):
+            if any(z0 <= t < z1 for z0, z1, *_ in ZOOM["trechos"]):
                 y0, y1 = ZO + (y0 - ZO) * ZS, ZO + (y1 - ZO) * ZS
+            _dl = next((dy for d0, d1, dy, _ in DESL if d0 <= t < d1), 0)   # Topo/Embaixo maior: ela deslizou
+            y0 += _dl; y1 += _dl
+            _zf = next((zz for z0, z1, zz, an in ZF if z0 <= t < z1), None)   # zoom que ela escolheu: o maior do corte
+            if _zf:
+                _zf = _zf * (1 + _gz) if any(z0 <= t < z1 and an != "sem" for z0, z1, zz, an in ZF) else _zf
+                y0, y1 = ZO + (y0 - ZO) * _zf, ZO + (y1 - ZO) * _zf
             tops.append(y0); chins.append(y1)
     return (min(tops), max(chins)) if tops else (0.2, 0.45)
 
+def topo_desliza(a, b, h):
+    """topo da legenda num momento Topo/Embaixo maior (o da montagem), ou None."""
+    lt = next((lt for d0, d1, _, lt in DESL if lt is not None and a < d1 and b > d0), None)
+    return None if lt is None else round(min(lt, SAFE_BOTTOM - h), 4)
+
+
 def place(a, b, height, default_top, below_only=False):
     """Topo do elemento: o padrao, empurrado pra baixo do queixo; se nao couber, acima do rosto."""
+    if topo_desliza(a, b, height) is not None:
+        return topo_desliza(a, b, height)
     ftop, chin = face_span(a, b)
     top = max(default_top, chin + GAP)
     if top + height > SAFE_BOTTOM and not below_only and ftop - GAP - height >= SAFE_TOP:
@@ -131,13 +194,18 @@ def place(a, b, height, default_top, below_only=False):
 caps, CAPW = [], []      # CAPW: tempo de cada palavra de cada legenda (pro movimento palavra a palavra)
 CAPIJ = []               # (primeira palavra, última, linhas/destaques) de cada legenda — usado só no basico (PP)
 # legendas com efeito negativo: indices em edicao.json -> "legendas_negativo" (opcao por legenda; o padrao diz se o recurso existe)
-NEG_CAP = set(E.get("legendas_negativo", [])) if S.get("recursos", {}).get("efeito_negativo") else set()
+# efeito negativo em todo estilo de cartão (Amanda, 2026-11-19, cartão "Efeitos da legenda"): vale o que o plano marcou,
+# também no estilo que não tinha o recurso (o Elegante)
+NEG_CAP = set(E.get("legendas_negativo", []))
 for n, leg in enumerate(E["legendas"]):
     txt, i, j = leg[:3]
     s = W[i]["s"]
     e = W[j]["e"] + CAP["fim_extra_s"]
     if n + 1 < len(E["legendas"]):
         e = min(e, W[E["legendas"][n + 1][1]]["s"])
+    _lt = _tempo_legenda(E, i, j)      # tempo puxado no Ajuste fino
+    if _lt:
+        s, e = _lt
     curta = e - s < 0.2          # curta de verdade (sem contar o que a palavra-chave / o título tapam)
     for x, y in blocked:
         if x <= s < y:
@@ -161,7 +229,7 @@ for _, _, (txt, _), _ in caps:
     if len(txt.split()) > CAP.get("palavras_max", 99):
         print(f"⚠️  legenda com {len(txt.split())} palavras (max. {CAP['palavras_max']}): {txt!r} — divida com motor/legendas.py")
 
-topo_win = [(t["de"], t["ate"]) for t in E["topo_mesclado"]]
+topo_win = [(t["de"], t["ate"]) for t in E.get("topo_mesclado") or []]
 caps = [(a, b, txt, up, overlaps(a, b, topo_win)) for a, b, txt, up in caps]
 
 # ---------- legenda palavra por palavra (padrão basico — PLAYBOOK basico §0 e §3) ----------
@@ -176,10 +244,9 @@ if PP is not None:
     SOBRE = (S.get("tela") or {}).get("sobreposicao_rosto", 0)   # quanto a legenda pode cobrir do rosto acima do queixo
     BASE_TXT = SAFE_BOTTOM - TELA.get("folga_base_texto", 0)     # legenda termina acima da margem de baixo, com folga
     TXT_L, TXT_W = TELA["seguro_esquerda"], TELA["seguro_direita"] - TELA["seguro_esquerda"]
-    _FONTE = ImageFont.truetype(FONTE_V, 1000)
+    _FONTE = ImageFont.truetype(P.fonte_peso(CAP.get("peso", FW)), 1000)
     _TRACK = float(str(CAP.get("espacamento", "0")).replace("em", "") or 0)
-    LIG_PP = {"pra", "para", "de", "do", "da", "dos", "das", "que", "e", "o", "a", "os", "as", "um", "uma", "no", "na",
-              "nos", "nas", "com", "em", "por", "se", "ao", "aos", "à", "às", "pelo", "pela", "num", "numa", "mas", "ou", "nem"}
+    from legenda_pp import LIG_PP     # as palavras de ligação da legenda em blocos (porta única com o celular, 2026-11-19)
 
     def tok_de(txt, i, j):
         toks = txt.split()
@@ -210,29 +277,10 @@ if PP is not None:
         dest = set((meta or {}).get("destaques", []))
         maxw, base, emin, esc_pad = TXT_W * 1080, CAP["tamanho_px"], DS.get("escala_min", 1.4), DS.get("escala", 1)
         mede = lambda ks, e: largura_px([(tok(k), base * (e if k in dest else 1)) for k in ks])
-        novas, escalas, pend = [], [], [list(ln) for ln in linhas_pp(i, j, meta)]
-        while pend:
-            ln = pend.pop(0)
-            if mede(ln, esc_pad) <= maxw:
-                novas.append(ln); escalas.append(None); continue
-            if dest & set(ln):
-                e = esc_pad
-                while e > emin and mede(ln, e) > maxw:
-                    e = round(e - 0.02, 2)
-                if mede(ln, e) <= maxw:
-                    novas.append(ln); escalas.append(e); continue
-            # cortes possíveis: nunca no meio de um destaque de 2 palavras, nem deixando só palavra de ligação num lado
-            lig = lambda ks: all(tok(k).strip(",.?!").lower() in LIG_PP for k in ks)
-            cortes = [x for x in range(1, len(ln))
-                      if not (ln[x - 1] in dest and ln[x] in dest and ln[x] == ln[x - 1] + 1) and not lig(ln[:x]) and not lig(ln[x:])]
-            if cortes:              # quebra em duas, o mais equilibrado possível
-                total = mede(ln, esc_pad)
-                corte = min(cortes, key=lambda x: abs(total / 2 - mede(ln[:x], esc_pad)))
-                pend[:0] = [ln[:corte], ln[corte:]]; continue
-            e = esc_pad             # não dá pra quebrar (ex.: "nos ESTADOS UNIDOS"): o destaque diminui o quanto precisar
-            while e > 1 and mede(ln, e) > maxw:
-                e = round(e - 0.02, 2)
-            novas.append(ln); escalas.append(e if dest & set(ln) else None)
+        # a conta das linhas é a do legenda_pp (porta única: o celular das Escolhas usa a mesma, em legenda_pp.js)
+        import legenda_pp
+        novas, escalas = legenda_pp.ajustar_linhas(linhas_pp(i, j, meta), dest, mede,
+                                                   lambda k: tok(k).strip(",.?!").lower() in LIG_PP, maxw, esc_pad, emin)
         if novas == linhas_pp(i, j, meta) and not any(escalas):
             return c
         m = dict(meta or {}); m["linhas"] = novas; m["escalas"] = escalas
@@ -251,6 +299,8 @@ if PP is not None:
     def topo_legenda(a, b, h, padrao_top):
         """topo da legenda: abaixo do queixo (+ folga); se não couber até a margem de baixo, pode subir e cobrir de leve a
         pontinha do queixo — no máximo `sobreposicao_rosto` da altura do rosto, longe da boca (PLAYBOOK basico §0)"""
+        if topo_desliza(a, b, h) is not None:
+            return topo_desliza(a, b, h)
         ftop, chin = face_span(a, b)
         top = max(padrao_top, chin + GAP)
         if top + h > BASE_TXT and SOBRE:
@@ -312,7 +362,16 @@ if PP is not None:
 out, tl = [], []
 add = out.append
 
-video = "aroll_comp.mp4" if os.path.exists(os.path.join(P.assets, "aroll_comp.mp4")) else "aroll.mp4"
+video = "aroll_mom.mp4" if MOM else "aroll_comp.mp4" if os.path.exists(os.path.join(P.assets, "aroll_comp.mp4")) else "aroll.mp4"
+# música e efeitos sonoros (Amanda, 2026-11-17: todo padrão): o motor/som.py grava o mesmo vídeo com o som novo
+# (aroll_som.mp4). Vale só se foi feito em cima do vídeo-base de agora; senão, o som de sempre (com aviso).
+_sj = P.path("cache/som.json")
+if os.path.exists(_sj) and os.path.exists(os.path.join(P.assets, "aroll_som.mp4")):
+    _so = json.load(open(_sj, encoding="utf-8"))
+    if _so.get("base") == video and abs(_so.get("base_mtime", 0) - round(os.path.getmtime(os.path.join(P.assets, video)), 3)) < 0.01:
+        video = "aroll_som.mp4"
+    else:
+        print("⚠️  o som (música/efeitos) está desatualizado: rodar motor/som.py antes (por ora, o som de sempre)")
 add(f'<div id="cam" class="cam"><video id="aroll" src="assets/{video}" playsinline data-has-audio="true" '
     f'data-start="0" data-duration="{D}" data-track-index="0"></video></div>')
 
@@ -385,30 +444,36 @@ for n, ((a, b, c), (_, _, _, ct, ch)) in enumerate(zip(cards, card_pos)):
         tl.append(f'tl.fromTo("#{cid} .card", {{opacity: 0, scale: {CE["escala_inicial"]}}}, {{opacity: 1, scale: 1, duration: {CE["duracao"]}, ease: "power2.out"}}, {r3(a)});')
 
 COL = TIT.get("colagem")
-if T and COL and T.get("colagem"):
+# título que enche a largura (estilo Shelby Sapp): também sem as fotos da colagem (antes caía no título genérico, fora do
+# estilo; Amanda, 2026-11-19); as linhas pela regra única regras.linhas_titulo (uma linha só enquanto a letra não fica
+# pequena demais) e a letra na largura do estilo (titulo.largura_fonte, eixo wdth da fonte variável)
+if T and COL and (T.get("colagem") or TIT.get("largura_alvo")):
     cw = COL["largura"]; gap = (1 - COL["quantidade"] * cw) / (COL["quantidade"] + 1)
     imgs = "".join(f'<img src="assets/{im}" alt="" style="position:absolute;left:{(gap + i*(cw+gap))*100:.2f}%;top:{COL["topo"]*100:.2f}%;'
-                   f'width:{cw*100:.2f}%;height:{COL["altura"]*100:.2f}%;object-fit:cover;">' for i, im in enumerate(T["colagem"]))
-    texto, MAXL, linhas_t = " ".join(T["linhas"]), TIT.get("caracteres_por_linha", 99), []
-    for w in texto.split():
-        if linhas_t and len(linhas_t[-1] + " " + w) <= MAXL:
-            linhas_t[-1] += " " + w
-        else:
-            linhas_t.append(w)
+                   f'width:{cw*100:.2f}%;height:{COL["altura"]*100:.2f}%;object-fit:cover;">' for i, im in enumerate(T.get("colagem") or []))
+    texto, MAXL = " ".join(T["linhas"]), TIT.get("caracteres_por_linha", 99)
+    if TIT.get("maiusculas") and not P.caixa:      # sem escolha nos Detalhes da fonte: a caixa do estilo (= a prévia)
+        texto = texto.upper()
+    from config import largura_texto_fn as _ltf
+    _lf = _ltf(FONTE_V, TIT.get("peso"), TIT.get("largura_fonte"), TIT.get("altura_letras", 0.047) * 1920)
+    # a largura que decide as linhas = a da área segura no pior caso (3 linhas), a MESMA que a prévia usa (servidor.gancho_de)
+    _alvo_l = regras.largura_titulo_centrado(TELA, TIT["largura_alvo"], TIT["topo_letras"] + 3 * TIT.get("altura_letras", 0.047) * TIT.get("entrelinha_letras", 1.28))
+    linhas_t = regras.linhas_titulo(texto, _lf, _alvo_l * 1080, TIT.get("uma_linha_min", 0), MAXL)
+    _wd = (f"font-variation-settings:'wght' {TIT['peso']}, 'wdth' {TIT['largura_fonte']};" if TIT.get("largura_fonte") else "")
     # o título nunca passa da área segura (acima do coração do Reels, até a margem simétrica): Amanda, 2026-11-13
     _fim_t = TIT["topo_letras"] + len(linhas_t) * TIT.get("altura_letras", 0.047) * TIT.get("entrelinha_letras", 1.28)
     ALVO_T = regras.largura_titulo_centrado(TELA, TIT["largura_alvo"], _fim_t)
     if T.get("subtitulo") and len(T["subtitulo"]) > TIT.get("subtitulo_max_caracteres", 999):
         print(f"⚠️  subtitulo com {len(T['subtitulo'])} caracteres (max. {TIT['subtitulo_max_caracteres']})")
     sh = "" if TIT.get("sombra", "none") == "none" else f'text-shadow:{TIT["sombra"]};'
-    sub = (f'<div class="t-fit-sub" data-alvo="{TIT["subtitulo_largura"]}" data-folga="{TIT["subtitulo_folga"]}" '
+    sub = (f'<div class="t-fit-sub" data-alvo="{ALVO_T:.4f}" data-ref="{esc(TIT.get("subtitulo_referencia", ""))}" data-largura="{TIT["subtitulo_largura"]}" data-folga="{TIT["subtitulo_folga"]}" '
            f'style="position:absolute;left:0;right:0;text-align:center;white-space:nowrap;font-weight:{TIT["subtitulo_peso"]};{sh}">'
            f'{esc(T["subtitulo"])}</div>') if T.get("subtitulo") else ""
     mvt = f' data-mv-bloco data-a="{T["de"]}" data-b="{T["ate"]}" data-fala="0"' if MOV else ""
     add(f'<div id="titulo" class="clip titulo" data-start="{T["de"]}" data-duration="{r3(T["ate"]-T["de"])}" data-track-index="5"{mvt}>{imgs}'
         + "".join(f'<div class="t-fit{" mvw" if MOV else ""}" data-t="{r3(T["de"] + i * 0.12)}" data-d="0.6" data-n="{len(l)}" data-dest="0" data-linha="{i}" data-alvo="{ALVO_T:.4f}" data-topo="{TIT["topo_letras"]}" '
                   f'data-letras="{TIT.get("altura_letras", 0.047)}" data-entre="{TIT.get("entrelinha_letras", 1.28)}" style="position:absolute;left:0;right:0;text-align:center;'
-                  f'white-space:nowrap;font-weight:{TIT["peso"]};letter-spacing:{TIT["espacamento"]};{sh}">'
+                  f'white-space:nowrap;font-weight:{TIT["peso"]};{_wd}letter-spacing:{TIT["espacamento"]};{sh}">'
                   + (f'<span class="mvx" style="display:inline-block">{esc(l)}</span>{CUR}' if MOV else esc(l)) + '</div>' for i, l in enumerate(linhas_t))
         + f'{sub}</div>')
 elif T:
@@ -517,7 +582,7 @@ for n, (a, b, (txt, neg), up, low) in enumerate(caps):
         _d = alto(top + hc)[2]
         extra += f"left:{TXT_L*100:.2f}%;width:{(_d - TXT_L)*100:.2f}%;"
         CAP_TOPO.append(top)
-        add(f'<div id="cap{n}" class="clip cap" data-start="{a}" data-duration="{r3(b-a)}" data-track-index="6">'
+        add(f'<div id="cap{n}" class="clip cap{" cap-neg" if neg else ""}" data-start="{a}" data-duration="{r3(b-a)}" data-track-index="6">'
             f'<div class="cap-txt cap-pp" style="top:{(top + hc / 2)*100:.2f}%;{extra}">{inner}</div></div>')
         tl.append(f'capWords("#cap{n}", {b});')
         continue
@@ -571,8 +636,15 @@ for n, (a, b, k) in enumerate(kws):
         f'<div class="kw-block" style="top:{kt*100:.2f}%;{f"max-width:{_lw:.2f}%;" if _pd else ""}">{"".join(rows)}</div></div>')
     tl.append(f'kwWords("#{cid}"); tl.to("#{cid} .kw-block", {{opacity: 0, filter: "blur({KS["desfoque_px"]}px)", duration: {KS["duracao"]}}}, {r3(b-KS["duracao"])});')
 
-for a, b in ZOOM["trechos"]:
+for a, b, *_ in ZOOM["trechos"]:
     tl.append(f'tl.set(".cam", {{scale: {ZOOM["escala"]}}}, {a}); tl.set(".cam", {{scale: 1}}, {b});')
+for a, b, z, an in ZF:      # zoom escolhido no storyboard: no corte dela, parado ou animado (in = chega perto, out = afasta)
+    if an == "sem":
+        tl.append(f'tl.set(".cam", {{scale: {z}}}, {a}); tl.set(".cam", {{scale: 1}}, {b});')
+    else:
+        z0, z1 = (z, round(z * (1 + _gz), 4)) if an == "in" else (round(z * (1 + _gz), 4), z)
+        tl.append(f'tl.fromTo(".cam", {{scale: {z0}}}, {{scale: {z1}, duration: {r3(b - a)}, ease: "none"}}, {a}); '
+                  f'tl.set(".cam", {{scale: 1}}, {b});')
 
 L, LG = M.get("logo"), S["logo"]
 USA_LOGO = bool(L) and P.p.get("logo", LG.get("padrao", True))
@@ -580,7 +652,7 @@ if USA_LOGO:
     add(f'<img id="logo" class="logo" src="assets/img/logo-escuro.png" alt="" style="opacity:{L["opacidade"]}">')
     add('<img id="logo-claro" class="logo" src="assets/img/logo-claro.png" alt="" style="opacity:0">')
 
-for t in (E["topo_mesclado"] if USA_LOGO else []):
+for t in ((E.get("topo_mesclado") or []) if USA_LOGO else []):
     k = len(t["imagens"]); step = (t["ate"] - t["de"]) / k
     for m, img in enumerate(t["imagens"]):
         im = cv2.imread(os.path.join(P.assets, img), cv2.IMREAD_GRAYSCALE)
@@ -595,73 +667,19 @@ for t in (E["topo_mesclado"] if USA_LOGO else []):
 # a altura do "x" do texto normal, medida pelo contorno real das letras no navegador (capLayout). PLAYBOOK basico §3.
 CSS_PP = JS_PP = ""
 if PP is not None:
-    FWJ = 400 if FONTE_MARCA else FW
+    FWJ = FW
     ent, sai = PP.get("entrada", {}), PP.get("saida")
     CSS_PP = (f"\n.cap-l {{ position: absolute; left: 50%; transform: translateX(-50%); width: max-content; white-space: nowrap; line-height: normal; }}"
               f"\n.cw {{ display: inline-block; }}\n.cw + .cw {{ margin-left: {CAP.get('espaco_palavras', 0.25)}em; }}"
               f"\n.cw-d {{ font-size: {DS.get('escala', 1)}em; color: {CORES['destaque']}; }}")
     saida_js = (f"  if (fim !== undefined) tl.to(sel + \" .cw\", {{ opacity: 0, filter: \"blur({sai.get('desfoque_px', 8)}px)\", "
                 f"duration: {sai.get('duracao', 0.2)}, ease: \"power1.in\" }}, fim - {sai.get('duracao', 0.2)});\n") if sai else ""
-    JS_PP = ("const cvT = document.createElement(\"canvas\"), cxT = cvT.getContext(\"2d\", { willReadFrequently: true });\n"
-             "function perfil(l) {\n"
-             "  // desenho real da linha: em cada coluna, quanto a tinta sobe acima e desce abaixo da linha de base\n"
-             "  const spans = [...l.querySelectorAll(\".cw\")];\n"
-             "  const fsMax = Math.max(...spans.map((s) => parseFloat(getComputedStyle(s).fontSize)));\n"
-             "  const w = l.offsetWidth, pad = Math.ceil(fsMax * 0.4), H = Math.ceil(fsMax * 2.2), base = Math.ceil(fsMax * 1.4);\n"
-             "  cvT.width = w + 2 * pad; cvT.height = H; cxT.clearRect(0, 0, cvT.width, H);\n"
-             "  spans.forEach((s) => { const cs = getComputedStyle(s); cxT.font = `" + str(FWJ) + " ${cs.fontSize} Padrao`;\n"
-             "    cxT.letterSpacing = cs.letterSpacing; cxT.fillText(s.textContent, pad + s.offsetLeft, base); });\n"
-             "  const d = cxT.getImageData(0, 0, cvT.width, H).data, up = {}, down = {};\n"
-             "  let left = Infinity, right = -Infinity, upMax = 0, downMax = 0;\n"
-             "  for (let x = 0; x < cvT.width; x++) {\n"
-             "    let t = -1, b = -1;\n"
-             "    for (let y = 0; y < H; y++) if (d[(y * cvT.width + x) * 4 + 3] > 60) { if (t < 0) t = y; b = y; }\n"
-             "    if (t >= 0) { const c = x - pad; up[c] = base - t; down[c] = b - base; left = Math.min(left, c); right = Math.max(right, c);\n"
-             "      upMax = Math.max(upMax, base - t); downMax = Math.max(downMax, b - base); }\n"
-             "  }\n"
-             "  return { w, up, down, left, right, upMax, downMax };\n"
-             "}\n"
-             "function capLayout(sel) {\n"
-             "  // linhas quase encostadas: cada linha desce até a tinta quase tocar a de cima, coluna por coluna\n"
-             "  // (as palavras pequenas encaixam no vão das letras baixas; só acento, pingo do i e haste do t seguram)\n"
-             "  const box = document.querySelector(sel + \" .cap-pp\");\n"
-             "  if (!box) return;\n"
-             "  const lines = [...box.querySelectorAll(\".cap-l\")], boxW = box.clientWidth;\n"
-             "  let P = lines.map(perfil);\n"
-             "  lines.forEach((l, i) => { const iw = P[i].right - P[i].left + 1; if (iw > boxW) { l.style.fontSize = (boxW / iw) + \"em\"; P[i] = perfil(l); } });\n"
-             "  // centraliza pela tinta (o itálico pende pra direita), nunca passando das margens\n"
-             "  const lx = P.map((p) => { const x0 = (boxW - p.w) / 2, dx = boxW / 2 - (x0 + (p.left + p.right) / 2); return { x0: x0 + dx, dx }; });\n"
-             "  lines.forEach((l, i) => (l.style.transform = `translateX(-50%) translateX(${lx[i].dx}px)`));\n"
-             "  const met = (s) => { const fs = parseFloat(getComputedStyle(s).fontSize); ctx.font = `" + str(FWJ) + " ${fs}px Padrao`;\n"
-             "    const m = ctx.measureText(\"x\"); return { asc: m.fontBoundingBoxAscent, xh: m.actualBoundingBoxAscent }; };\n"
-             f"  const folga = {CAP.get('folga_linhas', 0.65)} * met(box).xh;\n"
-             f"  const minimo = {CAP.get('folga_minima', 0.06)} * parseFloat(getComputedStyle(box).fontSize), viz = Math.round(minimo);\n"
-             "  let prev = null;\n"
-             "  lines.forEach((l, i) => {\n"
-             "    let asc = 0, xh = 0;\n"
-             "    l.querySelectorAll(\".cw\").forEach((s) => { const k = met(s); asc = Math.max(asc, k.asc); xh = Math.max(xh, k.xh); });\n"
-             "    let base;\n"
-             "    if (prev === null) base = P[i].upMax;\n"
-             "    else {\n"
-             "      let precisa = 0;\n"
-             "      for (const c in P[i].up) {\n"
-             "        const X = lx[i].x0 + Number(c);\n"
-             "        for (let d = -viz; d <= viz; d++) { const dn = P[i - 1].down[Math.round(X + d - lx[i - 1].x0)];\n"
-             "          if (dn !== undefined) precisa = Math.max(precisa, dn + minimo + P[i].up[c]); }\n"
-             "      }\n"
-             "      base = prev + Math.max(folga + xh, precisa);\n"
-             "    }\n"
-             "    l.style.top = (base - asc) + \"px\";\n"
-             "    prev = base;\n"
-             "  });\n"
-             "  const h = prev + Math.max(0, P[P.length - 1].downMax) + 2;\n"
-             "  box.style.height = h + \"px\";\n"
-             f"  const lim = {BASE_TXT} * 1920, limTop = {SAFE_TOP} * 1920, c = box.offsetTop;\n"
-             "  if (c + h / 2 > lim || c - h / 2 < limTop) {\n"
-             "    const k = Math.min(lim - (c - h / 2), (c + h / 2) - limTop) / h;   // área segura do editor\n"
-             "    if (k < 1 && !box.dataset.enc) { box.dataset.enc = 1; box.style.fontSize = (parseFloat(getComputedStyle(box).fontSize) * Math.max(0.7, k)) + \"px\"; lines.forEach((l) => (l.style.fontSize = \"\")); return capLayout(sel); }\n"
-             "  }\n"
-             "}\n"
+    # o encaixe das linhas é o do motor/legenda_pp.js (porta única: o celular das Escolhas carrega o mesmo arquivo, 2026-11-19)
+    _cfg_pp = json.dumps({"peso": FWJ, "fam": "Padrao", "folga_linhas": CAP.get("folga_linhas", 0.65),
+                          "folga_minima": CAP.get("folga_minima", 0.06), "lim": BASE_TXT * 1920, "limTop": SAFE_TOP * 1920})
+    JS_PP = (open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "legenda_pp.js"), encoding="utf-8").read() + "\n"
+             f"const CFG_PP = {_cfg_pp};\n"
+             "function capLayout(sel) { capLayoutPP(document.querySelector(sel + \" .cap-pp\"), CFG_PP); }\n"
              "function capWords(sel, fim) {\n"
              "  // cada palavra aparece no instante em que é falada, saindo do desfocado; as anteriores ficam\n"
              "  capLayout(sel);\n"
@@ -672,8 +690,11 @@ if PP is not None:
         CSS_PP += ("\n.tela-cheia { position: absolute; inset: 0; background: #000; }"
                    "\n.tela-cheia img { position: absolute; object-fit: contain; }"
                    "\n.tela-cheia img.tc-cheia { inset: 0; width: 100%; height: 100%; object-fit: " + CARD.get("tela_cheia_ajuste", "cover") + "; }")
-    if CAP.get("glow") and P.p.get("glow"):     # glow: opcional escolhido nas Escolhas (projeto.json -> "glow": true)
-        CSS_PP += f"\n.cap-txt {{ text-shadow: {CAP['glow']}, {CAP['sombra']}; }}"
+
+# glow em todo estilo de cartão (Amanda, 2026-11-19, cartão "Efeitos da legenda"; antes só no Elegante): projeto.json ->
+# "glow": true; o estilo sem legenda.glow usa o de fábrica (config.GLOW_UNIVERSAL, posto pelo config.Projeto)
+if CAP.get("glow") and P.p.get("glow"):
+    CSS_PP += f"\n.cap-txt {{ text-shadow: {CAP['glow']}, {CAP['sombra']}; }}"
 
 KE = KW["entrada"]
 page = f"""<!doctype html>
@@ -684,10 +705,10 @@ page = f"""<!doctype html>
 <title>{esc(P.p.get("titulo", os.path.basename(P.dir)))}</title>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
 <style>
-@font-face {{ font-family: "Padrao"; src: url("assets/fonts/{FONT_FILE}"){"" if FONTE_MARCA else ' format("truetype"); font-weight: ' + str(FW_RANGE)}; }}
+{faces_padrao([FW, CAP.get("peso"), TIT.get("peso"), TIT.get("subtitulo_peso"), KW.get("peso")])}
 {CARD_FACES}
 body {{ margin: 0; background: #000; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }}  /* a letra igual em toda tela que mostra a montagem (render, Ajuste fino, storyboard): Amanda, 2026-11-14 */
-#root {{ position: relative; width: 100%; height: 100%; overflow: hidden; font-family: "Padrao", sans-serif; font-weight: {400 if FONTE_MARCA else FW}; color: {CORES["texto"]}; }}
+#root {{ position: relative; width: 100%; height: 100%; overflow: hidden; font-family: "Padrao", sans-serif; font-weight: {FW}; color: {CORES["texto"]}; }}
 .clip {{ position: absolute; inset: 0; }}
 .cam {{ position: absolute; inset: 0; transform-origin: {ZOOM["origem"]}; }}
 .cam video {{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }}
@@ -768,7 +789,16 @@ function fitTitle() {{
     const s = box.querySelector(".t-fit-sub");
     if (s) {{
       s.style.lineHeight = "normal"; s.style.fontSize = "100px";
-      s.style.fontSize = (100 * parseFloat(s.dataset.alvo) * 1080 / s.scrollWidth) + "px";
+      // tamanho fixo: o da frase de referência do estilo na largura dele (Amanda 2026-11-19); só diminui se não couber na
+      // largura do título. Mede o texto (Range), nunca a caixa: texto curto teria a largura da tela toda no scrollWidth
+      if (s.dataset.ref) {{
+        const lw = () => {{ const r = document.createRange(); r.selectNodeContents(s); return r.getBoundingClientRect().width; }};
+        const txt = s.textContent; s.textContent = s.dataset.ref;
+        const fsu = 100 * parseFloat(s.dataset.largura) * 1080 / lw();
+        s.textContent = txt; s.style.fontSize = fsu + "px";
+        const mx = parseFloat(s.dataset.alvo) * 1080, w = lw();
+        if (w > mx) s.style.fontSize = (fsu * mx / w) + "px";
+      }} else s.style.fontSize = (100 * parseFloat(s.dataset.largura) * 1080 / s.scrollWidth) + "px";
       const ks = ink(s);
       s.style.top = (lastBottom + parseFloat(s.dataset.folga) * H - (ks.fa - ks.ia)) + "px";
     }}
@@ -861,16 +891,23 @@ document.fonts.ready.then(() => {{
 </html>
 """
 open(P.path("composicao/index.html"), "w", encoding="utf-8").write(page)
-# o que o projeto do CapCut lê (Amanda, 2026-11-12): cada texto e cada imagem no lugar em que o Studio desenha
+for _av in __import__("efeitos_visuais").aplicar(P):      # efeitos dos quadros "Só você falando" (motor/efeitos_visuais.py)
+    print("⚠️ ", _av)
+# o lugar de cada cartão (o Ajuste fino e a prévia da aba Mídias usam) sai em toda montagem; o que o projeto do CapCut lê
+# (cada texto e cada imagem no lugar em que o Studio desenha) só quando ela clica em "Baixar projeto pro CapCut": o
+# motor/capcut.py remonta com VE_CAPCUT=1 (Amanda, 2026-11-22: "tudo que seja relacionado ao Capcut seja montado apenas
+# caso o usuário clicar no botão")
 try:      # nunca quebra a montagem: no máximo o projeto do CapCut avisa que faltam os dados
     import capcut_antigo
-    capcut_antigo.exportar(P, dict(D=D, E=E, S=S, M=M, ZOOM=ZOOM, TELA=TELA, CORES=CORES, FONTE=FONTE_V, FONTE_MARCA=FONTE_MARCA,
-                                   caps=caps, CAPW=CAPW, CAP_TOPO=CAP_TOPO, kws=kws, KW_TOPO=KW_TOPO, T=T,
-                                   TT_TOPO=globals().get("TT_TOPO"), cards=cards, card_pos=card_pos, USA_LOGO=USA_LOGO,
-                                   video=video))
+    _CA = dict(D=D, E=E, S=S, M=M, ZOOM=ZOOM, TELA=TELA, CORES=CORES, FONTE=FONTE_V, FONTE_MARCA=FONTE_MARCA,
+               caps=caps, CAPW=CAPW, CAP_TOPO=CAP_TOPO, kws=kws, KW_TOPO=KW_TOPO, T=T,
+               TT_TOPO=globals().get("TT_TOPO"), cards=cards, card_pos=card_pos, USA_LOGO=USA_LOGO, video=video)
+    capcut_antigo.gravar_cartoes(P, _CA)
+    if os.environ.get("VE_CAPCUT") == "1":
+        capcut_antigo.exportar(P, _CA)
 except Exception as e:    # noqa: BLE001
     import traceback
     traceback.print_exc()
     print(f"⚠️  dados do projeto do CapCut não saíram ({type(e).__name__}: {e})")
 print(f"index.html gerado ({S['nome']} v{S['versao']} / marca {M['nome']}): {len(caps)} legendas, {len(kws)} palavras-chave, "
-      f"{len(cards)} cards, {sum(len(t['imagens']) for t in E['topo_mesclado'])} imagens no fundo mesclado")
+      f"{len(cards)} cards, {sum(len(t['imagens']) for t in E.get('topo_mesclado') or [])} imagens no fundo mesclado")

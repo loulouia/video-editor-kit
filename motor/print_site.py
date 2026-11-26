@@ -18,19 +18,18 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 
 
 def chrome():
-    """um Chrome que roda sem janela: o do HyperFrames (puppeteer) ou o Chrome instalado."""
-    achados = sorted(glob.glob(os.path.expanduser("~/.cache/puppeteer/chrome-headless-shell/*/*/chrome-headless-shell*")))
-    achados = [a for a in achados if os.path.isfile(a) and os.access(a, os.X_OK)]
-    for c in achados[::-1] + ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-                              shutil.which("google-chrome") or "", shutil.which("chromium") or "",
-                              r"C:\Program Files\Google\Chrome\Application\chrome.exe"]:
-        if c and os.path.isfile(c):
-            return c
-    return None
+    """um Chrome que roda sem janela (porta única: config.chrome_sem_janela)."""
+    import config
+    return config.chrome_sem_janela()
 
 
 def node_modules():
-    """a pasta node_modules do HyperFrames (tem o puppeteer-core)."""
+    """a pasta node_modules do HyperFrames (tem o puppeteer-core): pelo caminho do editor, na hora (config); só sem
+    ele (primeira vez), pergunta ao npx."""
+    import config
+    nm = config.node_modules_hyperframes()
+    if nm and os.path.isdir(os.path.join(nm, "puppeteer-core")):
+        return nm
     npx = shutil.which("npx") or shutil.which("npx.cmd")
     r = subprocess.run([npx, "-y", "-p", f"hyperframes@{HYPERFRAMES_VERSION}", "-c",
                         "node -e \"console.log(process.env.PATH)\""], capture_output=True, text=True, timeout=300)

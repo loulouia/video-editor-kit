@@ -42,7 +42,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from config import Projeto, RAIZ, e_thumb_youtube, tela_segura
+from config import cartao_momento, Projeto, RAIZ, e_thumb_youtube, tela_segura, HYPERFRAMES_VERSION, hyperframes, layouts_de, tem_layouts_proprios
 
 P = Projeto(sys.argv[1])
 RASCUNHO = "--rascunho" in sys.argv
@@ -53,10 +53,43 @@ W, H, FPS = 1080, 1920, 30
 D = E["duracao"]
 AS = P.assets
 AROLL, SUB = os.path.join(AS, "aroll.mp4"), P.path("cache/subject.webm")
+# ---------- MOMENTOS (padrões de cartões: amanda, basico, topo-livre; Amanda 2026-11-17) ----------
+# O vídeo deles continua o de sempre (gerar.py, cartões). Só os cartões com outro jeito de mostrar, mais de uma mídia ou
+# animação (edicao.json -> cards[i].jeito / extras / animacao) são montados aqui, com os jeitos universais
+# (config.layouts_de), em cima do vídeo-base deles (aroll_comp.mp4 do compor_camadas, com fundo mesclado etc., ou o
+# aroll.mp4), e embutidos num vídeo só: composicao/assets/aroll_mom.mp4 (o gerar.py usa esse e não desenha esses cartões).
+MOMENTOS = not tem_layouts_proprios(S) and S.get("modo") != "narrado"
+if MOMENTOS:
+    if os.path.exists(os.path.join(AS, "aroll_comp.mp4")):
+        AROLL = os.path.join(AS, "aroll_comp.mp4")
+    _LYM = layouts_de(S)
+    _PHM = {l["codigo"]: ((l.get("fila") or {}).get("placeholders") or [c["placeholder"] for c in l["camadas"] if c.get("tipo") == "midia"])[0]
+            for l in _LYM["insercao"]}
+    _moms = []
+    for _k, _c in enumerate(E.get("cards") or []):
+        if not cartao_momento(_c):
+            continue
+        _lay = _c.get("jeito") or "CARD"
+        _ph = _PHM[_lay]
+        # o lugar que ela arrastou e o "mostrar inteira" do Ajuste fino (2026-11-17, todo padrão): vale como ela pôs
+        _mid = {_ph: dict({"arquivo": _c["arquivo"]}, **{k: _c[k] for k in ("caixa", "ajuste", "inicio", "mov") if _c.get(k) is not None})}
+        for _n, _x in enumerate(_c.get("extras") or [], start=2):
+            _mid[f"{_ph}#{_n}"] = {"arquivo": _x}
+        _t = {"de": _c["de"], "ate": _c["ate"], "layout": _lay, "midias": _mid, "_mom": _k}
+        if _c.get("animacao"):
+            _t["animacao"] = _c["animacao"]
+            if _c.get("caixa_anim"):
+                _t["caixa_anim"] = _c["caixa_anim"]
+            if _c.get("animacao_midias"):
+                _t["animacao_midias"] = [{"arquivo": x} for x in _c["animacao_midias"]]
+        _moms.append(_t)
+    # o zoom escolhido no storyboard vale também nos momentos com foto (Amanda, 2026-11-17: "também não tem para Foto ou
+    # vídeo abaixo de você, inclua!"): a foto e a legenda seguem o queixo ampliado (rosto_zoom)
+    E = dict(E, trechos=_moms, jump_cut=False)
 TMP = P.path("cache/layouts")
 shutil.rmtree(TMP, ignore_errors=True)
 os.makedirs(TMP)
-LAY = {it["codigo"]: it for g in ("bases", "insercao") for it in S["layouts"][g]}
+LAY = {it["codigo"]: it for g in ("bases", "insercao") for it in layouts_de(S)[g]}   # os do padrão ou os universais
 RIT = S.get("ritmo", {})
 AVISOS = []
 
@@ -72,6 +105,34 @@ def aviso(msg):
 # ---------- rosto (enquadramento original do A-roll) ----------
 _rf = next((P.path(f) for f in ("cache/rosto.json", "cache/rosto_rapido.json") if os.path.exists(P.path(f))), None)
 FACE = json.load(open(_rf, encoding="utf-8"))["rostos"] if _rf else []
+
+
+def zoom_no_momento(t):
+    """o momento com foto aceita o zoom dela? Não nos jeitos em que ela desliza (Topo/Embaixo maior), nem nas animações
+    de tela inteira ou com ela recortada (mural, três faixas, órbita)."""
+    L_ = LAY.get(t["layout"], {})
+    return not (L_.get("painel") or L_.get("mesclado")) and t.get("animacao") not in ("mural", "faixas", "orbita")
+
+
+def rosto_zoom(face, t):
+    """o rosto como fica na tela com o zoom do trecho (a mesma janela da camada "pessoa" do segmento); no zoom animado,
+    o maior (fim do zoom in, começo do zoom out). Sem zoom, o próprio rosto. Usado pra pôr a foto e a legenda embaixo
+    do queixo AMPLIADO (2026-11-17, zoom nos momentos com foto)."""
+    z, g = t.get("zoom") or 1.0, abs(t.get("zoom_anim") or 0)
+    if z <= 1.0 and not g:
+        return face
+    pc = next((c for c in LAY.get(t["layout"], {}).get("camadas", []) if c.get("tipo") == "pessoa"), {})
+    fx, fy = (face[0] + face[2]) / 2, (face[1] + face[3]) / 2
+    rx = pc.get("rosto_x", 0.5)
+    if pc.get("rosto_x") is not None:
+        z = max(z, (1 - rx) / max(1 - fx, 0.01) if rx < fx else rx / max(fx, 0.01))
+    x0 = min(max(fx - rx / z, 0), 1 - 1 / z)
+    y0 = min(max(fy - fy / z, 0), 1 - 1 / z)
+    r = [(face[0] - x0) * z, (face[1] - y0) * z, (face[2] - x0) * z, (face[3] - y0) * z]
+    if g:      # o zoom animado amplia em volta do rosto parado: o rosto cresce em volta do próprio centro
+        cx, cy, k = (r[0] + r[2]) / 2, (r[1] + r[3]) / 2, 1 + g
+        r = [cx + (r[0] - cx) * k, cy + (r[1] - cy) * k, cx + (r[2] - cx) * k, cy + (r[3] - cy) * k]
+    return r
 
 
 def rosto(a, b):
@@ -117,7 +178,8 @@ for t in tre:
     if t["layout"] not in LAY:
         sys.exit(f"layout {t['layout']} não existe no padrão {S['nome']}")
     if t["de"] > t0 + 0.02:
-        aviso(f"trecho vazio {t0:.2f}-{t['de']:.2f}: entra B1")
+        if not MOMENTOS:      # nos momentos, o resto do vídeo é o de sempre (não é trecho vazio)
+            aviso(f"trecho vazio {t0:.2f}-{t['de']:.2f}: entra B1")
         cheio.append({"de": t0, "ate": t["de"], "layout": "B1"})
     cheio.append(dict(t, de=max(t["de"], t0)))
     t0 = t["ate"]
@@ -140,10 +202,25 @@ if ZM:
     JC = ZM.get("cada_s", 2.5)
     NIV = ZM.get("enquadramentos", [1.0, 1.1, 1.25])
     _ws = json.load(open(_wp, encoding="utf-8")) if os.path.exists(_wp) else []
-    FORTES = sorted(_ws[i]["s"] for txt, i, j in E.get("legendas", []) if "|2" in txt) if _ws else []
+    FORTES = sorted(_ws[lg[1]]["s"] for lg in E.get("legendas", []) if "|2" in lg[0]) if _ws else []
     JZ = NIV[1]
 else:
     JC, JZ = RIT.get("jump_cut_cada_s", 3.0), RIT.get("jump_cut_zoom")
+# QUADROS UNIDOS no storyboard (Amanda, 2026-11-18; edicao.json -> "quadros_unidos": [{"de", "ate"}]): quadros vizinhos
+# dela falando, sem mídia, viram UM corte — sem troca de zoom entre eles. Os trechos "só falando" dentro do mesmo
+# tempo viram um, e o corte automático do zoom não cai dentro dele (regras.dentro_de_uniao).
+QU = [(u["de"], u["ate"]) for u in E.get("quadros_unidos") or [] if u.get("ate", 0) > u.get("de", 0)]
+if QU:
+    import regras as _rg
+    _cj = []
+    for t in cheio:
+        p = _cj[-1] if _cj else None
+        if (p and p["layout"] == t["layout"] == "B1" and abs(p["ate"] - t["de"]) < 0.05 and not p.get("midias") and not t.get("midias")
+                and _rg.dentro_de_uniao(p["de"], t["ate"], QU)):
+            p["ate"] = t["ate"]
+        else:
+            _cj.append(dict(t))
+    cheio = _cj
 trechos = []
 for t in cheio:
     base_simples = t["layout"] == "B1" and not t.get("zoom")
@@ -159,6 +236,8 @@ for t in cheio:
             break
         last = min(cand, key=lambda x: abs(x - alvo))
         pts.append(last)
+    if QU:
+        pts = [x for x in pts if not any(a + 0.02 < x < b - 0.02 for a, b in QU)]
     if not ZM:
         for k, (a, b) in enumerate(zip([t["de"]] + pts, pts + [t["ate"]])):
             trechos.append(dict(t, de=a, ate=b, **({"zoom": JZ} if k % 2 else {})))
@@ -190,10 +269,18 @@ if FZ:
     _niv = (RIT.get("zooms") or {}).get("enquadramentos", [1.0, 1.1, 1.25])
     _g = ((RIT.get("zooms") or {}).get("animado") or {}).get("ganho", 0.08)
     _z = {"sem": 1.0, "medio": _niv[1] if len(_niv) > 2 else _niv[-1], "forte": _niv[-1]}
+    if MOMENTOS:
+        from config import niveis_zoom, ganho_zoom_animado
+        _z, _g = niveis_zoom(S), ganho_zoom_animado(S)
     for t in trechos:
         meio = (t["de"] + t["ate"]) / 2
         f = next((f for f in FZ if f["de"] - 0.01 <= meio < f["ate"] + 0.01), None)
-        if not f or t["layout"] not in ("B1", "B3"):
+        if not f:
+            continue
+        if MOMENTOS and t.get("_mom") is not None:
+            if not zoom_no_momento(t):
+                continue
+        elif t["layout"] not in ("B1", "B3"):
             continue
         if t["layout"] == "B3":   # frase de impacto em que ela trocou o zoom: vira ela falando com o zoom dela
             t["layout"] = "B1"
@@ -207,6 +294,8 @@ if FZ:
             if f["animado"] != "sem":
                 t["zoom_anim"] = _g if f["animado"] == "in" else -_g
 
+if MOMENTOS:     # só os momentos (o resto do vídeo é o de sempre)
+    trechos = [t for t in trechos if t.get("_mom") is not None]
 # quadros inteiros: cada trecho começa no quadro em que o anterior termina
 for t in trechos:
     t["q0"], t["q1"] = round(t["de"] * FPS), round(t["ate"] * FPS)
@@ -224,10 +313,43 @@ RES_SIMPLES = _pq * 1.4 / H
 RES_COMPOSTA = _pq * (1 + _rz.get("razao_media", 1.45) + _rz.get("razao", 2.1)) * 1.1 / H
 _wl = json.load(open(_wp, encoding="utf-8")) if os.path.exists(_wp) else []
 for t in trechos:
-    caps = [txt for txt, i, j in E.get("legendas", []) if _wl and _wl[i]["s"] < t["ate"] and _wl[min(j, len(_wl) - 1)]["e"] > t["de"]]
-    if caps:
+    caps = [lg[0] for lg in E.get("legendas", []) for txt, i, j in [lg[:3]] if _wl and _wl[i]["s"] < t["ate"] and _wl[min(j, len(_wl) - 1)]["e"] > t["de"]]
+    if caps and MOMENTOS:
+        # padrões de cartões: a legenda fica no lugar do padrão (embaixo do queixo, a partir de legenda.posicao) e a foto
+        # desvia dela (Amanda, 2026-11-17: "a foto desvia"). Faixa = topo da legenda até o fim do maior bloco possível.
+        _alt = (_CAPS.get("altura") or 0.045) * max(1, min(_CAPS.get("linhas_max") or 2, 3))
+        _f = rosto_zoom(rosto(t["de"], t["ate"]), t)
+        _topo = max(_CAPS.get("posicao", 0.6) - _alt / 2, _f[3] + _TS["folga_rosto"])   # = gerar.py: posicao é o centro
+        t["_faixa_leg"] = [round(_topo, 4), round(min(_topo + _alt, _TS["seguro_base"]), 4)]
+        if t.get("zoom") or t.get("zoom_anim"):
+            t["_leg_topo"] = round(_topo, 4)    # o gerar.py põe a legenda embaixo do queixo ampliado (topo_desliza)
+    elif caps:
         r_ = RES_COMPOSTA if any("|" in c for c in caps) else RES_SIMPLES
         t["_lim_midia"] = round(_TS["seguro_base"] - _TS.get("folga_base_texto", 0) - r_ - _TS["folga_rosto"], 4)
+
+# Topo maior / Embaixo maior (Amanda, 2026-11-17: "você desliza"): a foto numa faixa de lado a lado e o vídeo dela
+# desliza (regras.desliza_trecho); a legenda fica logo embaixo do queixo já deslizado. Sem zoom nesses momentos.
+for t in trechos:
+    _pn = LAY.get(t["layout"], {}).get("painel")
+    _ms = LAY.get(t["layout"], {}).get("mesclado")     # Topo mesclado (2026-11-18): também desce, com a foto em degradê
+    if not _pn and not _ms:
+        continue
+    t.pop("zoom", None), t.pop("zoom_anim", None)
+    _caps = [lg[0] for lg in E.get("legendas", []) for txt, i, j in [lg[:3]] if _wl and _wl[i]["s"] < t["ate"] and _wl[min(j, len(_wl) - 1)]["e"] > t["de"]]
+    _lh = (_CAPS.get("altura") or 0.045) * max(1, min(_CAPS.get("linhas_max") or 2, 3)) if MOMENTOS else \
+        (RES_COMPOSTA if any("|" in c for c in _caps) else RES_SIMPLES)
+    if _ms and _ms.get("divisao_pct"):   # Tela dividida 60/40: legenda na divisão, ela embaixo
+        _dy, _lt = regras.tela_dividida(rosto(t["de"], t["ate"]), _TS, _lh, _ms["divisao_pct"] / 100,
+                                        _ms.get("degrade", [54, 66])[1] / 100, _ms.get("desce_max_pct", 50) / 100)
+        _cx = [0.0, 0.0, 100.0, float(_ms.get("imagem_pct", 66))]
+    elif _ms:
+        _dy, _lt = regras.topo_mesclado(rosto(t["de"], t["ate"]), _TS, _lh, _ms.get("cabeca_pct", 46) / 100, _ms.get("desce_max_pct", 30) / 100)
+        _cx = [0.0, 0.0, 100.0, float(_ms.get("imagem_pct", 64))]
+    else:
+        _dy, _cx, _lt = regras.desliza_trecho(rosto(t["de"], t["ate"]), _pn, _lh, _TS)
+    t["_desliza"], t["_painel"], t["_leg_topo"] = round(_dy, 4), _cx, round(_lt, 4)
+    if MOMENTOS:
+        t["_faixa_leg"] = [round(_lt, 4), round(min(_lt + _lh, _TS["seguro_base"]), 4)]
 
 
 # ---------- arquivos auxiliares (máscaras, sombras, moldura, textura) ----------
@@ -236,6 +358,16 @@ def png(nome, im):
     if not os.path.exists(p):
         im.save(p)
     return p
+
+
+def mascara_degrade(bw, bh, by, deg):
+    """Topo mesclado: opaca até deg[0]% da tela e some em linha reta até deg[1]% (a foto se mistura com o fundo dela)."""
+    from PIL import Image as _I
+    a0, a1 = deg[0] / 100 * H - by, deg[1] / 100 * H - by
+    col = [255 if y <= a0 else 0 if y >= a1 else round(255 * (a1 - y) / max(a1 - a0, 1)) for y in range(bh)]
+    im = _I.new("L", (1, bh))
+    im.putdata(col)
+    return png(f"degrade_{bw}x{bh}_{by}_{deg[0]}_{deg[1]}.png", im.resize((bw, bh)))
 
 
 def mascara(w, h, r):
@@ -299,11 +431,11 @@ def rosto_na_imagem(arq):
         return None
 
 
-def fila(F, camadas, face, t):
+def fila(F, camadas, face, t, MID=None):
     """mídias "em fila" (ex.: L15): retas, lado a lado, na zona livre ABAIXO do rosto (base) ou, se não couber, ACIMA da
     cabeça (topo) — nunca em cima do rosto. Até "por_linha" por linha; mais que isso vira 2 linhas."""
     ms = [c for c in camadas if c["tipo"] == "midia" and c["placeholder"] in F["placeholders"]
-          and c["placeholder"] in (t.get("midias") or {})]          # lugar sem imagem fica vazio, nunca quebra a montagem
+          and c["placeholder"] in (MID if MID is not None else (t.get("midias") or {}))]   # lugar sem imagem fica vazio, nunca quebra a montagem
     if not ms:
         return camadas
     folga = F.get("folga_rosto", 3)
@@ -318,6 +450,8 @@ def fila(F, camadas, face, t):
             z[1] = max(z[1], queixo + folga)
             if t.get("_lim_midia"):
                 z[3] = min(z[3], t["_lim_midia"] * 100)
+            if t.get("_faixa_leg") and z[1] < t["_faixa_leg"][1] * 100 and z[3] > t["_faixa_leg"][0] * 100:
+                z[1] = t["_faixa_leg"][1] * 100 + folga          # padrões de cartões: embaixo da legenda
         if z[3] - z[1] >= F.get("altura_min", 12):
             zona = z
             break
@@ -326,7 +460,7 @@ def fila(F, camadas, face, t):
         zona = list(zonas[0][1])
     # cada foto mantém o próprio formato (ninguém é cortado), todas na mesma altura; a fila fica centrada na zona
     def asp(c):
-        src = t["midias"][c["placeholder"]]
+        src = (MID if MID is not None else t["midias"])[c["placeholder"]]
         arq = os.path.join(AS, src if isinstance(src, str) else src["arquivo"])
         mw, mh = dims(arq)
         return mw / mh
@@ -388,10 +522,11 @@ def silhueta(a, d, face, cabecas=None):
     if k not in _silh_cache:
         cx = None
         corte = face[1] + cabecas * (face[3] - face[1]) if cabecas else 1.0
-        if os.path.exists(SUB) and not RASCUNHO:
+        _rq, _ss = recorte_trecho(a, d + 0.1) if not RASCUNHO else (None, 0)
+        if _rq:
             png_ = os.path.join(TMP, f"silh_{k[0]}.png")
-            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-c:v", "libvpx-vp9", "-ss", f"{a + min(d / 2, 1.0):.3f}",
-                            "-i", SUB, "-frames:v", "1", png_], capture_output=True)
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-c:v", "libvpx-vp9", "-ss", f"{_ss + min(d / 2, 1.0):.3f}",
+                            "-i", _rq, "-frames:v", "1", png_], capture_output=True)
             if os.path.exists(png_):
                 al = np.array(Image.open(png_).convert("RGBA"))[:, :, 3] > 100
                 h_, w_ = al.shape
@@ -426,6 +561,188 @@ def tela_verde(c, t, face, a, d):
     caixa = [x_esq / W, y_top / H, (x_esq + larg) / W, (y_top + alt) / H]
     return k_, ox, oy, caixa, vert, sy1   # sy1: onde o recorte é cortado (fração do quadro dela)
 
+# ---------- várias mídias no mesmo momento (Amanda, 2026-11-17) ----------
+# Ela pode marcar até 3 mídias por lugar na aba Mídias. No edicao.json, as que passam do número de lugares do layout
+# vão como "<placeholder>#2", "<placeholder>#3". Layout com fila (fotos embaixo do rosto): entram na fila, lado a lado.
+# Os outros: a caixa do layout se divide em partes iguais (lado a lado se a caixa é larga, uma em cima da outra se é
+# alta), cada mídia menor pra caber. Tela inteira (L01) é uma só, sem sobreposição: as extras não entram (aviso).
+def varias(lay, camadas, MID, t):
+    F = lay.get("fila")
+    novas, mudou = [], False
+    for c in camadas:
+        extras = [k for k in sorted(MID) if c.get("tipo") == "midia" and k.startswith(c.get("placeholder", "") + "#")]
+        if not extras or c["placeholder"] not in MID:
+            novas.append(c)
+            continue
+        mudou = True
+        cx = c.get("caixa_sozinho") or c["caixa"]
+        if t["layout"] == "L01" or (not F and (cx[2] - cx[0]) >= 95 and (cx[3] - cx[1]) >= 95 and not any(
+                x.get("tipo") == "recorte" for x in camadas)):
+            aviso(f"trecho {t['de']:.2f}-{t['ate']:.2f} ({t['layout']}): na tela inteira entra uma mídia só — as outras ficaram de fora")
+            novas.append(c)
+            continue
+        grupo = [c["placeholder"]] + extras
+        if F and c["placeholder"] in F.get("placeholders", []):
+            novas.append(c)
+            novas.extend(dict(c, placeholder=k) for k in extras)
+            continue
+        if c.get("moldura_pct"):     # celulares: lado a lado no espaço livre ao lado do rosto (dividido na hora de desenhar)
+            for k_, ph_ in enumerate(grupo):
+                c2 = dict(c, placeholder=ph_, _parte=[k_, len(grupo)])
+                c2.pop("caixa_sozinho", None)
+                novas.append(c2)
+            continue
+        caixas = regras.dividir_caixa(cx, len(grupo))
+        cheia = (cx[2] - cx[0]) >= 95 and (cx[3] - cx[1]) >= 95
+        for k, sub in zip(grupo, caixas):
+            c2 = dict(c, placeholder=k, caixa=sub)
+            if cheia:                     # tela dividida (tela verde com várias): cada parte cheia, sem faixa preta
+                c2["_cobrir"] = True
+            c2.pop("caixa_sozinho", None)
+            novas.append(c2)
+    if mudou and F:
+        ph_f = [p for p in F.get("placeholders", [])]
+        for p in list(ph_f):
+            ph_f += [k for k in sorted(MID) if k.startswith(p + "#")]
+        lay = dict(lay, fila=dict(F, placeholders=ph_f))
+    return novas, lay
+
+
+# ---------- animações das mídias (Amanda, 2026-11-17; conta em motor/animacoes.py) ----------
+import animacoes as ANI
+
+
+def recorte_trecho(a, d):
+    """ela recortada SÓ neste momento (órbita e tela verde, Amanda 2026-11-17: recortar o vídeo inteiro leva ~23 min; só o
+    momento, ~1 min a cada 8 s). Usa o recorte do vídeo inteiro se já existe; senão faz cache/recortes/<a>_<d>.webm.
+    a, d: começo e duração do pedaço (d = quadros/FPS + 0,1, o mesmo em todo lugar que pede o recorte)."""
+    if os.path.exists(SUB):
+        return SUB, a
+    if RASCUNHO:
+        return None, 0
+    pasta = P.path("cache/recortes")
+    os.makedirs(pasta, exist_ok=True)
+    out = os.path.join(pasta, f"{a:.3f}_{d:.3f}.webm")
+    if not os.path.exists(out):
+        clip = os.path.join(pasta, f"{a:.3f}_{d:.3f}.mp4")
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{a:.3f}", "-t", f"{d:.3f}", "-i", AROLL, "-an",
+                        "-c:v", "libx264", "-crf", "14", clip], check=True)
+        print(f"  recortando você só neste momento ({d:.1f} s, ~{regras.minutos_recorte(d)} min)…")
+        r = subprocess.run([*hyperframes(), "remove-background", clip, "-o", out],
+                           capture_output=True, text=True)
+        os.remove(clip)
+        if r.returncode or not os.path.exists(out):
+            aviso(f"não consegui recortar você em {a:.2f}-{a + d:.2f}: {(r.stderr or '')[-200:]}")
+            return None, 0
+    return out, 0.0
+
+
+def cantos(src, mascara_k, out, rot):
+    """cantos arredondados SEM perder a transparência da própria foto: a máscara MULTIPLICA o alfa da foto, nunca o
+    troca (2026-11-17, C0286: a estrela do Gemini, PNG sem fundo, guardava o xadrez da imagem original por baixo da
+    parte transparente; o alphamerge trocava o alfa pela máscara e o xadrez aparecia no vídeo)."""
+    return (f"{src}format=rgba,split[{rot}x][{rot}y];[{rot}y]alphaextract[{rot}ya];"
+            f"[{rot}ya]{mascara_k}blend=all_mode=multiply[{rot}kk];[{rot}x][{rot}kk]alphamerge{out}")
+
+
+def animar(lay, camadas, MID, t):
+    """troca as camadas de mídia do layout pelas da animação do trecho (edicao.json -> trechos[i].animacao).
+    As imagens: as escolhidas (na ordem) + trechos[i].animacao_midias, repetindo se faltar. Mural e três faixas são
+    tela inteira (fundo preto, sem ela); órbita põe ela recortada por cima dos cartões que passam atrás."""
+    tipo = t.get("animacao")
+    if tipo not in ANI.POR_ID or t["layout"] in ANI.JEITOS_SEM_ANIMACAO:
+        if tipo:
+            aviso(f"trecho {t['de']:.2f}-{t['ate']:.2f} ({t['layout']}): a animação '{tipo}' não entra neste jeito de mostrar")
+        return camadas
+    A = ANI.POR_ID[tipo]
+    base_ph = [c["placeholder"] for c in camadas if c.get("tipo") == "midia" and c["placeholder"] in MID]
+    srcs = [MID[p] for p in base_ph]
+    srcs += [MID[k] for k in sorted(MID) if "#" in k and k not in base_ph]
+    srcs += [x for x in (t.get("animacao_midias") or [])]
+    if not srcs:
+        aviso(f"trecho {t['de']:.2f}-{t['ate']:.2f}: animação '{tipo}' sem nenhuma mídia")
+        return camadas
+    n = ANI.quantas(tipo, len(srcs))
+    modelo = next((c for c in camadas if c.get("tipo") == "midia"), {})
+    raio = 0 if tipo in ("faixas", "mural") else (modelo.get("raio_pct") or (lay.get("fila") or {}).get("raio_pct") or 0)
+    for k in range(n):
+        MID[f"anim_{k}"] = srcs[k % len(srcs)]
+    cards = [{"tipo": "midia", "placeholder": f"anim_{k}", "_ak": k, "ajuste": "cobrir", "raio_pct": raio,
+              "pode_cobrir_rosto": tipo in ("mural", "faixas")} for k in range(n)]
+    if A.get("tela_inteira"):
+        return [{"tipo": "cor", "cor": "#000000"}] + cards
+    fundo = [c for c in camadas if c.get("tipo") in ("cor", "pessoa")]
+    if tipo == "orbita":
+        arq, ss = recorte_trecho(t["q0"] / FPS, (t["q1"] - t["q0"]) / FPS + 0.1) if not RASCUNHO else (SUB, None)
+        if not arq or (not RASCUNHO and not os.path.exists(arq)):
+            aviso(f"trecho {t['de']:.2f}-{t['ate']:.2f}: órbita sem o recorte — os cartões passam só na frente")
+            return [{"tipo": "pessoa", "_sem_zoom": True}] + [dict(c, _lado="frente") for c in cards]
+        return ([{"tipo": "pessoa", "_sem_zoom": True}] + [dict(c, _lado="atras") for c in cards]
+                + [{"tipo": "recorte", "alinhado": True, "_arq": arq, "_ss": ss}] + [dict(c, _lado="frente") for c in cards])
+    if not fundo:
+        fundo = [{"tipo": "pessoa"}]
+    # tela verde: fundo do layout (cor) + a animação + ela recortada na frente; os outros: ela atrás + a animação
+    return fundo + cards + [c for c in camadas if c.get("tipo") == "recorte"]
+
+
+def anim_sobrepor(fc, entrada, cur, rot, item, bx, by, bw, bh, d, lado=None):
+    """desenha a mídia [rot r] (já no tamanho bw x bh, com cantos) com a animação do item; devolve o rótulo novo."""
+    A = item["anim"]
+    ent = f"[{rot}r]"
+    w, h = bw, bh
+    if item.get("polaroide"):          # moldura branca de polaroide: fina dos lados e em cima, larga embaixo
+        b, bb = max(2, round(bw * 0.05)), max(4, round(bw * 0.2))
+        iw_, ih_ = par(bw - 2 * b), par(bh - b - bb)
+        fc.append(f"{ent}scale={iw_}:{ih_},pad={bw}:{bh}:{b}:{b}:color=white[{rot}p]")
+        ent = f"[{rot}p]"
+    ang = (item.get("inclinacao") or 0) * np.pi / 180
+    if ang:
+        w = par(abs(bw * np.cos(ang)) + abs(bh * np.sin(ang)))
+        h = par(abs(bw * np.sin(ang)) + abs(bh * np.cos(ang)))
+        fc.append(f"{ent}rotate={ang:.4f}:c=none:ow={w}:oh={h}[{rot}g]")
+        ent = f"[{rot}g]"
+    x = round(bx + bw / 2 - w / 2)
+    y = round(by + bh / 2 - h / 2)
+    novo = f"s{len(fc)}"
+    if A["tipo"] == "pop":
+        st, du, ini = A["st"], A["dur"], A.get("ini", 0.5)
+        k = f"({ini}+(1-{ini})*(1-pow(1-clip((t-{st:.3f})/{du:.3f}\\,0\\,1)\\,3)))"
+        fc.append(f"{ent}scale=w='max(2\\,trunc({w}*{k}/2)*2)':h='max(2\\,trunc({h}*{k}/2)*2)':eval=frame,"
+                  f"pad={w}:{h}:'(ow-iw)/2':'(oh-ih)/2':color=black@0:eval=frame,format=rgba,"
+                  f"fade=t=in:st={st:.3f}:d={min(du, 0.2):.3f}:alpha=1[{rot}]")
+        fc.append(f"[{cur}][{rot}]overlay=x={x}:y={y}:eof_action=repeat[{novo}]")
+    elif A["tipo"] == "cai":
+        st, du = A["st"], A["dur"]
+        ys = f"'if(lt(t\\,{st:.3f})\\,-{h + 20}\\,{y}-({y}+{h + 20})*pow(1-clip((t-{st:.3f})/{du:.3f}\\,0\\,1)\\,3))'"
+        fc.append(f"{ent}null[{rot}]")
+        fc.append(f"[{cur}][{rot}]overlay=x={x}:y={ys}:eof_action=repeat[{novo}]")
+    elif A["tipo"] == "pisca":
+        passo = A["periodo"] / A["n"]
+        fc.append(f"{ent}null[{rot}]")
+        mid = f"s{len(fc)}"
+        fc.append(f"[{cur}][{rot}]overlay=x={x}:y={y}:eof_action=repeat[{mid}]")
+        fc.append(f"color=c=black@0.6:s={w}x{h}:r={FPS}:d={d:.3f},format=rgba[{rot}e]")
+        novo = f"s{len(fc)}"
+        fc.append(f"[{mid}][{rot}e]overlay=x={x}:y={y}:eof_action=repeat:"
+                  f"enable='not(eq(mod(floor(t/{passo:.4f})\\,{A['n']})\\,{A['vez']}))'[{novo}]")
+    elif A["tipo"] == "orbita":
+        ang0 = f"({A['fase']:.4f}+2*PI*t/{A['volta_s']:.3f})"
+        esc = 0.78 if lado == "atras" else 1.0
+        if esc != 1.0:
+            w2, h2 = par(w * esc), par(h * esc)
+            fc.append(f"{ent}scale={w2}:{h2}[{rot}o]")
+            ent, w, h = f"[{rot}o]", w2, h2
+        fc.append(f"{ent}null[{rot}]")
+        xs = f"'{A['cx'] * W / 100:.1f}+{A['rx'] * W / 100:.1f}*cos{ang0}-{w / 2:.1f}'"
+        ys = f"'{A['cy'] * H / 100:.1f}+{A['ry'] * H / 100:.1f}*sin{ang0}-{h / 2:.1f}'"
+        cond = f"lt(sin{ang0}\\,0)" if lado == "atras" else f"gte(sin{ang0}\\,0)"
+        fc.append(f"[{cur}][{rot}]overlay=x={xs}:y={ys}:eof_action=repeat:enable='{cond}'[{novo}]")
+    else:
+        fc.append(f"{ent}null[{rot}]")
+        fc.append(f"[{cur}][{rot}]overlay=x={x}:y={y}:eof_action=repeat[{novo}]")
+    return novo
+
+
 
 def segmento(n, t):
     lay = LAY[t["layout"]]
@@ -451,9 +768,17 @@ def segmento(n, t):
     cur = "s0"
     camadas = [c for c in lay["camadas"] if c["tipo"] != "midia" or c["placeholder"] in t.get("midias", {})
                or not c.get("opcional")]
+    # várias mídias no mesmo momento e animação (Amanda, 2026-11-17): as mídias ficam num dicionário local (MID), o
+    # trecho não muda (a chave do cache continua a mesma)
+    MID = dict(t.get("midias") or {})
+    camadas, lay_f = varias(lay, camadas, MID, t)
+    ANIM = t.get("animacao") if t.get("animacao") in ANI.POR_ID and t["layout"] not in ANI.JEITOS_SEM_ANIMACAO else None
+    if t.get("animacao"):
+        camadas = animar(lay, camadas, MID, t)
+    AN = {"n": sum(1 for c in camadas if c.get("_ak") is not None and c.get("_lado") != "atras")}
     n_midias = sum(1 for c in camadas if c["tipo"] == "midia")
-    if lay.get("fila"):
-        camadas = fila(lay["fila"], camadas, face, t)
+    if lay_f.get("fila") and not ANIM:
+        camadas = fila(lay_f["fila"], camadas, rosto_zoom(face, t), t, MID)
     tv_c = next((c for c in camadas if c["tipo"] == "recorte" and c.get("altura_pct")), None)
     TV = tela_verde(tv_c, t, face, a, nq / FPS) if tv_c else None   # onde ela fica, antes de desenhar a mídia
     if TV:
@@ -469,7 +794,7 @@ def segmento(n, t):
             cur = sobrepor(cur, rot)
             cam({"tipo": "cor", "cor": c["cor"], "textura": bool(c.get("textura"))})
         elif c["tipo"] == "pessoa":
-            z = t.get("zoom") or c.get("zoom") or 1.0
+            z = 1.0 if c.get("_sem_zoom") else (t.get("zoom") or c.get("zoom") or 1.0)
             fx, fy = (face[0] + face[2]) / 2, (face[1] + face[3]) / 2
             if c.get("rosto_x") is not None:   # o layout quer o rosto dela num lado (ex.: L08, celular à direita): amplia o mínimo pra caber
                 rx = c["rosto_x"]
@@ -484,17 +809,23 @@ def segmento(n, t):
             i = entrada("-ss", f"{a:.3f}", "-t", f"{d:.3f}", "-i", AROLL)
             crop = f"crop=iw/{z}:ih/{z}:iw*{x0:.4f}:ih*{y0:.4f}," if z != 1 else ""
             anim = ""
-            if t.get("zoom_anim"):        # zoom animado: cresce +ganho ao longo do trecho, com o rosto parado no lugar
+            if t.get("zoom_anim") and not c.get("_sem_zoom"):        # zoom animado: cresce +ganho ao longo do trecho, com o rosto parado no lugar
                 g = t["zoom_anim"]
                 fxs, fys = (fx - x0) * z, (fy - y0) * z
                 # g > 0: zoom in (1 -> 1+g); g < 0: zoom out (1+|g| -> 1)
                 k = f"(1+{g}*t/{d:.3f})" if g > 0 else f"(1+{-g}*(1-t/{d:.3f}))"
                 anim = (f",scale=w='{W}*{k}':h='{H}*{k}':eval=frame,"
                         f"crop={W}:{H}:'(iw-{W})*{fxs:.4f}':'(ih-{H})*{fys:.4f}'")
-            fc.append(f"[{i}:v]setpts=PTS-STARTPTS,{crop}scale={W}:{H}{anim},setsar=1{',hue=s=0' if c.get('pb') else ''},fps={FPS}[{rot}]")
+            _dz = round((t.get("_desliza") or 0) * H) if c.get("desliza") else 0   # Topo/Embaixo maior: ela desliza
+            _desl = (f",crop={W}:{H - abs(_dz)}:0:{0 if _dz > 0 else -_dz},pad={W}:{H}:0:{_dz if _dz > 0 else 0}:black" if _dz else "")
+            fc.append(f"[{i}:v]setpts=PTS-STARTPTS,{crop}scale={W}:{H}{anim}{_desl},setsar=1{',hue=s=0' if c.get('pb') else ''},fps={FPS}[{rot}]")
             cur = sobrepor(cur, rot)
-            tela["rosto"] = [(face[0] - x0) * z, (face[1] - y0) * z, (face[2] - x0) * z, (face[3] - y0) * z]
-            _g = t.get("zoom_anim") or 0
+            tela["rosto"] = [(face[0] - x0) * z, (face[1] - y0) * z + _dz / H, (face[2] - x0) * z, (face[3] - y0) * z + _dz / H]
+            if t.get("zoom_anim") and not c.get("_sem_zoom"):     # zoom animado: o rosto no tamanho maior (nada encosta nele)
+                _r, _k = tela["rosto"], 1 + abs(t["zoom_anim"])
+                _cx, _cy = (_r[0] + _r[2]) / 2, (_r[1] + _r[3]) / 2
+                tela["rosto"] = [_cx + (_r[0] - _cx) * _k, _cy + (_r[1] - _cy) * _k, _cx + (_r[2] - _cx) * _k, _cy + (_r[3] - _cy) * _k]
+            _g = (t.get("zoom_anim") or 0) if not c.get("_sem_zoom") else 0
             _ja = [x0, y0, 1 / z]                            # janela do vídeo dela mostrada (fração): x, y, lado
             if _g:   # zoom animado: no fim, a janela fecha em volta do ponto parado (fxs, fys)
                 _k = 1 + abs(_g)
@@ -504,9 +835,9 @@ def segmento(n, t):
             else:
                 _jb = _ja
             cam({"tipo": "pessoa", "janela_ini": [round(v, 5) for v in _ja], "janela_fim": [round(v, 5) for v in _jb],
-                 "pb": bool(c.get("pb"))})
+                 "pb": bool(c.get("pb")), "desliza_y": round(_dz / H, 4)})
         elif c["tipo"] == "midia":
-            src = t.get("midias", {}).get(c["placeholder"])
+            src = MID.get(c["placeholder"])
             if src is None:
                 aviso(f"trecho {t['de']:.2f}-{t['ate']:.2f} ({t['layout']}): falta a mídia '{c['placeholder']}'")
                 continue
@@ -514,8 +845,31 @@ def segmento(n, t):
             # lugar e tamanho que ela escolheu arrastando a imagem no Ajuste fino (edicao.json -> trechos[i].midias[ph].caixa,
             # em % da tela; Amanda 2026-11-12, fase 2): vale como ela pôs — o motor não move nem encolhe; a conferência
             # automática ainda acusa se cobrir o rosto ou a legenda
-            dela = src.get("caixa")
+            item = None
+            if c.get("_ak") is not None:   # animação: o lugar vem da conta da animação (motor/animacoes.py), sem ajustes
+                if "plano" not in AN:
+                    AN["plano"] = ANI.planejar(ANIM, AN["n"], tela["rosto"] or None, tela_segura(S), nq / FPS)
+                    if t.get("caixa_anim") and ANIM in ANI.BLOCO_MOVEL:   # o bloco que ela moveu/redimensionou no Ajuste fino
+                        AN["plano"] = ANI.mover_bloco(AN["plano"], t["caixa_anim"])
+                item = AN["plano"][c["_ak"]]
+            dela = src.get("caixa")              # o lugar que ela arrastou no Ajuste fino vale como ela pôs
+            if c.get("painel") and t.get("_painel") and not dela:   # Topo/Embaixo maior: a faixa de lado a lado, como está
+                dela = t["_painel"]
+            if item:
+                dela = item["caixa"]
             caixa = dela if dela else c.get("caixa_sozinho") if n_midias == 1 and c.get("caixa_sozinho") else c["caixa"]
+            _fpar = 1.0                        # celular menor (vários): moldura e cantos na proporção dele
+            if c.get("_parte") and not dela:   # vários celulares: só no lado livre do rosto, lado a lado
+                _rt, _fo = tela["rosto"], S.get("tela", {}).get("folga_rosto", 0.02) * 100
+                _cx = list(caixa)
+                if _rt and _rt[2] * 100 + _fo < _cx[2] and _rt[0] * 100 < _cx[2]:
+                    _cx[0] = max(_cx[0], _rt[2] * 100 + _fo)
+                caixa = regras.dividir_caixa(_cx, c["_parte"][1], lado_a_lado=True)[c["_parte"][0]]
+                # formato de celular (largura ~ metade da altura, na tela): mais baixo e centrado na altura da caixa
+                _alt = min(caixa[3] - caixa[1], (caixa[2] - caixa[0]) * 1080 / 1920 / 0.5)
+                _cy = (caixa[1] + caixa[3]) / 2
+                caixa = [caixa[0], _cy - _alt / 2, caixa[2], _cy + _alt / 2]
+                _fpar = (caixa[2] - caixa[0]) / max(c["caixa"][2] - c["caixa"][0], 1)
             bx, by = round(caixa[0] * W / 100), round(caixa[1] * H / 100)
             bw, bh = par((caixa[2] - caixa[0]) * W / 100), par((caixa[3] - caixa[1]) * H / 100)
             # área segura do celular (config.AREA_SEGURA, regra do editor pra todo padrão; Amanda 2026-11-11): foto, print ou
@@ -539,7 +893,9 @@ def segmento(n, t):
                     i = entrada("-stream_loop", "-1", "-ss", f"{src.get('inicio', 0)}", "-t", f"{d:.3f}", "-i", arq)
                 else:
                     i = entrada("-loop", "1", "-framerate", str(FPS), "-t", f"{d:.3f}", "-i", arq)
-            aj = src.get("ajuste") or c.get("ajuste", "cobrir")   # a mídia pode pedir o seu ajuste (print: "conter", inteiro)
+            aj = src.get("ajuste") or c.get("ajuste", "cobrir")
+            if item is not None and ANIM in ("faixas", "mural", "grade") or c.get("_cobrir"):
+                aj = "cobrir"                 # quadros da animação e partes da tela dividida enchem a caixa   # a mídia pode pedir o seu ajuste (print: "conter", inteiro)
             if aj == "conter" and c.get("livre_do_recorte") and TV:
                 # tela verde com a mídia inteira: na faixa livre do lado oposto a ela (acima ou abaixo); sem espaço, centralizada
                 cv = TV[3]
@@ -559,12 +915,17 @@ def segmento(n, t):
             # Vale pra foto/print à frente (não tela inteira, não celular com moldura, não vídeo, não foto posicionada pelo
             # rosto); o limite é FORMATO_MAX (diferença de proporção que ainda pode ser cortada sem perder o assunto)
             if aj == "cobrir" and src["arquivo"] != "aroll" and not arq.lower().endswith(VIDEO_EXT) \
-                    and (caixa[2] - caixa[0]) < 95 and not c.get("moldura_pct") and not c.get("sujeito_x"):
+                    and (caixa[2] - caixa[0]) < 95 and not c.get("moldura_pct") and not c.get("sujeito_x") and item is None \
+                    and not c.get("_cobrir"):
                 if regras.foto_inteira(mw, mh, bw, bh):
                     aj = "conter"
             if aj == "conter":
                 s = min(bw / mw, bh / mh)
                 ow, oh = par(mw * s), par(mh * s)
+                if c.get("moldura_pct"):   # celular: a imagem inteira cabe DENTRO da tela, a moldura fica em volta (2026-11-17)
+                    _m = round(c["moldura_pct"] * W / 100 * _fpar)
+                    s = min((bw - 2 * _m) / mw, (bh - 2 * _m) / mh)
+                    ow, oh = par(mw * s + 2 * _m), par(mh * s + 2 * _m)
                 bx, by = bx + (bw - ow) // 2, by + ((bh - oh) // 2 if src.get("alinhar") != "topo" else 0)   # print: no alto, legenda embaixo
                 rt0 = tela["rosto"]
                 if rt0 and not dela and not c.get("pode_cobrir_rosto") and by < rt0[1] * H and by + oh > rt0[1] * H:
@@ -601,6 +962,13 @@ def segmento(n, t):
                     W2, H2 = par(mw * s), par(mh * s)
                     x0 = int(min(max(fo[0] * W2 - bw / 2, 0), W2 - bw))
                     y0 = int(min(max(fo[1] * H2 - 0.4 * bh, 0), H2 - bh))
+                    # CENTRADO COMO NA PRÉVIA (Amanda, 2026-11-26: "nao está o frame correto que selecionei do video da
+                    # Silvia! e o video final também está saindo errado"; "Pode mexer" no motor do estilo Amanda): o corte
+                    # fica no meio, como a prévia do Ajuste fino e da aba Mídias mostram; só anda até o rosto quando o rosto
+                    # da mídia ficaria cortado no corte do meio (nunca meio rosto)
+                    xc, yc = (W2 - bw) // 2, (H2 - bh) // 2
+                    if xc + 0.06 * bw <= fo[0] * W2 <= xc + 0.94 * bw and yc + 0.08 * bh <= fo[1] * H2 <= yc + 0.92 * bh:
+                        x0, y0 = int(xc), int(yc)
                     cadeia = f"scale={W2}:{H2},crop={bw}:{bh}:{x0}:{y0}"
                     _corte = [x0 / W2, y0 / H2, (x0 + bw) / W2, (y0 + bh) / H2]
                     if TV:   # tela verde: ela na frente de um rosto da mídia = aviso (trocar a posição dela)
@@ -614,9 +982,17 @@ def segmento(n, t):
                     _s = max(bw / mw, bh / mh)
                     _cw, _ch = bw / (mw * _s), bh / (mh * _s)
                     _corte = [(1 - _cw) / 2, (1 - _ch) / 2, (1 + _cw) / 2, (1 + _ch) / 2]
-            if c.get("zoom_lento"):
+            if c.get("zoom_lento") and not (isinstance(src, dict) and src.get("mov") in ("in", "out")):   # a escolha dela vale no lugar
                 zl = c["zoom_lento"]
                 cadeia += (f",scale=w='{bw}*(1+{zl - 1}*t/{d:.3f})':h='{bh}*(1+{zl - 1}*t/{d:.3f})':eval=frame,"
+                           f"crop={bw}:{bh}:(iw-ow)/2:(ih-oh)/2")
+            # movimento da FOTO escolhido no Ajuste fino (2026-11-26, Amanda: "Pode mexer" no motor do estilo Amanda):
+            # "in" cresce e "out" diminui até config.MOV_FOTO_ZOOM, dentro da própria caixa (só foto; vídeo não)
+            _mv = src.get("mov") if isinstance(src, dict) else None
+            if _mv in ("in", "out") and src["arquivo"] != "aroll" and not arq.lower().endswith(VIDEO_EXT):
+                from config import MOV_FOTO_ZOOM as _mz
+                _f = f"(1+{_mz - 1}*t/{d:.3f})" if _mv == "in" else f"(1+{_mz - 1}*(1-t/{d:.3f}))"
+                cadeia += (f",scale=w='trunc({bw}*{_f}/2)*2':h='trunc({bh}*{_f}/2)*2':eval=frame,"
                            f"crop={bw}:{bh}:(iw-ow)/2:(ih-oh)/2")
             fc.append(f"[{i}:v]setpts=PTS-STARTPTS,{cadeia},setsar=1,fps={FPS},format=rgba[{rot}m]")
             rt = tela["rosto"]   # nada cobre o rosto (PLAYBOOK §0), salvo layout feito pra isso ("pode_cobrir_rosto")
@@ -644,31 +1020,60 @@ def segmento(n, t):
                 else:
                     # só anotação: se a legenda acabar mesmo em cima da imagem, a conferência (conferir_video.py) acusa
                     print(f"  (nota) trecho {t['de']:.2f}-{t['ate']:.2f} ({t['layout']}): pouco espaço entre o queixo e a legenda pra imagem")
+            # padrões de cartões: a legenda fica no lugar do padrão e a foto desvia dela (Amanda, 2026-11-17)
+            _fl = t.get("_faixa_leg")
+            if _fl and not inteira and not src.get("caixa") and not t.get("caixa_anim") and not c.get("painel") \
+                    and (item is None or ANIM in ("pilha", "grade", "polaroides")) \
+                    and by < _fl[1] * H and by + bh > _fl[0] * H:
+                _g = TL.get("folga_rosto", 0.02) * H
+                _f0, _f1 = _fl[0] * H - _g, _fl[1] * H + _g
+                _baixo = TL["seguro_base"] * H - _f1
+                _nb = None
+                if by + bh / 2 < (_f0 + _f1) / 2 and _f0 - by >= 0.35 * bh:          # cabe acima da legenda, menor
+                    nbx, nw, nh = regras.encolher_acima(bx, by, bw, bh, _f0, "centro")
+                    _nb = (nbx, by, nw, nh)
+                elif _baixo >= 0.35 * bh:                                            # desce pra baixo da legenda
+                    k_ = min(1.0, _baixo / bh)
+                    nw, nh = par(bw * k_), par(bh * k_)
+                    _nb = (round(bx + (bw - nw) / 2), round(_f1), nw, nh)
+                elif _f0 - by >= 0.2 * bh:
+                    nbx, nw, nh = regras.encolher_acima(bx, by, bw, bh, _f0, "centro")
+                    _nb = (nbx, by, nw, nh)
+                if _nb:
+                    if (_nb[2], _nb[3]) != (bw, bh):
+                        fc[-1] = fc[-1].replace(f",setsar=1,fps={FPS},format=rgba[{rot}m]", f",scale={_nb[2]}:{_nb[3]},setsar=1,fps={FPS},format=rgba[{rot}m]")
+                    bx, by, bw, bh = _nb
+                else:
+                    aviso(f"trecho {t['de']:.2f}-{t['ate']:.2f} ({t['layout']}): a imagem não tem espaço fora da legenda")
             if not inteira:
-                tela.setdefault("midias", []).append([round(bx / W, 4), round(by / H, 4), round((bx + bw) / W, 4), round((by + bh) / H, 4)])
+                _yb = min(by + bh, c["degrade"][0] / 100 * H) if c.get("degrade") else by + bh   # degradê: só a parte sólida conta
+                tela.setdefault("midias", []).append([round(bx / W, 4), round(by / H, 4), round((bx + bw) / W, 4), round(_yb / H, 4)])
             # cobre o rosto = tapa mais que COBRE_ROSTO_MAX do retângulo do rosto (encostar no cabelo/borda não conta)
             if rt and not c.get("pode_cobrir_rosto"):
                 _fr = regras.fracao_rosto_coberta([bx, by, bx + bw, by + bh], [rt[0] * W, rt[1] * H, rt[2] * W, rt[3] * H])
                 if _fr > regras.COBRE_ROSTO_MAX:
                     aviso(f"trecho {t['de']:.2f}-{t['ate']:.2f} ({t['layout']}): '{c['placeholder']}' cobre {_fr:.0%} do rosto")
-            r = round(c.get("raio_pct", 0) * W / 100)
-            m = round(c.get("moldura_pct", 0) * W / 100)
+            r = round(c.get("raio_pct", 0) * W / 100 * _fpar)
+            m = round(c.get("moldura_pct", 0) * W / 100 * _fpar)
             cam({"tipo": "midia", "arquivo": src["arquivo"], "inicio": src.get("inicio", 0), "video": src["arquivo"] == "aroll"
                  or arq.lower().endswith(VIDEO_EXT), "caixa": [bx, by, bw, bh], "corte": [round(v, 5) for v in _corte],
-                 "raio": r, "moldura": m, "sombra": bool(c.get("sombra")), "inclinacao": c.get("inclinacao", 0),
-                 "zoom_lento": c.get("zoom_lento"),
+                 "raio": r, "moldura": m, "sombra": bool(c.get("sombra")), "inclinacao": c.get("inclinacao", 0), "degrade": c.get("degrade"),
+                 "zoom_lento": c.get("zoom_lento"), "animacao": ANIM if item is not None else None,
                  # entrada animada (fotos em fila): começa em st, dura entrada_s, sobe de sobe_px até o lugar
                  "entra": [round(c["_anim"][0] * c["_anim"][1].get("intervalo_s", 0.18), 3), c["_anim"][1].get("entrada_s", 0.35),
                            c["_anim"][1].get("sobe_px", 30)] if c.get("_anim") else None})
-            if m:   # celular: a mídia é a tela, dentro da moldura
-                fc.append(f"[{rot}m]crop={bw - 2 * m}:{bh - 2 * m}[{rot}t]")
+            if m:   # celular: a mídia é a tela, dentro da moldura (inteira: diminui pra tela; cobrindo: corta a borda)
+                fc.append(f"[{rot}m]{'scale' if aj == 'conter' else 'crop'}={bw - 2 * m}:{bh - 2 * m}[{rot}t]")
                 mi = entrada("-loop", "1", "-framerate", str(FPS), "-t", f"{d:.3f}", "-i", mascara(bw - 2 * m, bh - 2 * m, max(r - m, 0)))
                 fi = entrada("-loop", "1", "-framerate", str(FPS), "-t", f"{d:.3f}", "-i", moldura(bw, bh, r, m))
-                fc.append(f"[{mi}:v]format=gray[{rot}k];[{rot}t][{rot}k]alphamerge[{rot}a];"
+                fc.append(f"[{mi}:v]format=gray[{rot}k];" + cantos(f"[{rot}t]", f"[{rot}k]", f"[{rot}a]", rot) + ";"
                           f"[{fi}:v]format=rgba[{rot}f];[{rot}f][{rot}a]overlay={m}:{m}[{rot}r]")
+            elif c.get("degrade"):   # Topo mesclado: a foto some em degradê no fundo do vídeo dela
+                mi = entrada("-loop", "1", "-framerate", str(FPS), "-t", f"{d:.3f}", "-i", mascara_degrade(bw, bh, by, c["degrade"]))
+                fc.append(f"[{mi}:v]format=gray[{rot}k];" + cantos(f"[{rot}m]", f"[{rot}k]", f"[{rot}r]", rot))
             elif r:
                 mi = entrada("-loop", "1", "-framerate", str(FPS), "-t", f"{d:.3f}", "-i", mascara(bw, bh, r))
-                fc.append(f"[{mi}:v]format=gray[{rot}k];[{rot}m][{rot}k]alphamerge[{rot}r]")
+                fc.append(f"[{mi}:v]format=gray[{rot}k];" + cantos(f"[{rot}m]", f"[{rot}k]", f"[{rot}r]", rot))
             else:
                 fc.append(f"[{rot}m]null[{rot}r]")
             if c.get("sombra"):
@@ -676,7 +1081,9 @@ def segmento(n, t):
                 si = entrada("-loop", "1", "-framerate", str(FPS), "-t", f"{d:.3f}", "-i", sp)
                 fc.append(f"[{si}:v]format=rgba[{rot}s]")
                 cur = sobrepor(cur, f"{rot}s", bx - pad, by - pad)
-            if c.get("inclinacao"):
+            if item is not None:
+                cur = anim_sobrepor(fc, entrada, cur, rot, item, bx, by, bw, bh, d, c.get("_lado"))
+            elif c.get("inclinacao"):
                 ang = c["inclinacao"] * np.pi / 180
                 fc.append(f"[{rot}r]rotate={ang:.4f}:c=none:ow=rotw({ang:.4f}):oh=roth({ang:.4f})[{rot}]")
                 rw = abs(bw * np.cos(ang)) + abs(bh * np.sin(ang))
@@ -696,7 +1103,11 @@ def segmento(n, t):
                 fc.append(f"[{rot}r]null[{rot}]")
                 cur = sobrepor(cur, rot, bx, by)
         elif c["tipo"] == "recorte":
-            if c.get("altura_pct") and TV:
+            if c.get("alinhado"):   # órbita: ela recortada exatamente em cima do vídeo dela (sem zoom)
+                k_, ox, oy = 1.0, 0, 0
+            elif c.get("desliza"):  # Topo mesclado: ela recortada em cima do vídeo dela já deslizado (na frente da foto)
+                k_, ox, oy = 1.0, 0, round((t.get("_desliza") or 0) * H)
+            elif c.get("altura_pct") and TV:
                 k_, ox, oy = TV[0], TV[1], TV[2]
             else:
                 cx = list(c["caixa"])
@@ -708,14 +1119,21 @@ def segmento(n, t):
                 fcx = (face[0] + face[2]) / 2
                 ox, oy = round(((bx0 + bx1) / 2 - k_ * fcx) * W), round((by0 - k_ * ht) * H)
             sw, sh = par(W * k_), par(H * k_)
-            if os.path.exists(SUB) and not RASCUNHO:
+            if c.get("_arq") and not RASCUNHO:   # recorte só deste momento (órbita): começa no 0 do arquivo dele
+                i = entrada("-c:v", "libvpx-vp9", "-ss", f"{(a if c.get('_ss') is None else c['_ss']):.3f}", "-t", f"{d:.3f}", "-i", c["_arq"])
+                cadeia = f"format=rgba,scale={sw}:{sh}"
+            elif os.path.exists(SUB) and not RASCUNHO:
                 i = entrada("-c:v", "libvpx-vp9", "-ss", f"{a:.3f}", "-t", f"{d:.3f}", "-i", SUB)
                 cadeia = f"format=rgba,scale={sw}:{sh}"
             elif RASCUNHO:
                 i = entrada("-ss", f"{a:.3f}", "-t", f"{d:.3f}", "-i", AROLL)
                 cadeia = f"scale={sw}:{sh},format=rgba,colorchannelmixer=aa=0.85"
-            else:
-                sys.exit("falta cache/subject.webm (recorte): rodar o hyperframes remove-background antes, ou --rascunho")
+            else:   # sem o recorte do vídeo inteiro: recorta só este momento (~1 min a cada 8 s; Amanda 2026-11-17)
+                _rq, _ss = recorte_trecho(a, d)
+                if not _rq:
+                    sys.exit(f"não consegui recortar você em {a:.2f}-{a + d:.2f} (hyperframes remove-background)")
+                i = entrada("-c:v", "libvpx-vp9", "-ss", f"{_ss:.3f}", "-t", f"{d:.3f}", "-i", _rq)
+                cadeia = f"format=rgba,scale={sw}:{sh}"
             if c.get("altura_pct") and TV and TV[5] < 0.999:   # tela verde: só da cintura/peito pra cima
                 cadeia += f",crop={sw}:{par(sh * TV[5])}:0:0"
             if c.get("inclinacao"):
@@ -731,7 +1149,7 @@ def segmento(n, t):
     out = os.path.join(TMP, f"seg{n:03d}.mp4")
     r = subprocess.run(["ffmpeg", "-loglevel", "error", "-y"] + ent +
                        ["-filter_complex", ";".join(fc), "-map", "[v]", "-frames:v", str(nq), "-r", str(FPS),
-                        "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-an", out], capture_output=True, text=True)
+                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-an", out], capture_output=True, text=True)
     if r.returncode:
         sys.exit(f"erro no trecho {t['de']:.2f}-{t['ate']:.2f} ({t['layout']}):\n{r.stderr[-1500:]}")
     return out, tela
@@ -746,7 +1164,8 @@ _mt = lambda f: round(os.path.getmtime(f), 3) if os.path.exists(f) else None
 # a chave depende do CÓDIGO que monta os pedaços (segmento, fila, tela verde, regras), não da data do arquivo:
 # mexer em outra parte do motor não refaz o vídeo inteiro (Amanda, 2026-11-12: a espera de 25 min era isso)
 import inspect
-_COD = hashlib.sha1("".join(inspect.getsource(f) for f in (segmento, fila, tela_verde, silhueta, foco_midia)).encode()
+_COD = hashlib.sha1("".join(inspect.getsource(f) for f in (segmento, fila, tela_verde, silhueta, foco_midia, varias, animar, anim_sobrepor, recorte_trecho, rosto_zoom, zoom_no_momento)).encode()
+                    + open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "animacoes.py"), "rb").read()
                     + open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "regras.py"), "rb").read()).hexdigest()[:12]
 _BASE = {"codigo": _COD, "aroll": _mt(AROLL), "sub": _mt(SUB), "rosto": _mt(_rf) if _rf else None,
          # a área segura EFETIVA (a do editor, config.AREA_SEGURA, apertada pelo padrão): mudou uma margem, os pedaços são
@@ -788,88 +1207,81 @@ for n, t in enumerate(trechos):
     lay = LAY[t["layout"]]
     info.append({"de": round(t["q0"] / FPS, 3), "ate": round(t["q1"] / FPS, 3), "layout": t["layout"], "chave": chave(t),
                  "zoom": t.get("zoom"), "zoom_anim": t.get("zoom_anim"), "rosto_tela": [round(v, 4) for v in tela["rosto"]] if tela["rosto"] else None, "midias_tela": tela.get("midias") or [],
+                 "desliza_y": t.get("_desliza") or 0, "leg_topo": t.get("_leg_topo"),
                  "camadas": tela.get("camadas") or [],
                  "legenda_centro": t.get("legenda_centro", lay.get("legenda_centro_por_posicao", {}).get(tela.get("vert"))
                                          or lay.get("legenda_centro", 67)) / 100})
     print(f"  {t['de']:6.2f}-{t['ate']:6.2f} {t['layout']}{' zoom ' + str(t['zoom']) if t.get('zoom') else ''}{' animado' if t.get('zoom_anim') else ''}")
 
 
-# ---------- áudio: voz + música (só confirmada) + volume final ----------
-def lufs(args):
-    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats"] + args + ["-af", "ebur128", "-f", "null", "-"],
-                       capture_output=True, text=True).stderr
-    m = re.findall(r"I:\s+(-?[\d.]+) LUFS", r)
-    return float(m[-1]) if m else None
+# ---------- MOMENTOS: embute os momentos no vídeo-base dos padrões de cartões e termina aqui ----------
+if MOMENTOS:
+    OUTM, MJ = os.path.join(AS, "aroll_mom.mp4"), P.path("cache/momentos.json")
+    if not trechos:
+        for f_ in (OUTM, MJ):
+            if os.path.exists(f_):
+                os.remove(f_)
+        print("momentos: nenhum cartão com outro jeito, várias mídias ou animação")
+        sys.exit(0)
+    # nada mudou (mesmos pedaços, mesmos tempos, mesmo vídeo-base): não reescreve o vídeo inteiro (Amanda, 2026-11-17:
+    # "lógica burra" — 48 s por preview num vídeo de 32 s, e o arquivo novo fazia o storyboard refazer todos os quadros)
+    _chm = hashlib.sha1(json.dumps([[i_["chave"], t["q0"], t["q1"]] for i_, t in zip(info, trechos)] + [_mt(AROLL)]).encode()).hexdigest()[:20]
+    try:
+        _ant = json.load(open(MJ, encoding="utf-8"))
+    except (OSError, ValueError):
+        _ant = {}
+    if _ant.get("chave") == _chm and os.path.exists(OUTM):
+        for s_ in segs:
+            os.remove(s_)
+        print(f"momentos: {len(trechos)} sem mudança (vídeo dos momentos reaproveitado)")
+        sys.exit(0)
+    ent_m, fcm, cur_m = ["-i", AROLL], [f"[0:v]fps={FPS},scale={W}:{H},setsar=1[m0]"], "m0"
+    for k_, (sg, t) in enumerate(zip(segs, trechos), start=1):
+        a_, b_ = t["q0"] / FPS, t["q1"] / FPS
+        ent_m += ["-itsoffset", f"{a_:.3f}", "-i", sg]
+        fcm.append(f"[{cur_m}][{k_}:v]overlay=eof_action=pass:enable='between(t\\,{a_:.3f}\\,{b_ - 0.001:.3f})'[m{k_}]")
+        cur_m = f"m{k_}"
+    r = subprocess.run(["ffmpeg", "-loglevel", "error", "-y"] + ent_m + ["-filter_complex", ";".join(fcm), "-map", f"[{cur_m}]",
+                        "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-c:a", "copy",
+                        "-movflags", "+faststart", OUTM + ".parte.mp4"], capture_output=True, text=True)
+    if r.returncode:
+        sys.exit("erro ao embutir os momentos:\n" + r.stderr[-1500:])
+    os.replace(OUTM + ".parte.mp4", OUTM)
+    json.dump({"base": os.path.basename(AROLL), "chave": _chm, "momentos": [dict(i_, card=t["_mom"]) for i_, t in zip(info, trechos)],
+               "avisos": AVISOS}, open(MJ, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    for s_ in segs:
+        os.remove(s_)
+    print(f"momentos: {len(trechos)} embutidos em {OUTM} ({len(trechos) - n_cache} refeitos, {n_cache} reaproveitados)")
+    sys.exit(0)
 
 
-AU = S.get("audio", {})
-MU = E.get("musica")
-AUDIO_INFO = {"musica": None, "efeitos": []}   # pro projeto do CapCut (motor/capcut.py): cada som com o volume usado
-aud = ["-i", AROLL]
-if MU and not MU.get("confirmada"):
-    aviso("música em edicao.json sem \"confirmada\": true — não entrou (PLAYBOOK §5: sempre confirmada com a Amanda)")
-    MU = None
-if MU:
-    marq = os.path.join(RAIZ, MU["arquivo"])
-    voz, mus = lufs(["-i", AROLL]), lufs(["-t", f"{D}", "-i", marq])
-    abaixo = MU.get("abaixo_da_voz_db", AU.get("musica", {}).get("abaixo_da_voz_db", 18))
-    ganho = (voz - abaixo) - mus if voz is not None and mus is not None else -abaixo
-    fade = AU.get("musica", {}).get("fade_saida_s", 1.5)
-    aud += ["-stream_loop", "-1", "-ss", f"{MU.get('inicio_s', 0)}", "-t", f"{D}", "-i", marq]
-    af = (f"[1:a]volume={ganho:.2f}dB,afade=t=out:st={max(D - fade, 0):.3f}:d={fade}[m];"
-          f"[0:a][m]amix=inputs=2:normalize=0:duration=first")
-    print(f"música: {MU['arquivo']} ({ganho:+.1f} dB, ~{abaixo} dB abaixo da voz)")
-    AUDIO_INFO["musica"] = {"arquivo": MU["arquivo"], "inicio_s": MU.get("inicio_s", 0), "ganho_db": round(ganho, 2), "fade_s": fade}
-else:
-    af = "[0:a]anull"
-# efeitos sonoros (só com o opcional da aba Plano: edicao.json -> "efeitos_sonoros": true; motor/efeitos_sonoros.py)
-import efeitos_sonoros
+# ---------- áudio: voz + música (só confirmada) + efeitos + volume final (motor/som.py, a mesma conta em todo padrão) ----------
+import som
 _wsx = json.load(open(_wp, encoding="utf-8")) if os.path.exists(_wp) else []
-EF = efeitos_sonoros.planejar(E, S, info, _wsx, P)
-if not EF and os.path.exists(P.path("cache/efeitos.json")):
-    os.remove(P.path("cache/efeitos.json"))
-if EF:
-    voz = lufs(["-i", AROLL])
-    base_lbl = "vz"
-    af = af + f"[{base_lbl}]"
-    partes, n0 = [], len([x for x in aud if x == "-i"])
-    for k, ef in enumerate(EF):
-        arq = os.path.join(RAIZ, ef["arquivo"])
-        aud += ["-i", arq]
-        r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", arq, "-af", "volumedetect", "-f", "null", "-"],
-                           capture_output=True, text=True).stderr
-        mx = re.findall(r"max_volume:\s+(-?[\d.]+) dB", r)
-        pk = float(mx[-1]) if mx else -6.0
-        ganho = ((voz if voz is not None else -20) + 10 - ef["db"]) - pk     # pico do som ~ (db) abaixo do pico da voz
-        corte = f"atrim=start={ef['pula']}" + (f":duration={ef['max_s']}" if ef.get("max_s") else "") + ",asetpts=PTS-STARTPTS"
-        fade = f",afade=t=out:st={max(ef['max_s'] - 0.3, 0)}:d=0.3" if ef.get("max_s") else ""
-        ms = int(ef["inicio"] * 1000)
-        AUDIO_INFO["efeitos"].append({"arquivo": ef["arquivo"], "inicio": ef["inicio"], "pula": ef["pula"],
-                                      "max_s": ef.get("max_s"), "ganho_db": round(ganho, 2), "som": ef.get("som"),
-                                      "fade_s": 0.3 if ef.get("max_s") else 0})
-        partes.append(f"[{n0 + k}:a]aformat=sample_rates=48000:channel_layouts=stereo,{corte}{fade},volume={ganho:.2f}dB,adelay={ms}|{ms}[e{k}]")
-    af = af + ";" + ";".join(partes) + f";[{base_lbl}]" + "".join(f"[e{k}]" for k in range(len(EF))) + \
-         f"amix=inputs={len(EF) + 1}:normalize=0:duration=first"
-    print(f"efeitos sonoros: {len(EF)} (" + ", ".join(f"{e['som']} {e['t']:.1f}s" for e in EF) + ")")
-mix = os.path.join(TMP, "mix.wav")
-subprocess.run(["ffmpeg", "-loglevel", "error", "-y"] + aud + ["-filter_complex", af + "[a]", "-map", "[a]",
-                "-t", f"{D}", "-ar", "48000", mix], check=True)
-norm = "anull"
-if AU.get("lufs") is not None:   # mede o volume e aplica o ganho que falta + limitador de pico (-1,5 dBTP)
-    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", mix, "-af", "ebur128", "-f", "null", "-"],
-                       capture_output=True, text=True).stderr
-    medido = float(re.findall(r"I:\s+(-?[\d.]+) LUFS", r)[-1])
-    AUDIO_INFO["ganho_final_db"] = round(AU["lufs"] - medido, 2)   # o mesmo ganho vai pro projeto do CapCut
-    norm = f"volume={AU['lufs'] - medido:.2f}dB,alimiter=limit={10 ** (-1.5 / 20):.3f}:level=false:attack=2:release=60,aresample=48000"
-audio = os.path.join(TMP, "audio.m4a")
-subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", mix, "-af", norm, "-c:a", "aac", "-b:a", "192k", audio], check=True)
+OUT = os.path.join(AS, "aroll_comp.mp4")
+# nada mudou (mesmos pedaços, mesmo som pedido, mesma voz): não mixa nem regrava o vídeo montado (auditoria 2026-11-17:
+# o preview mixava e regravava o aroll_comp.mp4 a cada vez, e isso fazia o vídeo leve e os quadros serem refeitos)
+_AQ = os.path.dirname(os.path.abspath(__file__))
+_chf = hashlib.sha1(json.dumps([[i_["chave"], i_["de"], i_["ate"]] for i_ in info] + [
+    E.get("musica"), E.get("efeitos_sonoros"), E.get("efeitos_forcados"), S.get("audio"), D, _mt(AROLL), _mt(_wp),
+    [_mt(os.path.join(_AQ, f)) for f in ("som.py", "efeitos_sonoros.py")]], sort_keys=True, default=str).encode()).hexdigest()[:20]
+try:
+    _antf = json.load(open(P.path("cache/layouts.json"), encoding="utf-8"))
+except (OSError, ValueError):
+    _antf = {}
+if _antf.get("chave") == _chf and os.path.exists(OUT) and not RASCUNHO:
+    for s_ in segs:
+        os.remove(s_)
+    print(f"pedaços: {len(trechos) - n_cache} refeitos, {n_cache} reaproveitados")
+    print(f"sem mudança: {OUT} reaproveitado ({len(info)} trechos)")
+    sys.exit(0)
+audio, AUDIO_INFO = som.mixar(P, S, E, D, AROLL, TMP, info, _wsx, aviso)
 
 lista = os.path.join(TMP, "lista.txt")
 open(lista, "w", encoding="utf-8").write("".join(f"file '{s}'\n" for s in segs))
-OUT = os.path.join(AS, "aroll_comp.mp4")
 subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", lista, "-i", audio,
                 "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "copy", "-movflags", "+faststart", OUT], check=True)
-json.dump({"trechos": info, "rascunho": RASCUNHO, "avisos": AVISOS, "audio": AUDIO_INFO}, open(P.path("cache/layouts.json"), "w", encoding="utf-8"),
+json.dump({"chave": _chf, "trechos": info, "rascunho": RASCUNHO, "avisos": AVISOS, "audio": AUDIO_INFO}, open(P.path("cache/layouts.json"), "w", encoding="utf-8"),
           ensure_ascii=False, indent=1)
 for s in segs:
     os.remove(s)

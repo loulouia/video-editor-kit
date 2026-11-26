@@ -6,6 +6,7 @@
 - fracao_rosto_coberta: quanto do rosto uma caixa tapa (montar_layouts.py)
 - lugar_legenda: onde a legenda fica sem cobrir rosto/imagem e dentro da área segura (gerar_layouts.py)
 """
+import re
 import numpy as np
 
 FORMATO_MAX = 1.3        # proporção da foto × da caixa acima disso: entra inteira, nunca cortada
@@ -33,6 +34,43 @@ def pausas_pelo_som(db, W, limite, voz, perto=0.15):
             continue
         if any(ra - perto <= f <= rb + perto for f in fronteiras):
             out.append((ra, rb))
+    return out
+
+
+def sem_cortar_voz(cortes, db, voz, respiro=0.10, min_voz=0.06, min_corte=0.06):
+    """o corte de pausa/respiro NUNCA leva voz (Amanda, 2026-11-24: o "É" antes de "a que tem a sua cara" sumiu do áudio):
+    a transcrição pode não ver uma palavra curta (ou marcá-la com duração zero) e o espaço entre as palavras vizinhas
+    parecia uma pausa; o corte levava a palavra junto. Aqui, dentro de cada corte [de, ate] (s), todo trecho com o som no
+    nível da voz (db a cada 10 ms > voz) por pelo menos `min_voz` fica, com `respiro`/2 de folga de cada lado; sobra só o
+    silêncio em volta (pedaços menores que `min_corte` não são cortados). Devolve a lista nova (cortes divididos ganham
+    "voz_protegida")."""
+    db = np.asarray(db, float)
+    out = []
+    for c in cortes:
+        a, b = float(c["de"]), float(c["ate"])
+        i0, i1 = max(0, int(round(a * 100))), min(len(db), int(round(b * 100)))
+        alto = db[i0:i1] > voz
+        runs, x = [], 0
+        while x < len(alto):
+            if not alto[x]:
+                x += 1
+                continue
+            y = x
+            while y < len(alto) and alto[y]:
+                y += 1
+            if (y - x) / 100 >= min_voz:
+                runs.append(((i0 + x) / 100, (i0 + y) / 100))
+            x = y
+        if not runs:
+            out.append(c)
+            continue
+        cur = a
+        for va, vb in runs:
+            if va - respiro / 2 - cur >= min_corte:
+                out.append(dict(c, de=round(cur, 3), ate=round(va - respiro / 2, 3), voz_protegida=True))
+            cur = vb + respiro / 2
+        if b - cur >= min_corte:
+            out.append(dict(c, de=round(cur, 3), ate=round(b, 3), voz_protegida=True))
     return out
 
 
@@ -153,6 +191,27 @@ def direita_texto(tela, y_fim):
     if y_fim is not None and y_fim <= tela.get("icones_topo", 0):
         return max(tela["seguro_direita"], tela.get("seguro_direita_alto", tela["seguro_direita"]))
     return tela["seguro_direita"]
+
+
+def linhas_titulo(texto, largura, alvo, min_ratio, maxl=99):
+    """Título que enche a largura (estilo Shelby Sapp; Amanda, 2026-11-19: "tamanho do título adaptável para a
+    quantidade de caracteres"): UMA linha só enquanto a letra, diminuída pra caber em `alvo`, fica com pelo menos
+    `min_ratio` do tamanho do estilo; senão 2 linhas equilibradas (a mais larga o menor possível); se nem assim couber,
+    o de antes (até `maxl` letras por linha). largura(s) = largura de s no tamanho do estilo, na mesma unidade de alvo."""
+    ws = texto.split()
+    if len(ws) <= 1 or largura(texto) * min_ratio <= alvo:
+        return [texto] if ws else []
+    m, duas = min((max(largura(" ".join(ws[:k])), largura(" ".join(ws[k:]))), [" ".join(ws[:k]), " ".join(ws[k:])])
+                  for k in range(1, len(ws)))
+    if m * min_ratio <= alvo:
+        return duas
+    out = []
+    for w in ws:
+        if out and len(out[-1] + " " + w) <= maxl:
+            out[-1] += " " + w
+        else:
+            out.append(w)
+    return out
 
 
 def largura_titulo_centrado(tela, alvo, y_fim):
@@ -357,6 +416,25 @@ def ordem_quadros(nomes):
     return sorted((f for f in nomes if f.startswith("frame-")), key=num)
 
 
+QUADROS_POR_GRUPO_MIN = 8     # menos que isso por grupo não compensa abrir outro navegador
+
+
+def grupos_quadros(indices, memoria_gb=None):
+    """divide os quadros do storyboard em grupos fotografados ao mesmo tempo (um navegador por grupo, 2026-11-22):
+    até 3 grupos (2 com 8 GB de memória ou menos), cada um com pelo menos QUADROS_POR_GRUPO_MIN, em blocos seguidos
+    (cada grupo pega um pedaço do vídeo). Devolve a lista de grupos, cada um a lista dos índices, na ordem."""
+    indices = list(indices)
+    if memoria_gb is None:
+        import os as _os
+        try:
+            memoria_gb = _os.sysconf("SC_PAGE_SIZE") * _os.sysconf("SC_PHYS_PAGES") / 2 ** 30
+        except (ValueError, OSError, AttributeError):
+            memoria_gb = 16
+    n = max(1, min(2 if memoria_gb <= 8.5 else 3, len(indices) // QUADROS_POR_GRUPO_MIN))
+    tam = -(-len(indices) // n) if indices else 0
+    return [indices[i:i + tam] for i in range(0, len(indices), tam)] if indices else []
+
+
 def agrupar_lugares(cortes, maximo=3.0):
     """trocas de imagem de um assunto (narrado) juntas em LUGARES da aba Mídias de no máximo `maximo` segundos (Amanda,
     2026-11-16: "não faz sentido nenhum ter trechos de 14 s, 9 s, 7 s"). Cada lugar tem as suas opções: a escolhida entra
@@ -372,3 +450,281 @@ def agrupar_lugares(cortes, maximo=3.0):
     if len(out) > 1 and out[-1][-1][1] - out[-1][0][0] < maximo / 3 and out[-1][-1][1] - out[-2][0][0] <= maximo + 1e-6:
         out[-2].extend(out.pop())
     return out
+
+
+# ---- várias mídias no mesmo lugar (Amanda, 2026-11-17) ----
+GAP_VARIAS = 2.0   # espaço entre as mídias, em % da largura da tela
+
+
+def dividir_caixa(caixa, n, gap=GAP_VARIAS, lado_a_lado=None):
+    """divide a caixa do layout [x0, y0, x1, y1] (% da tela) em n partes iguais, uma por mídia: lado a lado quando a
+    caixa é larga na tela (largura em px >= altura em px), uma em cima da outra quando é alta (lado_a_lado força um dos
+    dois: o celular é sempre lado a lado). n = 1 devolve a caixa."""
+    if n <= 1:
+        return [list(caixa)]
+    x0, y0, x1, y1 = caixa
+    larga = (x1 - x0) * 1080 >= (y1 - y0) * 1920 if lado_a_lado is None else lado_a_lado
+    if larga:
+        w = (x1 - x0 - gap * (n - 1)) / n
+        return [[x0 + k * (w + gap), y0, x0 + k * (w + gap) + w, y1] for k in range(n)]
+    g = gap * 1080 / 1920
+    h = (y1 - y0 - g * (n - 1)) / n
+    return [[x0, y0 + k * (h + g), x1, y0 + k * (h + g) + h] for k in range(n)]
+
+
+# ---- tempo do recorte (Amanda, 2026-11-17: "isso precisa ser informado para o usuário") ----
+# Medido no Mac M (hyperframes remove-background, 1080x1920, 30 qps, chamado direto pelo config.hyperframes()): 4,6 s de
+# vídeo = 35 s (~7 s por segundo de vídeo + ~5 s pra começar). O vídeo inteiro de 3:16 levaria ~23 min — por isso a
+# órbita recorta só o momento dela.
+RECORTE_S_POR_S, RECORTE_S_FIXO = 7.0, 5.0
+
+
+def minutos_recorte(segundos_de_video):
+    """minutos (arredondado pro mais perto, mínimo 1) pra recortar esse tanto de vídeo."""
+    return max(1, round((RECORTE_S_FIXO + RECORTE_S_POR_S * max(segundos_de_video, 0)) / 60))
+
+
+def desliza_trecho(face, painel, leg_h, tela):
+    """Topo maior / Embaixo maior (Amanda, 2026-11-17: "você desliza"): a foto ocupa uma faixa de lado a lado e o vídeo
+    dela desliza pra dar espaço, sem nada no rosto. face = [x0, y0 (topo da cabeça), x1, y1 (queixo)] em fração da tela;
+    painel = layout["painel"] ({"lado": "topo"|"base", "limite_pct", "minimo_pct"/"maximo_pct", "topo_cabeca_min_pct"});
+    leg_h = altura da legenda (fração). Devolve (dy em fração da tela: + desce, − sobe; caixa da foto em %; topo da
+    legenda em fração, logo embaixo do queixo)."""
+    g = tela.get("folga_rosto", 0.02)
+    base_txt = tela["seguro_base"] - tela.get("folga_base_texto", 0)
+    top, chin = face[1], face[3]
+    if painel["lado"] == "topo":
+        pb = painel["limite_pct"] / 100
+        dy = max(0.0, pb + g - top)
+        sobra = chin + dy + g + leg_h - base_txt
+        if sobra > 0:   # a legenda não caberia embaixo do queixo: a foto encolhe (até o mínimo)
+            pb = max(painel.get("minimo_pct", 30) / 100, pb - sobra)
+            dy = max(0.0, pb + g - top)
+        return dy, [0.0, 0.0, 100.0, round(pb * 100, 2)], chin + dy + g
+    pt = painel["limite_pct"] / 100
+    sobe = max(0.0, chin + 2 * g + leg_h - pt)
+    sobe = min(sobe, max(0.0, top - painel.get("topo_cabeca_min_pct", 3) / 100))   # a cabeça nunca sai da tela
+    pt = min(max(pt, chin - sobe + 2 * g + leg_h), painel.get("maximo_pct", 70) / 100)
+    return -sobe, [0.0, round(pt * 100, 2), 100.0, 100.0], chin - sobe + g
+
+
+def topo_mesclado(face, tela, leg_h, cabeca=0.46, desce_max=0.30):
+    """Topo mesclado (Amanda, 2026-11-18, todo padrão; era o §4.5 do padrão amanda): o vídeo dela desce até o topo da
+    cabeça ficar em `cabeca` (no máximo `desce_max`; plano fechado desce pouco ou nada), nunca empurrando a legenda pra
+    fora da área segura. face = [x0, topo da cabeça, x1, queixo] (fração). Devolve (dy, topo da legenda: embaixo do queixo)."""
+    g = tela.get("folga_rosto", 0.02)
+    base = tela["seguro_base"] - tela.get("folga_base_texto", 0)
+    top, chin = face[1], face[3]
+    dy = min(max(0.0, cabeca - top), desce_max)
+    if chin + dy + g + leg_h > base:
+        dy = max(0.0, base - leg_h - g - chin)
+    return dy, chin + dy + g
+
+
+def tela_dividida(face, tela, leg_h, divisao=0.60, fade_fim=0.66, desce_max=0.50):
+    """Tela dividida 60/40 (Amanda, 2026-11-18, todo estilo): a mídia em cima, ela embaixo, a divisão em degradê. A
+    legenda fica centrada na divisão (em cima do degradê) e o vídeo dela desce até o topo da cabeça ficar abaixo da
+    legenda e do fim do degradê (no máximo `desce_max`). face = [x0, topo da cabeça, x1, queixo]. Devolve (dy, topo da legenda)."""
+    g = tela.get("folga_rosto", 0.02)
+    lt = divisao - leg_h / 2
+    alvo = max(fade_fim, lt + leg_h + g)
+    dy = min(max(0.0, alvo - face[1]), desce_max)
+    return dy, lt
+
+
+# tempo de cada etapa pela duração do vídeo (Amanda, 2026-11-17: "revise os tempos estimados"): medido num Mac M (C0286:
+# gravação de 2:54, vídeo de 32 s; C0290: vídeo de 3:16 no amanda-dinamico). Antes eram números fixos (storyboard
+# "uns 10 min", preview "uns 15 min"), que assustavam num vídeo curto e prometiam menos num longo.
+TAXAS = {
+    "transcrever_bruto": 0.14,     # s por s da gravação (mlx-whisper)
+    "cortar": 0.35,                # s por s do vídeo cortado (cortes.py só o que fica, veryfast; C0290: 67 s; roda 2x: corte + respiros)
+    "transcrever_corte": 0.25,
+    "storyboard_cartoes": 0.7,     # amanda, topo-livre, basico: vídeo-base + momentos + som + composição + quadros (C0286: 21 s)
+    "storyboard_layouts": 3.4,     # amanda-dinamico, tudo do zero (o cache faz as próximas vezes bem mais rápidas)
+    "storyboard_narrado": 0.8,     # produzido: vídeo das imagens (0,42 s por s, medido no alex-cooper) + composição + quadros
+    "preview": 0.25,               # sem mp4 desde 2026-11-17: remonta só o que mudou + conferência + quadros (C0286: ~10 s)
+    "render_final": 1.5,           # entrega com o chip de vídeo (--gpu, 2026-11-19): 1,0x com vários workers, 1,8x com 1 (C0290 Elegante);
+                                   # sem o chip era 2,2-3,2x. O entregar.py troca pela estimativa do computador e pelo andamento real
+}
+
+
+# comentários da aba Mídias (Amanda, 2026-11-21: "não pode levar 15 min!! agora é só pesquisa extra, a montagem das
+# miniaturas já foi"): só a busca do que ela pediu + as miniaturas e a prévia DAQUELE momento. ~1,5 min por comentário.
+PASSOS_PEDIDOS = ["Lendo os seus comentários", "Buscando o que você pediu", "Conferindo cada opção",
+                  "Pondo as opções novas no momento que você comentou"]
+
+
+def minutos_pedidos(n):
+    """minutos (inteiro) pra atender n comentários da aba Mídias."""
+    import math
+    return max(2, math.ceil(1.5 * max(1, n)))
+
+
+def minutos_etapa(etapa, video_s, com_layouts=False, bruto_s=None):
+    """minutos (inteiro, mínimo 1) que a etapa leva pra um vídeo cortado de `video_s` segundos."""
+    T = TAXAS
+    if etapa == "cortar":          # transcrever a gravação, cortar, transcrever o corte, respiros (corte + conferência)
+        b = bruto_s if bruto_s is not None else video_s / 0.3
+        s = T["transcrever_bruto"] * b + 2 * (T["cortar"] + T["transcrever_corte"]) * video_s + 30
+    elif etapa == "midias":
+        return 15                  # a busca na web (até ~10 min) + miniaturas e conferência
+    elif etapa == "storyboard":
+        s = (T["storyboard_narrado"] if com_layouts == "narrado" else T["storyboard_layouts"] if com_layouts
+             else T["storyboard_cartoes"]) * video_s + 20
+    elif etapa == "preview":
+        s = T["preview"] * video_s + 30
+    elif etapa == "entrega":
+        s = T["render_final"] * video_s + 60
+    else:
+        raise ValueError(etapa)
+    return max(1, round(s / 60))
+
+
+# RENDER DA ENTREGA (2026-11-19, medido numa cópia do C0290 no Elegante, 3:16, Mac de 10 núcleos): com o chip de vídeo
+# (--gpu) o render leva ~1,0x a duração com vários workers e ~1,8x com 1 worker (pouca memória ou pouco disco). Sem o chip
+# (o HyperFrames cai sozinho no x264), ~2,3x e ~3,2x. Computador com menos de 8 núcleos: dobra. É só a 1ª estimativa:
+# o entregar.py troca pelo tempo que falta de verdade, medido pela porcentagem do render (faltam_render).
+RENDER_X = {(False, True): 1.0, (True, True): 1.8, (False, False): 1.8, (True, False): 2.6}
+# sem o chip, na qualidade "standard" (x264 medium): 1,7x medido com vários workers ("looks", medium crf 16); 1 worker
+# estimado (no "delivery", x264 slow, eram 2,3x e 3,2x). Com o computador ocupado por outra coisa, bem mais.
+DISCO_MIN_GB = 3          # abaixo disso: aviso de pouco espaço (um vídeo de 3 min, do começo ao fim, precisa de ~3 GB).
+# O render NÃO depende mais dele (2026-11-22): vai sempre com vários workers mandando os quadros direto pro vídeo
+# (config.render_env), ~0,4 GB por minuto de vídeo no pico; antes, abaixo de 8 GB, ia com 1 worker (2 a 2,5x mais lento)
+DISCO_RENDER_GB = 1.5     # abaixo disso o vídeo final de 3 min pode não caber: avisar antes da entrega
+
+
+def falta_disco_render(linhas):
+    """o render falhou por falta de disco? (o caminho que guarda os quadros: o HyperFrames recusa antes, "Disk capture
+    may need…", ou o disco enche no meio). Aí a entrega e o preview tentam de novo com 1 worker, que não guarda os quadros."""
+    t = "\n".join(linhas if isinstance(linhas, (list, tuple)) else [str(linhas)]).lower()
+    return any(k in t for k in ("disk capture may need", "no space left on device", "enospc", "free up disk space"))
+RENDER_PARADO_S = 480     # 8 min sem a porcentagem andar = travou
+
+
+def segundos_render(video_s, um_worker, gpu=True, nucleos=10):
+    s = RENDER_X[(bool(um_worker), bool(gpu))] * float(video_s) + 30
+    return s * (2 if nucleos and nucleos < 8 else 1)
+
+
+def faltam_render(pct, passou_s, estimado_s):
+    """segundos que faltam: pela velocidade de verdade quando o render já andou (>= 30% e 20 s), senão pela estimativa."""
+    if pct and pct >= 30 and passou_s >= 20:
+        return max(0.0, passou_s * (100 - pct) / pct)
+    return max(0.0, estimado_s - passou_s)
+
+
+# quadros por segundo da CODIFICAÇÃO depois da captura (vários workers), medidos no C0290 (2026-11-19): com o chip ~110;
+# sem o chip, na qualidade "standard" do HyperFrames (x264 medium), ~28 — no "delivery" (x264 slow) eram ~15
+CODIFICA_QPS = {True: 110.0, False: 28.0}
+
+
+def faltam_fase(fase, feitos, total, fase_passou_s, varios_workers, chip_ok, pct, passou_s, estimado_s):
+    """segundos que faltam pelo andamento DA FASE (2026-11-19: a porcentagem geral não anda no mesmo ritmo — a captura
+    vai de 25 a 75% depressa e a codificação, de 75 a 90%, devagar; no C0290 o "faltam uns 4 min" virou 15 min).
+    capture/encode com quadros contados: o resto da fase pela velocidade dela; na captura com vários workers soma a
+    codificação que vem depois (pelo chip ou não). Sem quadros contados, a porcentagem geral (faltam_render)."""
+    if fase in ("capture", "encode") and feitos and total and fase_passou_s >= 10:
+        resto = (total - feitos) / (feitos / fase_passou_s)
+        if fase == "capture" and varios_workers:
+            resto += total / CODIFICA_QPS[bool(chip_ok)]
+        return max(0.0, resto + 5)
+    return faltam_render(pct, passou_s, estimado_s)
+
+
+def texto_faltam(s):
+    m = round(s / 60)
+    return "falta menos de 1 min" if m < 1 else ("falta 1 min" if m == 1 else f"faltam uns {m} min")
+
+
+def render_parado(ultimo_avanco_s, agora_s, limite=RENDER_PARADO_S):
+    return agora_s - ultimo_avanco_s > limite
+
+
+def texto_minutos(m):
+    return "menos de 1 min" if m < 1 else ("uns 1 a 2 min" if m <= 1 else f"uns {m} min")
+
+
+def dentro_de_uniao(a, b, unioes, folga=0.05):
+    """o pedaço [a, b] cabe inteiro numa das uniões de quadros [(de, ate)] (storyboard, Amanda 2026-11-18)."""
+    return any(u0 - folga <= a and b <= u1 + folga for u0, u1 in unioes)
+
+
+def juntar_unidos(itens, unioes, folga=0.05):
+    """itens [(de, ate, ...)] em ordem: os que caem inteiros na mesma união viram um só (de do 1º, ate do último,
+    o resto do 1º). Usado pelo storyboard pra mostrar um quadro por corte depois de ela unir quadros."""
+    out = []
+    for it in itens:
+        u = next(((u0, u1) for u0, u1 in unioes if u0 - folga <= it[0] and it[1] <= u1 + folga), None)
+        p = out[-1] if out else None
+        if u and p and p[0] >= u[0] - folga and p[1] <= u[1] + folga and abs(p[1] - it[0]) < 0.3:
+            out[-1] = (p[0], it[1]) + tuple(p[2:])
+        else:
+            out.append(tuple(it))
+    return out
+
+
+# AVISO EM PORTUGUÊS CLARO (Amanda, 2026-11-18: "esse texto dentro de 'Avisos da última versão' não diz nada para o
+# usuário!"). PORTA ÚNICA dos avisos que ela lê: storyboard (o Claude ainda vai conferir) e Ajuste fino (ela mesma
+# resolve ali). Nunca sai código de layout (L19), nome de placeholder (midia_frente), "trecho 18.00-20.46" nem número cru.
+_AV_AJUSTE = {
+    "rosto": "a imagem cobre o seu rosto · clique na imagem e arraste pra outro lugar, ou troque o jeito de mostrar",
+    "midia": "falta a foto ou o vídeo deste momento · clique no momento e escolha uma",
+    "leg_rosto": "a legenda encosta no seu rosto · troque o jeito de mostrar da imagem ou puxe a legenda pra outro momento",
+    "leg_rapida": "uma legenda ficava pouco tempo na tela e saiu · puxe as pontas da legenda vizinha pra ela aparecer",
+    "leg_longa": "uma legenda ficou comprida demais · corrija o texto dela pra ficar mais curta",
+    "leg_texto": "o texto de uma legenda não bate com a sua fala · usei a sua fala",
+    "topo": "o alto da tela ficou vazio ou perto da sua cabeça neste momento",
+    "subtitulo": "o subtítulo ficou comprido demais",
+}
+_AV_STORY = {
+    "rosto": "a imagem pode encostar no seu rosto — confiro de novo no preview",
+    "midia": "falta a mídia deste trecho",
+    "leg_rosto": "a legenda pode encostar no seu rosto — confiro no preview",
+    "leg_rapida": "uma legenda ficaria pouco tempo na tela e saiu — confiro no preview",
+    "leg_longa": "uma legenda ficou comprida demais — divido antes do preview",
+    "leg_texto": "o texto de uma legenda não bate com a sua fala — usei a fala",
+    "topo": "o alto da tela ficou vazio ou perto da sua cabeça neste trecho",
+    "subtitulo": "o subtítulo ficou comprido demais",
+}
+
+
+def aviso_claro(texto, onde="storyboard"):
+    """o aviso do motor -> uma frase que ela entende (e, no Ajuste fino, o que fazer)."""
+    T = _AV_AJUSTE if onde == "ajuste" else _AV_STORY
+    l = (texto or "").replace("⚠️", "").strip()
+    if "cobre" in l and "rosto" in l:
+        return T["rosto"]
+    if "falta a mídia" in l:
+        return T["midia"]
+    if "não cabe sem encostar no rosto" in l or "não cabe entre o queixo" in l:
+        return T["leg_rosto"]
+    if "passaria rápido demais" in l:
+        return T["leg_rapida"]
+    if re.search(r"legenda com \d+ (caracteres|palavras)", l):
+        return T["leg_longa"]
+    if "palavras no texto e" in l:
+        return T["leg_texto"]
+    if "caixa do topo" in l:
+        return T["topo"]
+    if "subtitulo com" in l:
+        return T["subtitulo"]
+    l = re.sub(r"trecho [\d.]+[–-][\d.]+\s*(\([A-Z]+\d*\))?:?\s*", "", l)
+    l = re.sub(r"'?\b[a-z]+(_[a-z0-9]+)+\b'?", "a imagem", l)          # midia_frente, foto_baixo...
+    return re.sub(r"\b[LBM]\d{1,2}[A-Z]?\b\s*", "", l).strip()
+
+
+# Quadros que a página mostra (storyboard/q): o cartão tem ~180 px de largura, então 540×960 em JPG basta e fica
+# ~20× menor que o PNG de 1080×1920 (Amanda, 2026-11-21: "sobre o storyboard, PRECISA de tudo isso e ocupar tanto
+# espaço??"). O quadro grande continua em cache/quadros enquanto o vídeo é editado (a conferência do Claude).
+QUADRO_PAGINA = (540, 960)
+QUADRO_JPG_Q = 86
+
+
+def gravar_quadro_pagina(origem, destino):
+    """grava o quadro da página (JPG 540×960) a partir do PNG grande; devolve o caminho gravado."""
+    from PIL import Image
+    im = Image.open(origem).convert("RGB")
+    if im.size != QUADRO_PAGINA:
+        im = im.resize(QUADRO_PAGINA, Image.LANCZOS)
+    im.save(destino, "JPEG", quality=QUADRO_JPG_Q, optimize=True, progressive=True)
+    return destino

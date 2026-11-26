@@ -12,6 +12,12 @@ Uso: python motor/legendas_ref.py <pasta dos vídeos> padroes/<padrão>/analise 
 Precisa de macOS (Vision): pip install pyobjc-framework-Vision no Python do editor.
 """
 import glob, json, os, re, statistics, subprocess, sys, unicodedata
+try:   # as pastas onde o editor instala o ffmpeg e o ffprobe (~/.local/bin) entram no PATH (config.garantir_path)
+    import os as _os, sys as _sys
+    _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+    import config as _config_path  # noqa: F401
+except Exception:
+    pass
 
 try:
     import Quartz, Vision

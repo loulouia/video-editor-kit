@@ -12,9 +12,9 @@ import json, os, subprocess, sys, tempfile
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from config import Projeto
+from config import Projeto, som_da_gravacao
 
-P = Projeto(sys.argv[1]); bruto = sys.argv[2]
+P = Projeto(sys.argv[1]); bruto = som_da_gravacao(P, sys.argv[2])   # gravação em partes: o som emendado
 raw = os.path.join(tempfile.mkdtemp(), "a.raw")
 subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", bruto, "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", raw], check=True)
 a = np.fromfile(raw, np.int16).astype(float)

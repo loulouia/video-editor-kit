@@ -21,7 +21,7 @@ from voz_tom import fala_ativa, trechos_sem_voz
 P = Projeto(sys.argv[1])
 if (P.S.get("cortes") or {}).get("detector") != "tom":
     sys.exit(f"o padrão {P.p['padrao']} não usa o detector de tom (padrao.json -> cortes.detector); este passo é só do basico")
-bruto = sys.argv[2]
+bruto = __import__("config").som_da_gravacao(P, sys.argv[2])   # gravação em partes: o som emendado
 C = P.S.get("cortes", {})
 MIN = C.get("pausa_min_s", 0.2)
 MA, MD = C.get("margem_antes_s", 0.0), C.get("margem_depois_s", 0.0)

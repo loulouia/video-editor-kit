@@ -1,5 +1,20 @@
 # Histórico do padrão topo-livre
 
+## 2026-11-19 — subtítulo com tamanho fixo
+- O subtítulo tinha o tamanho do texto (enchia 78% da largura), e um subtítulo curto saía enorme (Amanda: "deveria ter um tamanho padrão, conforme o exemplo da Shelby"). Agora o tamanho é sempre o da frase da Shelby ocupando 78% (`titulo.subtitulo_referencia`), e só diminui se não couber na largura do título. Vale no vídeo, no CapCut e na prévia do celular.
+
+## 2026-11-19 — fotos do título entram mais na 1ª linha
+- A colagem vai de 12% a **28,7%** (era 28%): medido no quadro de 1 s do vídeo da Shelby, a base das fotos fica ~1% abaixo do topo das letras (~28% da altura delas). Antes a sobreposição era de 0,4% e quase não aparecia (Amanda: "a primeira linha não sobrepõe levemente as imagens"; "Sim, como a Shelby"). Vale no vídeo, no CapCut e na prévia do celular (todos leem `titulo.colagem`).
+
+## 2026-11-19 — divisão da legenda
+- Estilo da legenda nas Escolhas (Amanda, 2026-11-19: "inclua a opção de divisão de blocos de 3 linhas, bloco com 2 linhas, simples, que já existe mas atualmente só para o Elegante"): **Simples** (a de sempre deste estilo, de fábrica: sem escolha nada muda), **Blocos com 2 linhas** e **Blocos com 3 linhas** — o jeito do Elegante (palavra por palavra, palavra de destaque 1,94× maior), na fonte e no tamanho deste estilo (`legenda.variacoes`; `altura_x` medida na fonte). Conferido em quadros renderizados de uma cópia do C0290 (`padroes/topo-livre/analise/divisao_legenda_conferencia.png`).
+
+## 2026-11-19 — v0.3: revisão com o vídeo da Shelby Sapp
+- A referência de outubro (`ref-topo-livre1`) é o mesmo vídeo que a Amanda mandou como exemplo (`referencias/shelby-sapp-1.mp4`); analisado de novo, segundo a segundo. O ritmo, a caixa do topo e a legenda batem; o título foi revisto.
+- Título medido pixel a pixel no vídeo dela: letras de 3,75% (eram 4,7%), topo a 27,6%, grossura 600 na largura normal (a 700 com largura 115%, escolhida a olho no mesmo dia, ficou "muito espessa"), 2 linhas mais juntas (entrelinha 1,2), uma linha só enquanto a letra não ficar menor que 64% do tamanho do estilo (`titulo.uma_linha_min`), senão 2 linhas equilibradas; MAIÚSCULAS também sem escolha nos Detalhes da fonte; sem as fotos da colagem, o título continua no jeito do estilo.
+- Subtítulo: campo opcional no Título do começo da aba Escolhas.
+- Prévia do celular: a colagem ("sua foto aqui"), o título e o subtítulo como no vídeo.
+
 ## 2026-11-14 — área segura universal (regra do editor)
 - As margens de legenda e título deixaram de ser do padrão: valem as do editor (`config.AREA_SEGURA`), medidas nos prints do Instagram da Amanda (topo 12%, esquerda 8,4%, direita 83,7% do coração pra baixo e 91,6% acima, coração a 50,7%, texto até 88,2% da altura). O `tela` do padrão ficou só com a folga do rosto.
 

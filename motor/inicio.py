@@ -4,6 +4,12 @@ Só biblioteca padrão do Python (roda antes do setup). Nunca falha a sessão: e
 Saída: JSON com hookSpecificOutput.additionalContext (contexto pro Claude, não aparece como mensagem).
 """
 import json, os, platform, shutil, subprocess, sys
+try:   # as pastas onde o editor instala o ffmpeg e o ffprobe (~/.local/bin) entram no PATH (config.garantir_path)
+    import os as _os, sys as _sys
+    _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+    import config as _config_path  # noqa: F401
+except Exception:
+    pass
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -235,6 +241,35 @@ try:
         ctx = (ident + " " + ctx) if ident else ctx
     except Exception as e:
         ctx += f" [identidade] checagem falhou ({str(e)[:100]})."
+    # nada fica só na conversa (Amanda, 2026-11-18): ajuste do sistema que ficou sem regra ou teste na sessão de antes
+    try:
+        import subprocess as _sp
+        _r = _sp.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "conferir_regras.py"), "--inicio"],
+                     capture_output=True, text=True, timeout=20)
+        if _r.stdout.strip():
+            ctx += " " + _r.stdout.strip()
+    except Exception as e:
+        ctx += f" [regras] checagem falhou ({str(e)[:80]})."
+    # a cópia da legenda do caminho sem estilo ficou diferente da legenda de um estilo (Amanda, 2026-11-19: "se eu mudar o
+    # padrão, posso esquecer de cascatear as mudanças para a cópia"): só na pasta da autora (motor/legenda_livre.py)
+    try:
+        import subprocess as _sp
+        _r = _sp.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "legenda_livre.py"), "conferir", "--inicio"],
+                     capture_output=True, text=True, timeout=20)
+        if _r.stdout.strip():
+            ctx += " " + _r.stdout.strip()
+    except Exception as e:
+        ctx += f" [legenda] checagem falhou ({str(e)[:80]})."
+    # regras só das clientes (motor/regras/cliente.md, 2026-11-21): na pasta de uma cliente, a parte que vale em toda
+    # resposta (idioma, a pasta do editor, modo Drive) entra já no começo da sessão; na pasta da autora não existe
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import lembrar_regras as _lr
+        _cs = _lr.cliente_sempre()
+        if _cs:
+            ctx += " [cliente] Regras desta pasta (motor/regras/cliente.md; vencem o CLAUDE.md onde forem diferentes):\n" + _cs
+    except Exception as e:
+        ctx += f" [cliente] checagem falhou ({str(e)[:80]})."
     # limpeza automática do disco (Amanda, 2026-11-12): só o que o motor criou e não serve mais
     try:
         import contextlib, io
@@ -243,11 +278,15 @@ try:
         with contextlib.redirect_stdout(io.StringIO()):
             _lib, _livre = limpar.limpar()
         ctx += f" [disco] limpeza automática: {_lib / 1e6:.0f} MB liberados, {_livre:.1f} GB livres."
-        if _livre < 8:
-            ctx += (" POUCO ESPAÇO: avisar a pessoa na primeira resposta (o preview e a entrega precisam de uns 8 GB; "
-                    "sugerir Downloads, Lixeira e brutos já entregues num HD externo).")
+        import regras as _rg
+        if _livre < _rg.DISCO_MIN_GB:
+            ctx += (f" POUCO ESPAÇO: avisar a pessoa na primeira resposta (um vídeo de 3 min precisa de uns {_rg.DISCO_MIN_GB} GB "
+                    "livres do começo ao fim; sugerir Downloads, Lixeira e brutos já entregues num HD externo: motor/espaco.py ver).")
     except Exception as e:
         ctx += f" [disco] limpeza falhou ({str(e)[:80]})."
 except Exception as e:
     ctx = f"[video-editor] Checagem de início falhou ({str(e)[:150]}). Seguir normalmente."
+IDIOMA = ("[idioma] Responder SEMPRE em português do Brasil: mensagens, perguntas e botões, lista de tarefas, resumo final, "
+          "descrição de cada comando rodado e erros traduzidos em palavras simples — mesmo que um programa responda em inglês. ")
+ctx = IDIOMA + ctx
 print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}, ensure_ascii=False))

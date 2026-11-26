@@ -31,7 +31,8 @@ ALVO = int(MAXC * 0.88)          # mira abaixo do máximo (na referência, a mai
 # palavras de ligação: uma legenda nunca termina nelas (vão pra legenda seguinte)
 LIGACAO = {"pra", "para", "de", "do", "da", "dos", "das", "que", "e", "o", "a", "os", "as", "um", "uma",
            "no", "na", "nos", "nas", "com", "em", "por", "se", "eu", "você", "the", "a", "to", "of", "and", "in"}
-W = json.load(open(P.path("transcricao/aroll.words.json"), encoding="utf-8"))
+# VE_PALAVRAS: o servidor pede os blocos do celular das Escolhas também antes do corte, pela fala do bruto (2026-11-19)
+W = json.load(open(os.environ.get("VE_PALAVRAS") or P.path("transcricao/aroll.words.json"), encoding="utf-8"))
 a = int(sys.argv[sys.argv.index("--de") + 1]) if "--de" in sys.argv else 0
 b = int(sys.argv[sys.argv.index("--ate") + 1]) if "--ate" in sys.argv else len(W) - 1
 
@@ -318,6 +319,9 @@ while k < len(caps):
 
 idx = {id(w): k for k, w in enumerate(W)}
 out = [[fmt(c).rstrip(","), idx[id(c[0])], idx[id(c[-1])]] for c in caps] if not PPL else por_linhas(a, b)
+if "--json" in sys.argv:     # o servidor: os blocos do celular das Escolhas, os MESMOS do vídeo (2026-11-19)
+    print(json.dumps(out, ensure_ascii=False))
+    sys.exit(0)
 for t, i, j, *meta in out:
     if meta:
         toks = t.split()

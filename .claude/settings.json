@@ -1,4 +1,5 @@
 {
+  "language": "Brazilian Portuguese (português do Brasil)",
   "hooks": {
     "SessionStart": [
       {
@@ -8,6 +9,15 @@
             "type": "command",
             "command": "cd \"$CLAUDE_PROJECT_DIR\" && { ~/.video-skill/bin/python -I motor/inicio.py 2>/dev/null || python3 motor/inicio.py 2>/dev/null || echo '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"Setup incompleto: o ambiente Python do editor não foi encontrado. Rodar você mesmo o fluxo do /video-editor-configurar.\"}}'; }",
             "timeout": 45
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && ~/.video-skill/bin/python -I motor/lembrar_regras.py --zerar 2>/dev/null || true",
+            "timeout": 10
           }
         ]
       }
@@ -20,6 +30,34 @@
             "type": "command",
             "command": "cd \"$CLAUDE_PROJECT_DIR\" && { [ ! -f .autora ] || ~/.video-skill/bin/python -I motor/testar.py --hook --se-mudou >/dev/null; }",
             "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && ~/.video-skill/bin/python -I motor/conferir_regras.py --hook",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && ~/.video-skill/bin/python -I motor/legenda_livre.py conferir --hook",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Read|Edit|Write|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && ~/.video-skill/bin/python -I motor/lembrar_regras.py 2>/dev/null || true",
+            "timeout": 10
           }
         ]
       }

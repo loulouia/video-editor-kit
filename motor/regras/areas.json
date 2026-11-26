@@ -1,0 +1,473 @@
+{
+ "amanda_protegido": {
+  "nome": "Motor do estilo Amanda (protegido)",
+  "sempre": true,
+  "texto": "ATENÇÃO, motor do estilo Amanda: este arquivo é do motor dele (montar_layouts.py, gerar_layouts.py, legenda_composta.py, padroes/amanda-dinamico/). Só mexer com o pedido dela nomeando o estilo Amanda; recurso 'pra todos os estilos' não entra aqui por conta própria: perguntar antes, dizendo o que mudaria (CLAUDE.md → 'O motor do estilo Amanda não se mexe').",
+  "arquivos": [
+   "motor/montar_layouts.py",
+   "motor/gerar_layouts.py",
+   "motor/legenda_composta.py",
+   "padroes/amanda-dinamico/"
+  ],
+  "so_editar": true
+ },
+ "midias": {
+  "nome": "Aba Mídias",
+  "arquivo": "motor/regras/midias.md",
+  "secoes": [
+   "Critério editorial das mídias",
+   "Busca por tema, primeiro TikTok e Instagram",
+   "Proibido no painel",
+   "Mídias das inserções: buscar na web",
+   "Thumbnail do YouTube nunca é cortada",
+   "Print focado",
+   "Desenho de cada lugar",
+   "Fim do painel",
+   "\"+\" em cada lugar",
+   "Vídeo do TikTok que não baixa sozinho",
+   "Comentários da aba Mídias",
+   "A página conta onde o Claude está",
+   "Rosto de verdade na prévia",
+   "Jeito que pede mídia sem mídia escolhida",
+   "Prévia carregando",
+   "Ela recortada na prévia da aba Mídias",
+   "Topo centrado",
+   "Jeitos de mostrar",
+   "Prévia da aba Mídias em todo padrão",
+   "Várias mídias e animações por momento",
+   "Unir momentos e quadros",
+   "Desfazer e Refazer na aba Mídias",
+   "Ninguém apaga o trabalho do outro",
+   "Nada se perde nem é refeito à toa nas Escolhas e na aba Mídias",
+   "Regras que valem em toda edição"
+  ],
+  "arquivos": [
+   "motor/midias.html",
+   "motor/midias_",
+   "motor/aplicar_midias.py",
+   "motor/busca_pinterest.py",
+   "motor/print_site.py",
+   "motor/biblioteca_midias.py",
+   "motor/player.js",
+   "/midias.json",
+   "insercoes/"
+  ],
+  "comandos": [
+   "midias_",
+   "aplicar_midias",
+   "busca_pinterest",
+   "print_site",
+   "yt-dlp",
+   "biblioteca_midias"
+  ],
+  "palavras": [
+   "enviarMidias",
+   "ajIrMidias",
+   "iframe.midias"
+  ]
+ },
+ "jeitos": {
+  "nome": "Jeitos de mostrar",
+  "secoes": [
+   "Topo maior e Embaixo maior em todo padrão",
+   "Topo mesclado em todo padrão",
+   "Tela dividida em todo estilo",
+   "Som do vídeo",
+   "Jeito de mostrar no produzido",
+   "Checklist: jeito de mostrar novo e controle novo na página"
+  ],
+  "arquivos": [
+   "motor/layouts_universais.json",
+   "motor/animacoes.py",
+   "motor/montar_layouts.py",
+   "motor/midias_quadros.py"
+  ],
+  "comandos": [
+   "layouts_universais",
+   "jeitos_em_dia",
+   "--jeitos"
+  ],
+  "palavras": [],
+  "arquivo": "motor/regras/jeitos.md"
+ },
+ "escolhas": {
+  "nome": "Aba Escolhas",
+  "arquivo": [
+   "motor/regras/escolhas.md",
+   "motor/regras/escolhas-estilos.md",
+   "motor/regras/escolhas-visual.md",
+   "motor/regras/escolhas-previa.md"
+  ],
+  "secoes": [
+   "Aba Escolhas no lugar do plano",
+   "Abertura da aba Escolhas",
+   "Estilos que a pessoa entende",
+   "Nomes por criador",
+   "Vídeo de exemplo do estilo",
+   "Salvar estilo",
+   "Diferença que se vê",
+   "Escolhas sem estilo e legenda separada",
+   "Parte 2a",
+   "Parte 2b",
+   "Palavras em destaque em todo estilo",
+   "Efeitos da legenda e Zooms dinâmicos em todo estilo",
+   "Divisão da legenda no Amanda 2 e no Shelby Sapp",
+   "Título escrito por ela aparece enquanto ela digita",
+   "A prévia mostra cada escolha",
+   "Mesmo texto em todos os padrões",
+   "Fiel ao padrão",
+   "Movimento do texto",
+   "Escolhas sem piscar",
+   "Velocidade da fala nas Escolhas",
+   "Tamanho da legenda nas Escolhas",
+   "Maiúsculas e minúsculas",
+   "Grossura e itálico da fonte nas Escolhas",
+   "Música nas Escolhas",
+   "Cores e fonte nas Escolhas",
+   "Fontes do sistema",
+   "Cantos das fotos e vídeos",
+   "A aba Escolhas se monta sozinha na preparação",
+   "Trabalho por trás sem travar",
+   "Estilos da pessoa",
+   "Som da prévia",
+   "Vídeo novo abre nas Escolhas",
+   "É um trecho curto, cortado UMA vez por estilo"
+  ],
+  "arquivos": [
+   "motor/plano.py",
+   "motor/escolhas_iniciais.py",
+   "motor/padroes_escolha.py",
+   "motor/filtros.py",
+   "motor/previa_",
+   "motor/velocidade.py",
+   "motor/estilo_info.py",
+   "motor/sem_estilo.py",
+   "motor/estilos.py",
+   "motor/estilos_em_dia.py",
+   "motor/exemplo_estilo.py",
+   "motor/aplicar_filtro.py"
+  ],
+  "comandos": [
+   "plano.py",
+   "escolhas_iniciais",
+   "padroes_escolha",
+   "filtros.py",
+   "previa_",
+   "velocidade.py",
+   "estilos.py",
+   "exemplo_estilo"
+  ],
+  "palavras": [
+   "ORDEM_ESC",
+   "PRINC",
+   "atualizarPL",
+   "phVel",
+   "amostraHTML",
+   "PV_AMOSTRA",
+   "ORDEM_LIVRE",
+   "escolherDestaque"
+  ]
+ },
+ "storyboard": {
+  "nome": "Storyboard",
+  "secoes": [
+   "Zoom em cada quadro",
+   "Zoom no storyboard em todo padrão",
+   "Efeitos sonoros",
+   "Refaz só o que mudou",
+   "Comentário que vira escolha",
+   "Storyboard = preview",
+   "Storyboard congelado depois do preview",
+   "Padrões sem layouts (amanda, topo-livre, basico), 2026-11-14",
+   "Aviso falso ou repetido é proibido",
+   "O plano também é aprovado na página"
+  ],
+  "arquivos": [
+   "motor/storyboard.py",
+   "motor/conferir_video.py",
+   "motor/efeitos_sonoros.py"
+  ],
+  "comandos": [
+   "storyboard.py",
+   "conferir_video"
+  ],
+  "palavras": [
+   "congelado(",
+   "storyboard.trocas",
+   "sbCartao"
+  ],
+  "arquivo": "motor/regras/storyboard.md"
+ },
+ "ajuste": {
+  "nome": "Preview / Ajuste fino",
+  "secoes": [
+   "Preview = Ajuste fino",
+   "O que ela vê é o vídeo que sai, em toda tela",
+   "Botão que responde no primeiro clique",
+   "Desfazer e Refazer",
+   "Faixa Vídeo no Ajuste fino",
+   "Mover um pedaço do vídeo",
+   "A ordem nova aparece na hora",
+   "Mais três",
+   "Topo e celular parados ao rolar",
+   "Tudo do Ajuste fino de 2026-11-18 vale em TODO estilo",
+   "Avisos da última versão em português claro",
+   "Assistir maior",
+   "Ajuste fino nos padrões sem layouts",
+   "O Ajuste fino é do dashboard, não do padrão",
+   "Animação no Ajuste fino",
+   "Ajuste fino depois da entrega",
+   "Prévia do rascunho no vídeo",
+   "Todo momento é editável",
+   "Fase 2",
+   "Checklist: botões, etiquetas e ações das páginas"
+  ],
+  "arquivos": [
+   "motor/ajuste.py",
+   "motor/montagem_viva.js",
+   "motor/preview.py"
+  ],
+  "comandos": [
+   "ajuste.py",
+   "preview.py"
+  ],
+  "palavras": [
+   "ajCaber",
+   "ajPrevia",
+   "ajGravar",
+   "ajOrdem",
+   "AJ_NA_HORA",
+   "ajTocarOrdem",
+   "ajTextoAoVivo"
+  ],
+  "arquivo": [
+   "motor/regras/ajuste.md",
+   "motor/regras/ajuste-casos.md"
+  ]
+ },
+ "tempo": {
+  "nome": "Tempo do vídeo (cortar, mover, respiros)",
+  "secoes": [
+   "Checklist: tudo que muda o tempo do vídeo",
+   "Lições técnicas"
+  ],
+  "arquivos": [
+   "motor/cortar_video.py",
+   "motor/respiros.py",
+   "motor/cortes.py",
+   "motor/refinar_cortes.py",
+   "motor/cortar_pausas.py",
+   "motor/sincronizar.py",
+   "motor/energia.py",
+   "motor/velocidade.py",
+   "motor/transcrever.py"
+  ],
+  "comandos": [
+   "cortar_video",
+   "respiros.py",
+   "cortes.py",
+   "refinar_cortes",
+   "cortar_pausas",
+   "sincronizar.py",
+   "energia.py",
+   "transcrever",
+   "velocidade.py"
+  ],
+  "palavras": [],
+  "arquivo": "motor/regras/tempo.md"
+ },
+ "efeitos_visuais": {"nome": "Efeitos visuais nos quadros \"Só você falando\"", "secoes": ["Efeitos visuais no storyboard"], "arquivos": ["motor/efeitos_visuais"], "comandos": ["efeitos_visuais"], "palavras": ["bancoEfeitos", "LINK_EFEITOS", "temEfeito"], "arquivo": "motor/regras/efeitos-visuais.md"},
+  "so_midia": {
+  "nome": "Momento só a mídia (o vídeo pausa)",
+  "secoes": [
+   "Momento só a mídia (insert)"
+  ],
+  "arquivos": [
+   "motor/cortes.py",
+   "motor/cortar_video.py",
+   "motor/respiros.py",
+   "motor/midias.html",
+   "motor/midias_quadros.py"
+  ],
+  "comandos": [
+   "inserir"
+  ],
+  "palavras": [],
+  "arquivo": "motor/regras/so-midia.md"
+ },
+ "entrega": {
+  "nome": "Entrega e CapCut",
+  "arquivo": [
+   "motor/regras/entrega.md",
+   "motor/regras/capcut.md"
+  ],
+  "secoes": [
+   "Entrega rápida, sem silêncio e sem travar",
+   "A Entrega abre com a prévia",
+   "Projeto pro CapCut",
+   "Revisão dos furos",
+   "Segunda revisão",
+   "padrões sem layouts (amanda, topo-livre) também têm projeto do CapCut",
+   "Capa do post"
+  ],
+  "arquivos": [
+   "motor/entregar.py",
+   "motor/entrega_fundo.py",
+   "motor/post.py",
+   "motor/capcut",
+   "motor/backup.py",
+   "motor/espaco.py",
+   "motor/limpar.py",
+   "motor/restaurar.py",
+   "motor/reabrir.py"
+  ],
+  "comandos": [
+   "entregar.py",
+   "entrega_fundo",
+   "post.py",
+   "capcut",
+   "backup.py",
+   "espaco.py",
+   "restaurar.py",
+   "reabrir.py"
+  ],
+  "palavras": [
+   "ajCapcut",
+   "blocoPreview",
+   "entrega.baixado"
+  ]
+ },
+ "legenda": {
+  "nome": "Legenda, texto e rosto",
+  "arquivo": "motor/regras/legenda.md",
+  "secoes": [
+   "Área segura do celular",
+   "A margem da direita do texto só vale do coração pra baixo",
+   "Nada cobre o rosto",
+   "Imagem embaixo do rosto = legenda em 1 linha",
+   "Lições técnicas"
+  ],
+  "arquivos": [
+   "motor/gerar.py",
+   "motor/gerar_layouts.py",
+   "motor/gerar_narrado.py",
+   "motor/legenda",
+   "motor/voz",
+   "motor/movimento.js",
+   "motor/rosto.py",
+   "motor/recorte_pessoa.py"
+  ],
+  "comandos": [
+   "gerar.py",
+   "gerar_layouts",
+   "legendas",
+   "rosto.py"
+  ],
+  "palavras": []
+ },
+ "estilos": {
+  "nome": "Estilos e padrões",
+  "arquivo": "motor/regras/estilos.md",
+  "secoes": [
+   "Estrutura: motor, padrões, marcas, projetos",
+   "Criação e atualização de um padrão",
+   "Primeiro uso / padrão novo",
+   "Estilo Shelby Sapp revisto com o vídeo dela",
+   "Padrões de cartões",
+   "Som em todo padrão",
+   "Cor e iluminação"
+  ],
+  "arquivos": [
+   "padroes/",
+   "motor/analisar_referencias.py",
+   "motor/layouts.py"
+  ],
+  "comandos": [
+   "analisar_referencias",
+   "layouts.py"
+  ],
+  "palavras": []
+ },
+ "pagina": {
+  "nome": "Página do vídeo, geral",
+  "arquivo": [
+   "motor/regras/pagina.md",
+   "motor/regras/pagina-checklist.md",
+   "motor/regras/pagina-mexer.md"
+  ],
+  "secoes": [
+   "Uma página só por vídeo",
+   "Visual LOULOU Studios",
+   "Dashboard único",
+   "Próximo e espera",
+   "Nada liberado antes da mensagem",
+   "Etapa aprovada fica travada",
+   "Enviar/aprovar na página avança sozinho",
+   "Aprovação nunca some",
+   "Espera bonita e trava na hora",
+   "\"Ver como no Instagram\"",
+   "Anotação à mão nunca em cima de conteúdo",
+   "Janelas de aviso no visual do sistema",
+   "Abandonar um vídeo",
+   "Semana",
+   "Anotação do botão do celular",
+   "Checklist: botões, etiquetas e ações das páginas",
+   "Player das mídias"
+  ],
+  "arquivos": [
+   "motor/video.html",
+   "motor/servidor.py",
+   "motor/painel.py",
+   "motor/pedidos.py",
+   "motor/janela.js",
+   "motor/ditado.js",
+   "motor/semana.py",
+   "motor/abandonar.py"
+  ],
+  "comandos": [],
+  "palavras": []
+ },
+ "motor": {
+  "nome": "Motor, disco e testes",
+  "arquivo": [
+   "motor/regras/motor.md",
+   "motor/regras/motor-disco.md"
+  ],
+  "secoes": [
+   "Conferência e teste do motor",
+   "Correções do motor de 2026-11-17",
+   "Os testes nunca ficam escondidos",
+   "O script das páginas sempre abre",
+   "Organização e restrições",
+   "Cross-platform"
+  ],
+  "arquivos": [
+   "motor/testar.py",
+   "motor/conferir_regras.py",
+   "motor/regras.py",
+   "motor/config.py",
+   "motor/json_seguro.py",
+   "motor/trava.py"
+  ],
+  "comandos": [],
+  "palavras": []
+ },
+ "pacote": {
+  "nome": "Pacote das clientes",
+  "arquivo": "motor/regras/pacote.md",
+  "secoes": [
+   "Distribuição para clientes",
+   "Trava dos padrões",
+   "Instalação pelo Claude Code",
+   "Conteúdo do pacote"
+  ],
+  "arquivos": [
+   ".claude/skills/levar-pro-cliente",
+   "levar-pro-cliente/"
+  ],
+  "comandos": [
+   "levar.py"
+  ],
+  "palavras": []
+ }
+}
