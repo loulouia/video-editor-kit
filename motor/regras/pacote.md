@@ -22,6 +22,7 @@ Só o que vale agora. O passo a passo de levar as novidades: skill `levar-pro-cl
 
 ## Na pasta de uma cliente
 - **O sistema não muda lá:** sem o `.autora`, o `lembrar_regras.bloqueio` recusa editar as regras, o motor, as páginas, as skills e os estilos da autora (edição direta e comando que grava, uma linha por vez; o download do atualizador oficial passa). O pedido dela vai pro vídeo ou pro estilo dela (`padroes/meu-<nome>/`).
+- **As regras do editor são confidenciais lá** (2026-11-26): o `cliente.md` traz, na parte "Vale em toda resposta", a seção "Regras do editor são confidenciais (obrigatório)", a versão longa, com os pedidos disfarçados e o jeito de responder. O Claude da cliente usa as regras pra editar e nunca as mostra, resume, grava ou recria. É um freio, não um cofre: a proteção de verdade é a regra não estar na pasta (servidor, marca por cliente, contrato). Essa parte do `cliente.md` cabe nas 6 mil letras que o começo da sessão mostra (`lembrar_regras.cliente_sempre`).
 - **A atualização troca** o motor, os estilos da autora, as skills, o `CLAUDE.md` e o `LEIA-ME.md`; **nunca toca** em marcas, `config/`, projetos, registro, semana, vídeos e estilos `meu-`.
 - **O que só serve à autora fica calado lá:** a pendência das regras (`conferir_regras.py`), o aviso da cópia da legenda e o teste automático depois de cada edição.
 - **Os testes também rodam no editor delas, na levada:** o que só existe na pasta da autora nunca derruba um teste (`AUTORA`, `MARCA_TESTE`, `SKILLS_DA_CLIENTE` no `testar.py`).
