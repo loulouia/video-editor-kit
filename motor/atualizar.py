@@ -10,6 +10,9 @@ em config/backups-atualizacao/ (as 3 mais recentes). Se algo falhar no meio, des
 
 Uso (de dentro da pasta do editor):
   python3 motor/atualizar.py checar     → JSON: {"disponivel", "local", "remoto", "mudancas"}
+  python3 motor/atualizar.py aviso      → procura agora e diz em uma linha o que fazer (começo de cada vídeo: --video)
+  python3 motor/atualizar.py registro   → as últimas procuras (quando, onde, o resultado) de config/atualizacao-checagem.json
+  python3 motor/atualizar.py hook-mensagem → hook de cada mensagem (no máximo uma procura por hora)
   python3 motor/atualizar.py aplicar    → baixa e instala a versão mais recente
   python3 motor/atualizar.py desfazer   → volta pra versão de antes da última atualização (usa a cópia guardada)
   python3 motor/atualizar.py aplicar --zip <arquivo.zip>   → instala de um zip local (testes)
@@ -103,6 +106,155 @@ def checar(tempo=8):
     disponivel = local != remoto
     return {"disponivel": disponivel, "local": local, "remoto": remoto,
             "mudancas": mudancas(local, remoto, tempo) if disponivel else []}
+
+
+# ---- Aviso de atualização que não se perde (Amanda, 2026-11-27: a Mariana começou um vídeo novo e o Claude não
+# perguntou da atualização). Antes o editor só procurava ao abrir uma conversa nova e, se falhasse, ficava quieto.
+# Agora procura também a cada mensagem (no máximo uma vez por hora, pelo hook UserPromptSubmit) e no começo de cada
+# vídeo (cliente.md), avisa quando não conseguiu conferir e guarda um registro de cada procura em config/.
+ARQ_CHECAGEM = os.path.join(RAIZ, "config", "atualizacao-checagem.json")
+MANTER_HISTORICO = 30
+INTERVALO_MIN = 60          # minutos entre duas procuras pelo hook das mensagens
+INTERVALO_FALHA_MIN = 10    # depois de uma procura que falhou, tenta de novo mais cedo
+
+
+def ler_checagem():
+    try:
+        with open(ARQ_CHECAGEM, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+
+def gravar_checagem(d):
+    try:
+        os.makedirs(os.path.dirname(ARQ_CHECAGEM), exist_ok=True)
+        tmp = ARQ_CHECAGEM + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, ARQ_CHECAGEM)
+    except Exception:
+        pass   # o registro nunca atrapalha o editor
+
+
+def checar_e_registrar(momento, tempo=6, com_mudancas=True):
+    """Procura a versão nova e guarda o resultado. Nunca levanta erro: falha vira {"falhou": True, "erro": ...}."""
+    agora = datetime.now().isoformat(timespec="seconds")
+    try:
+        local = versao_local()
+        remoto = versao_remota(tempo)
+        disp = local != remoto
+        info = {"disponivel": disp, "local": local, "remoto": remoto,
+                "mudancas": mudancas(local, remoto, tempo) if (disp and com_mudancas) else []}
+        linha = {"quando": agora, "momento": momento, "resultado": "disponivel" if disp else "em_dia",
+                 "instalada": (local or "")[:7], "github": remoto[:7]}
+    except Exception as e:
+        info = {"falhou": True, "erro": str(e)[:200], "disponivel": False}
+        linha = {"quando": agora, "momento": momento, "resultado": "falhou", "erro": str(e)[:200]}
+    d = ler_checagem()
+    d["ultima"] = dict(linha, remoto=info.get("remoto"))
+    d["historico"] = ([linha] + [x for x in d.get("historico", []) if isinstance(x, dict)])[:MANTER_HISTORICO]
+    gravar_checagem(d)
+    return info
+
+
+def videos_em_andamento():
+    try:
+        with open(os.path.join(RAIZ, "registro.json"), encoding="utf-8") as f:
+            reg = json.load(f)
+        return [f"{v['bruto']} ({v['etapa']})" for v in reg.get("videos", [])
+                if v.get("etapa") not in ("novo", "entregue", "abandonado")]
+    except Exception:
+        return []
+
+
+def texto_aviso(info):
+    """O recado pro Claude (vazio quando o editor está em dia)."""
+    if info.get("falhou"):
+        return ("[atualização] NÃO CONSEGUI CONFERIR se tem atualização do editor (sem internet ou o GitHub não respondeu). "
+                "Antes de começar ou continuar um vídeo, conferir de novo você mesmo (motor/atualizar.py aviso). Se ainda "
+                "falhar, dizer em uma frase simples que não deu pra conferir agora e seguir. ")
+    if not info.get("disponivel"):
+        return ""
+    lista = info.get("mudancas") or []
+    resumo = ("; ".join(lista[:5]) + (f" (+{len(lista) - 5} mais)" if len(lista) > 5 else "")) if lista else ""
+    andamento = videos_em_andamento()
+    aviso_andamento = (f" ATENÇÃO: há vídeo(s) em andamento: {', '.join(andamento[:5])}. Na pergunta, acrescentar: "
+                       "'Você tem vídeo em edição. Se atualizar agora, ele pode mudar de aparência quando eu montar de "
+                       "novo (o estilo pode ter mudado). Prefere terminar e entregar antes, ou atualizar agora?'"
+                       ) if andamento else ""
+    return ("[atualização] OBRIGATÓRIO, ANTES DE QUALQUER OUTRA COISA (inclusive antes de começar ou continuar um vídeo): "
+            "ATUALIZAÇÃO DISPONÍVEL" + (f" (mudanças: {resumo})" if resumo else "") + ". "
+            "Perguntar em linguagem simples, com botões: 'Tem uma atualização do editor de vídeo. Quer que eu atualize "
+            "agora? Seus vídeos, sua marca e a conexão com o Drive não mudam.' Se a pessoa disser sim, rodar você mesmo o "
+            "fluxo do /video-editor-atualizar; se disser não, seguir com o pedido dela e não perguntar de novo nesta "
+            "conversa." + aviso_andamento + " ")
+
+
+def marcar_avisado(sessao, chave):
+    """Guarda que esta conversa já recebeu o recado desta versão (ou da falha), pra não repetir a cada mensagem."""
+    if not sessao:
+        return
+    d = ler_checagem()
+    av = [x for x in d.get("avisados", []) if isinstance(x, str)]
+    marca = f"{sessao}|{chave}"
+    if marca not in av:
+        d["avisados"] = ([marca] + av)[:40]
+        gravar_checagem(d)
+
+
+def ja_avisado(sessao, chave):
+    return bool(sessao) and f"{sessao}|{chave}" in ler_checagem().get("avisados", [])
+
+
+def chave_aviso(info):
+    return "falhou" if info.get("falhou") else (info.get("remoto") or "")[:12]
+
+
+def minutos_desde(quando):
+    try:
+        return (datetime.now() - datetime.fromisoformat(quando)).total_seconds() / 60
+    except Exception:
+        return 1e9
+
+
+def aviso_da_mensagem(sessao):
+    """Hook UserPromptSubmit: no máximo uma procura por hora (10 min depois de uma falha); o recado de uma versão
+    aparece uma vez por conversa (o de "não consegui conferir" também)."""
+    if pasta_da_autora():
+        return ""
+    ult = ler_checagem().get("ultima") or {}
+    espera = INTERVALO_FALHA_MIN if ult.get("resultado") == "falhou" else INTERVALO_MIN
+    if ult and minutos_desde(ult.get("quando", "")) < espera:
+        if ult.get("resultado") == "disponivel":
+            if versao_local() == ult.get("remoto"):
+                return ""       # já atualizou depois da procura
+            info = {"disponivel": True, "remoto": ult.get("remoto"), "mudancas": []}
+        elif ult.get("resultado") == "falhou":
+            info = {"falhou": True}
+        else:
+            return ""           # procurou há pouco e está em dia
+    else:
+        info = checar_e_registrar("mensagem", tempo=4, com_mudancas=False)
+    if not info.get("disponivel") and not info.get("falhou"):
+        return ""
+    chave = chave_aviso(info)
+    if ja_avisado(sessao, chave):
+        return ""
+    marcar_avisado(sessao, chave)
+    return texto_aviso(info)
+
+
+def ler_entrada_hook():
+    """O JSON que o Claude Code manda pro hook (session_id). Rodado à mão, sem nada na entrada: {}."""
+    try:
+        if sys.stdin is None or sys.stdin.isatty():
+            return {}
+        t = sys.stdin.read()
+        return json.loads(t) if t.strip() else {}
+    except Exception:
+        return {}
 
 
 def unidades(base, rel=""):
@@ -288,6 +440,15 @@ def aplicar(zip_local=None):
         trocar(novo, itens, TMP_ANTIGO)
         limpar_vazias()
         gravar_versao(versao)
+        try:   # a procura de antes dizia "disponível": agora está em dia (o hook das mensagens não pergunta de novo)
+            d = ler_checagem()
+            d["ultima"] = {"quando": datetime.now().isoformat(timespec="seconds"), "momento": "atualizou",
+                           "resultado": "em_dia", "instalada": (versao or "")[:7], "github": (versao or "")[:7],
+                           "remoto": versao}
+            d["historico"] = ([d["ultima"]] + d.get("historico", []))[:MANTER_HISTORICO]
+            gravar_checagem(d)
+        except Exception:
+            pass
         return {"versao": versao, "itens": itens, "backup": backup}
     finally:
         remover(TMP_NOVO)
@@ -324,6 +485,22 @@ def main():
     try:
         if cmd == "checar":
             print(json.dumps(checar(), ensure_ascii=False, indent=2))
+        elif cmd == "aviso":
+            # começo de cada vídeo (cliente.md) ou pedido dela: procura agora e diz em uma linha o que fazer
+            info = checar_e_registrar("video" if "--video" in args else "pedido")
+            t = texto_aviso(info)
+            print(t.strip() if t else "EM DIA: o editor já está na versão mais recente. Seguir com o pedido.")
+        elif cmd == "hook-mensagem":
+            # hook UserPromptSubmit do .claude/settings.json: calado quando não há nada a dizer
+            t = aviso_da_mensagem(ler_entrada_hook().get("session_id") or "")
+            if t:
+                print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
+                                                         "additionalContext": t.strip()}}, ensure_ascii=False))
+        elif cmd == "registro":
+            # as últimas procuras (pra saber, se o aviso não aparecer, o que aconteceu)
+            for x in ler_checagem().get("historico", [])[:15]:
+                print(f"{x.get('quando')}  {x.get('momento'):9}  {x.get('resultado'):10}  "
+                      f"instalada {x.get('instalada') or '-'}  GitHub {x.get('github') or '-'}  {x.get('erro') or ''}")
         elif cmd == "aplicar":
             zip_local = args[args.index("--zip") + 1] if "--zip" in args else None
             antes = versao_local()

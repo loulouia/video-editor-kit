@@ -467,7 +467,7 @@ def nome_familia_bonito_tmp(body):
 
 
 def _fsis():
-    from config import fontes_sistema       # Montserrat, TikTok Sans, Instrument Serif, Inter (motor/fontes, 2026-11-18)
+    from config import fontes_sistema       # Montserrat, TikTok Sans, Instrument Serif, Inter (2026-11-18), Playfair Display (2026-11-27); motor/fontes
     return fontes_sistema()
 
 

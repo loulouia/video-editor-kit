@@ -1188,7 +1188,8 @@ def precisa_som(E):
 # em projeto.json -> "fonte_marca" = "sistema/<arquivo>" (as da marca: "fontes/<arquivo>"); porta única: arquivo_fonte_escolhida.
 FONTES_SISTEMA_DIR = os.path.join(RAIZ, "motor", "fontes")
 FONTES_SISTEMA = [("Montserrat", "Montserrat-Variable.ttf"), ("TikTok Sans", "TikTokSans-Variable.ttf"),
-                  ("Instrument Serif", "InstrumentSerif-Regular.ttf"), ("Inter", "Inter-Variable.ttf")]
+                  ("Instrument Serif", "InstrumentSerif-Regular.ttf"), ("Inter", "Inter-Variable.ttf"),
+                  ("Playfair Display", "PlayfairDisplay-Variable.ttf")]   # Playfair Display: Amanda, 2026-11-27
 
 
 def fontes_sistema():

@@ -1752,7 +1752,7 @@ const escE = t => esc(EST(t));
 // "+ Nova cor" abre o seletor de cor no estilo do dashboard e guarda a cor na marca; "Enviar fonte" sobe um .otf/.ttf pra marca.
 const PAL = () => V.paleta || {slug: V.projeto.marca, cores: [], fontes: []};
 // as fontes que dá pra escolher além da do padrão (Amanda, 2026-11-18): as do sistema (Montserrat, TikTok Sans,
-// Instrument Serif, Inter; motor/fontes, "sistema/<arquivo>") e as que ela enviou (na marca, "fontes/<arquivo>")
+// Instrument Serif, Inter, Playfair Display; motor/fontes, "sistema/<arquivo>") e as que ela enviou (na marca, "fontes/<arquivo>")
 const FONTES = () => (V.fontes_sistema || []).map(f => Object.assign({sis: true, url: '/fonte-sistema/' + f.arquivo.slice(8).split('/').map(encodeURIComponent).join('/')}, f))
   .concat(PAL().fontes.map(f => Object.assign({url: `/marca-fonte/${encodeURIComponent(PAL().slug)}/${f.arquivo.split('/').map(encodeURIComponent).join('/')}`}, f)));
 function fontesMarca() {

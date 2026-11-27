@@ -50,6 +50,17 @@
         ]
       }
     ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && { [ -f .autora ] || [ ! -f motor/atualizar.py ] || ~/.video-skill/bin/python -I motor/atualizar.py hook-mensagem 2>/dev/null || python3 motor/atualizar.py hook-mensagem 2>/dev/null || true; }",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Read|Edit|Write|Bash",

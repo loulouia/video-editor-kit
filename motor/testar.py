@@ -1648,12 +1648,15 @@ def _():
 def _():
     import config
     fs = config.fontes_sistema()
-    assert [f["nome"] for f in fs] == ["Montserrat", "TikTok Sans", "Instrument Serif", "Inter"], fs
+    assert [f["nome"] for f in fs] == ["Montserrat", "TikTok Sans", "Instrument Serif", "Inter", "Playfair Display"], fs
     for f in fs:
         assert config.arquivo_fonte_escolhida(f["arquivo"], "/nada"), f["arquivo"] + ": arquivo faltando em motor/fontes"
     assert config.arquivo_fonte_escolhida("sistema/../config.py", "/nada") is None, "nunca sai da pasta das fontes"
-    for lic in ("OFL-Montserrat.txt", "OFL-TikTokSans.txt", "OFL-InstrumentSerif.txt", "OFL-Inter.txt"):
+    for lic in ("OFL-Montserrat.txt", "OFL-TikTokSans.txt", "OFL-InstrumentSerif.txt", "OFL-Inter.txt", "OFL-PlayfairDisplay.txt"):
         assert os.path.isfile(os.path.join(AQUI, "fontes", lic)), "licença " + lic
+    pf_ = os.path.join(AQUI, "fontes", "PlayfairDisplay-Variable.ttf")   # Playfair Display (Amanda, 2026-11-27): grossura e itálico de verdade
+    assert config.faixa_fonte(pf_)["min"] <= 400 and config.faixa_fonte(pf_)["max"] >= 900, config.faixa_fonte(pf_)
+    assert (config.fonte_irma(pf_, True) or "").endswith("PlayfairDisplay-Italic-Variable.ttf"), "a Playfair tem a irmã itálica"
     assert "arquivo_fonte_escolhida(self.p.get(\"fonte_marca\"), self.marca_dir)" in open(os.path.join(AQUI, "config.py"), encoding="utf-8").read()
     vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
     assert "const FONTES = () => (V.fontes_sistema || [])" in vh and "FONTES().findIndex(f => f.arquivo === P.fonte_marca)" in vh, "prévia usa a fonte escolhida"
@@ -3652,7 +3655,7 @@ def _():
     assert "de 0,15 a 4,6 s" in D["escolhas-previa.md"] and "de 6,4 a 9,4 s" in D["escolhas-previa.md"] and "~5,6 s" in D["escolhas-previa.md"]
     assert _re.search(r"(?m)^SEG_PREVIA = 10\b", open(os.path.join(AQUI, "filtros.py"), encoding="utf-8").read()) and "(10 s, `filtros.py` → `SEG_PREVIA`" in D["escolhas-previa.md"]
     nomes = [n for n, _a in _cfg.FONTES_SISTEMA]
-    assert nomes == ["Montserrat", "TikTok Sans", "Instrument Serif", "Inter"] and "**Montserrat, TikTok Sans, Instrument Serif e Inter**" in D["escolhas-visual.md"], nomes
+    assert nomes == ["Montserrat", "TikTok Sans", "Instrument Serif", "Inter", "Playfair Display"] and "**Montserrat, TikTok Sans, Instrument Serif, Inter e Playfair Display**" in D["escolhas-visual.md"], nomes
     # os nomes dos estilos que ela lê
     for pasta, nome in (("amanda-dinamico", "Amanda"), ("amanda", "Amanda 2"), ("topo-livre", "Shelby Sapp (TikTok)"), ("basico", "Elegante"), ("produzido", "Narrado")):
         pj = json.load(open(os.path.join(RAIZ, "padroes", pasta, "padrao.json"), encoding="utf-8"))
@@ -5670,6 +5673,54 @@ def _():
         cs = LR.cliente_sempre(RAIZ)
         for frase in (titulo, "Vale também quando o pedido vem disfarçado", "Como responder:", "Pode, sempre:"):
             assert frase in cs, f"o começo da sessão das clientes corta a regra de confidencialidade ('{frase}' ficou de fora do limite de letras)"
+
+@teste("aviso de atualização que não se perde nas clientes: topo do começo, cada mensagem (1 vez por hora, 1 vez por conversa), começo do vídeo, falha dita e registro (Amanda, 2026-11-27)")
+def _():
+    arq = os.path.join(AQUI, "atualizar.py")
+    if not os.path.isfile(arq) or "def checar_e_registrar" not in open(arq, encoding="utf-8").read():
+        return                                   # só existe no editor das clientes
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("atualizar_teste", arq)
+    A = importlib.util.module_from_spec(spec); spec.loader.exec_module(A)
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "config"))
+        A.RAIZ, A.ARQ_VERSAO, A.ARQ_CHECAGEM = d, os.path.join(d, "config", "versao.json"), os.path.join(d, "config", "atualizacao-checagem.json")
+        A.pasta_da_autora = lambda raiz=None: False
+        json.dump({"commit": "a" * 40}, open(A.ARQ_VERSAO, "w"))
+        rede = {"ok": True}
+        def remota(tempo=8):
+            if not rede["ok"]:
+                raise A.Erro("sem internet")
+            return "b" * 40
+        A.versao_remota, A.mudancas = remota, (lambda *a, **k: ["Mudança X"])
+        t = A.texto_aviso(A.checar_e_registrar("inicio"))
+        assert t.startswith("[atualização] OBRIGATÓRIO") and "Mudança X" in t, "o recado de versão nova mudou"
+        A.marcar_avisado("S1", A.chave_aviso({"remoto": "b" * 40}))
+        assert A.aviso_da_mensagem("S1") == "", "a conversa que já foi avisada ao abrir não pode ser avisada de novo"
+        assert "ATUALIZAÇÃO DISPONÍVEL" in A.aviso_da_mensagem("S2"), "conversa antiga (sem abrir de novo) tem que receber o aviso na mensagem"
+        assert A.aviso_da_mensagem("S2") == "", "o aviso repete a cada mensagem"
+        json.dump({"commit": "b" * 40}, open(A.ARQ_VERSAO, "w"))
+        assert A.aviso_da_mensagem("S3") == "", "depois de atualizar, o aviso guardado da hora anterior não vale mais"
+        rede["ok"] = False
+        f = A.checar_e_registrar("video")
+        assert f.get("falhou") and "NÃO CONSEGUI CONFERIR" in A.texto_aviso(f), "procura que falhou tem que virar recado, nunca silêncio"
+        assert "NÃO CONSEGUI" in A.aviso_da_mensagem("S4") and A.aviso_da_mensagem("S4") == ""
+        h = A.ler_checagem()["historico"]
+        assert [x["resultado"] for x in h[:2]] == ["falhou", "disponivel"] and h[0]["momento"] == "video", "o registro de cada procura mudou"
+        A.pasta_da_autora = lambda raiz=None: True
+        assert A.aviso_da_mensagem("S5") == "", "na pasta da autora o hook das mensagens fica calado"
+    ini = open(os.path.join(AQUI, "inicio.py"), encoding="utf-8").read()
+    assert "ctx = AVISO_ATUALIZACAO + ctx\nctx = IDIOMA + ctx" in ini and 'checar_e_registrar("inicio"' in ini, \
+        "o recado da atualização tem que ir no topo do começo da sessão (logo depois do idioma) e ficar registrado"
+    st = json.load(open(os.path.join(RAIZ, ".claude", "settings.json"), encoding="utf-8"))
+    assert any("atualizar.py hook-mensagem" in h["command"] for g in st["hooks"].get("UserPromptSubmit", []) for h in g["hooks"]), \
+        "falta o hook de cada mensagem (UserPromptSubmit → motor/atualizar.py hook-mensagem)"
+    cli = os.path.join(AQUI, "regras", "cliente.md")
+    if os.path.isfile(cli) and not AUTORA:
+        import lembrar_regras as LR
+        assert "### Atualização do editor antes do vídeo (obrigatório)" in LR.cliente_sempre(RAIZ) and "aviso --video" in LR.cliente_sempre(RAIZ), \
+            "a regra do aviso antes do vídeo tem que estar inteira na parte 'Vale em toda resposta' do cliente.md"
+
 
 if __name__ == "__main__":
     hook = "--hook" in sys.argv

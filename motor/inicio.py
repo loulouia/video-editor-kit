@@ -146,12 +146,24 @@ def da_autora():
     return os.path.exists(os.path.join(RAIZ, ".autora"))
 
 
+AVISO_ATUALIZACAO = ""   # vai no topo do recado, logo depois do idioma (Amanda, 2026-11-27)
+
+
 def checar_atualizacao_sem_git():
     """Clientes: compara a versão instalada (config/versao.json) com a do GitHub pela web (motor/atualizar.py), sem git."""
+    global AVISO_ATUALIZACAO
     if da_autora():
         return ""
     try:
         import atualizar
+        if hasattr(atualizar, "checar_e_registrar"):
+            # aviso que não se perde (2026-11-27): a falha também é dita, cada procura fica registrada em config/ e o
+            # recado vai pro topo; a conversa fica marcada como avisada (o hook das mensagens não repete)
+            _info = atualizar.checar_e_registrar("inicio", tempo=6)
+            AVISO_ATUALIZACAO = atualizar.texto_aviso(_info)
+            if AVISO_ATUALIZACAO:
+                atualizar.marcar_avisado(atualizar.ler_entrada_hook().get("session_id") or "", atualizar.chave_aviso(_info))
+            return ""
         info = atualizar.checar(tempo=6)
     except Exception:
         return ""
@@ -288,5 +300,6 @@ except Exception as e:
     ctx = f"[video-editor] Checagem de início falhou ({str(e)[:150]}). Seguir normalmente."
 IDIOMA = ("[idioma] Responder SEMPRE em português do Brasil: mensagens, perguntas e botões, lista de tarefas, resumo final, "
           "descrição de cada comando rodado e erros traduzidos em palavras simples — mesmo que um programa responda em inglês. ")
+ctx = AVISO_ATUALIZACAO + ctx
 ctx = IDIOMA + ctx
 print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ctx}}, ensure_ascii=False))
