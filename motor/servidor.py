@@ -401,11 +401,13 @@ def nome_familia_bonito(arq):
     try:
         from fontTools.ttLib import TTFont
         import re as _re
-        from config import _NOMES_PESO
+        from config import sem_peso_no_fim
         f = TTFont(arq, lazy=True)
         nm = f["name"].getDebugName(16) or f["name"].getDebugName(1) or ""
         f.close()
-        return _re.sub(_NOMES_PESO, "", nm).strip()
+        # só as palavras de grossura do FIM ("Montserrat ExtraBold Italic" -> "Montserrat"); no meio elas são parte do
+        # nome ("Shadows Into Light Two" fica inteiro: Amanda, 2026-11-27)
+        return sem_peso_no_fim(nm)
     except Exception:
         return ""
 
@@ -467,7 +469,7 @@ def nome_familia_bonito_tmp(body):
 
 
 def _fsis():
-    from config import fontes_sistema       # Montserrat, TikTok Sans, Instrument Serif, Inter (2026-11-18), Playfair Display (2026-11-27); motor/fontes
+    from config import fontes_sistema       # Montserrat, TikTok Sans, Instrument Serif, Inter (2026-11-18), Playfair Display, Shadows Into Light Two (2026-11-27); motor/fontes
     return fontes_sistema()
 
 

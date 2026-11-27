@@ -1648,15 +1648,25 @@ def _():
 def _():
     import config
     fs = config.fontes_sistema()
-    assert [f["nome"] for f in fs] == ["Montserrat", "TikTok Sans", "Instrument Serif", "Inter", "Playfair Display"], fs
+    assert [f["nome"] for f in fs] == ["Montserrat", "TikTok Sans", "Instrument Serif", "Inter", "Playfair Display", "Shadows Into Light Two"], fs
     for f in fs:
         assert config.arquivo_fonte_escolhida(f["arquivo"], "/nada"), f["arquivo"] + ": arquivo faltando em motor/fontes"
     assert config.arquivo_fonte_escolhida("sistema/../config.py", "/nada") is None, "nunca sai da pasta das fontes"
-    for lic in ("OFL-Montserrat.txt", "OFL-TikTokSans.txt", "OFL-InstrumentSerif.txt", "OFL-Inter.txt", "OFL-PlayfairDisplay.txt"):
+    for lic in ("OFL-Montserrat.txt", "OFL-TikTokSans.txt", "OFL-InstrumentSerif.txt", "OFL-Inter.txt", "OFL-PlayfairDisplay.txt", "OFL-ShadowsIntoLightTwo.txt"):
         assert os.path.isfile(os.path.join(AQUI, "fontes", lic)), "licença " + lic
     pf_ = os.path.join(AQUI, "fontes", "PlayfairDisplay-Variable.ttf")   # Playfair Display (Amanda, 2026-11-27): grossura e itálico de verdade
     assert config.faixa_fonte(pf_)["min"] <= 400 and config.faixa_fonte(pf_)["max"] >= 900, config.faixa_fonte(pf_)
     assert (config.fonte_irma(pf_, True) or "").endswith("PlayfairDisplay-Italic-Variable.ttf"), "a Playfair tem a irmã itálica"
+    sh_ = os.path.join(AQUI, "fontes", "ShadowsIntoLightTwo-Regular.ttf")   # Shadows Into Light Two (Amanda, 2026-11-27): uma grossura só
+    fx_ = config.faixa_familia(sh_)
+    assert fx_["min"] < 400 < fx_["max"] and fx_["sintetica"], ("a Shadows (uma grossura só) também afina e engrossa", fx_)
+    from fontTools.ttLib import TTFont as _TT
+    _cm = _TT(sh_).getBestCmap()
+    assert all(ord(c) in _cm for c in "ãõáéíóúâêôàçÃÕÁÉÍÓÚÂÊÔÀÇ"), "a Shadows tem os acentos do português"
+    assert config.sem_peso_no_fim("Shadows Into Light Two") == "Shadows Into Light Two", "palavra de grossura no meio do nome fica (\"Light\")"
+    assert config.sem_peso_no_fim("Montserrat ExtraBold Italic") == "Montserrat" and config.sem_peso_no_fim("Playfair Display Italic") == "Playfair Display"
+    assert config.sem_peso_no_fim("Bold") == "Bold", "nome só de grossura não fica vazio"
+    assert "return sem_peso_no_fim(nm)" in open(os.path.join(AQUI, "servidor.py"), encoding="utf-8").read(), "o cartão usa a mesma conta"
     assert "arquivo_fonte_escolhida(self.p.get(\"fonte_marca\"), self.marca_dir)" in open(os.path.join(AQUI, "config.py"), encoding="utf-8").read()
     vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
     assert "const FONTES = () => (V.fontes_sistema || [])" in vh and "FONTES().findIndex(f => f.arquivo === P.fonte_marca)" in vh, "prévia usa a fonte escolhida"
@@ -3655,7 +3665,7 @@ def _():
     assert "de 0,15 a 4,6 s" in D["escolhas-previa.md"] and "de 6,4 a 9,4 s" in D["escolhas-previa.md"] and "~5,6 s" in D["escolhas-previa.md"]
     assert _re.search(r"(?m)^SEG_PREVIA = 10\b", open(os.path.join(AQUI, "filtros.py"), encoding="utf-8").read()) and "(10 s, `filtros.py` → `SEG_PREVIA`" in D["escolhas-previa.md"]
     nomes = [n for n, _a in _cfg.FONTES_SISTEMA]
-    assert nomes == ["Montserrat", "TikTok Sans", "Instrument Serif", "Inter", "Playfair Display"] and "**Montserrat, TikTok Sans, Instrument Serif, Inter e Playfair Display**" in D["escolhas-visual.md"], nomes
+    assert nomes == ["Montserrat", "TikTok Sans", "Instrument Serif", "Inter", "Playfair Display", "Shadows Into Light Two"] and "**Montserrat, TikTok Sans, Instrument Serif, Inter, Playfair Display e Shadows Into Light Two**" in D["escolhas-visual.md"], nomes
     # os nomes dos estilos que ela lê
     for pasta, nome in (("amanda-dinamico", "Amanda"), ("amanda", "Amanda 2"), ("topo-livre", "Shelby Sapp (TikTok)"), ("basico", "Elegante"), ("produzido", "Narrado")):
         pj = json.load(open(os.path.join(RAIZ, "padroes", pasta, "padrao.json"), encoding="utf-8"))

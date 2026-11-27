@@ -550,6 +550,19 @@ _NOMES_PESO = r"(?i)[\s_-]*(hairline|thin|extra ?light|ultra ?light|light|book|r
 _FAMS = {}
 
 
+def sem_peso_no_fim(nm):
+    """o nome da família pra mostrar: tira só as palavras de grossura e estilo do FIM ("Montserrat ExtraBold Italic" ->
+    "Montserrat"); no meio elas são parte do nome ("Shadows Into Light Two" fica inteiro: Amanda, 2026-11-27)."""
+    import re as _re
+    nm = (nm or "").strip()
+    fim = _re.compile(_NOMES_PESO.replace("(?i)", "", 1) + r"\s*$", _re.I)
+    while True:
+        novo = fim.sub("", nm).strip()
+        if novo == nm or not novo:
+            return nm
+        nm = novo
+
+
 def nome_familia(arq):
     """nome da família de um arquivo de fonte, sem a grossura e o estilo ("Helvetica Now Display" pro ExtraBold)."""
     import re as _re
@@ -1189,7 +1202,8 @@ def precisa_som(E):
 FONTES_SISTEMA_DIR = os.path.join(RAIZ, "motor", "fontes")
 FONTES_SISTEMA = [("Montserrat", "Montserrat-Variable.ttf"), ("TikTok Sans", "TikTokSans-Variable.ttf"),
                   ("Instrument Serif", "InstrumentSerif-Regular.ttf"), ("Inter", "Inter-Variable.ttf"),
-                  ("Playfair Display", "PlayfairDisplay-Variable.ttf")]   # Playfair Display: Amanda, 2026-11-27
+                  ("Playfair Display", "PlayfairDisplay-Variable.ttf"),
+                  ("Shadows Into Light Two", "ShadowsIntoLightTwo-Regular.ttf")]   # Playfair e Shadows: Amanda, 2026-11-27
 
 
 def fontes_sistema():
