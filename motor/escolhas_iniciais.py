@@ -9,6 +9,9 @@ O gancho depende da transcrição: o Claude escreve 2–3 títulos e roda de nov
 deu continuam marcadas (motor/plano.py guarda a resposta dela).
 
 Uso: python motor/escolhas_iniciais.py projetos/<slug> [segundo] [--gancho "título 1" "título 2" "título 3"]
+     [--automatico <estilo> [--midias sim|nao]]   Direto ao resultado (2026-11-29): as mesmas perguntas, já respondidas
+     (o estilo, o 1º título sugerido, sem música, a escolha de fábrica de cada pergunta, opcionais nenhum, efeitos
+     sonoros só se houver sons na biblioteca; fotos e vídeos = --midias, sim de fábrica), gravadas pelo plano.py automatico
 """
 import glob, json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -114,10 +117,24 @@ def montar(filtros):
     return qs
 
 
-def publicar(qs, aviso):
+def publicar(qs, aviso, cmd="perguntas"):
     arq = os.path.join(tempfile.mkdtemp(), "perguntas.json")
     json.dump(qs, open(arq, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    subprocess.run([sys.executable, "-I", os.path.join(M, "plano.py"), pj, "perguntas", arq, aviso], check=True)
+    subprocess.run([sys.executable, "-I", os.path.join(M, "plano.py"), pj, cmd, arq, aviso], check=True)
+
+
+def responder(qs, estilo, midias):
+    """Direto ao resultado: cada pergunta com a resposta que o Claude escolhe sozinho (nunca tela verde nem música)."""
+    import efeitos_sonoros
+    from config import audio_de
+    sons = efeitos_sonoros.arquivos((audio_de(S[estilo]).get("efeitos_sonoros") or {}).get("biblioteca", "_audio/efeitos"))
+    fixas = {"padrao": estilo, "musica": "sem", "midias": midias, "efeitos": "sim" if sons else "nao"}
+    for q in qs:
+        if q["id"] in fixas:
+            q["resposta"] = fixas[q["id"]]
+        elif q.get("tipo") == "um" and q.get("resposta") is None and q.get("opcoes"):
+            q["resposta"] = q["opcoes"][0]["id"]
+    return qs
 
 
 def todos_filtros():
@@ -128,6 +145,13 @@ def todos_filtros():
 
 if __name__ == "__main__":
   args = sys.argv[1:]
+  auto, midias = None, "sim"
+  if "--midias" in args:
+      i = args.index("--midias"); midias = args[i + 1]; del args[i:i + 2]
+  if "--automatico" in args:
+      i = args.index("--automatico"); auto = args[i + 1]; del args[i:i + 2]
+      if auto not in padroes or midias not in ("sim", "nao"):
+          sys.exit(f"estilo {auto} não existe aqui, ou --midias não é sim/nao")
   if "--gancho" in args:
       i = args.index("--gancho"); ganchos = [g for g in args[i + 1:] if g.strip()]; del args[i:]
   pj = os.path.abspath(args[0])
@@ -136,4 +160,7 @@ if __name__ == "__main__":
       fq = ex.submit(rodar, [os.path.join(M, "padroes_escolha.py"), pj] + seg) if len(padroes) > 1 else None
       filtros = todos_filtros()
       q_padrao = fq.result() if fq else None
-  publicar(montar(filtros), "Chegaram as sugestões de título" if ganchos else "Escolhas prontas pra você")
+  if auto:
+      publicar(responder(montar(filtros), auto, midias), "Escolhas decididas automaticamente", "automatico")
+  else:
+      publicar(montar(filtros), "Chegaram as sugestões de título" if ganchos else "Escolhas prontas pra você")

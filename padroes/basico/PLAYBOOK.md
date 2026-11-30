@@ -133,7 +133,7 @@ Escolhido na aba **Escolhas** (pergunta "Estilo da legenda", só aparece neste p
 
 ### 3.1 Palavras-chave em destaque (opcional)
 
-Só quando o cliente pedir. Palavra ou trecho curto em tamanho maior, centralizado, com entrada em fade+subida e saída em fade.
+Só quando o cliente pedir. Palavra ou trecho curto em tamanho maior, centralizado, com entrada em fade+subida e saída em fade. **Escritas como foram faladas, igual à legenda, nunca em maiúsculas** (`palavras_chave.caixa` "normal"; a escolha dela nos Detalhes da fonte vale por cima). **Nunca junto com a legenda:** enquanto a palavra grande está na tela, a legenda some (2026-11-29).
 
 ## 4. Inserções (b-roll e imagens)
 

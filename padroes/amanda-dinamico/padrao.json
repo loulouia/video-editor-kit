@@ -1,7 +1,7 @@
 {
   "nome": "amanda-dinamico",
   "versao": "0.8",
-  "status": "em criação",
+  "status": "pronto",
   "_sobre": "Padrão em criação. Decidido: layouts e medidas, legenda base, fonte, ritmo, áudio e transições. Motor pronto (PLAYBOOK §8). Falta: o primeiro teste com um bruto. Regras e porquês em PLAYBOOK.md.",
   "layouts": {
     "bases": [

@@ -216,7 +216,28 @@ def checar_atualizacao():
         return ""
 
 
+def biblioteca_em_fundo():
+    """Modo Drive: traz pro Mac, em segundo plano, as músicas/efeitos/transições novas do Drive (só o que falta)."""
+    if modo() != "drive" or not os.path.exists(python_bin()):
+        return
+    subprocess.Popen([python_bin(), "-I", os.path.join(RAIZ, "motor", "armazem.py"), "biblioteca"],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
 def aviso_icloud():
+    # pasta da autora: endereço fixo; pasta de cliente (e do Editor Reels comercial): nunca movida, só o aviso do iCloud
+    if not os.path.isfile(os.path.join(RAIZ, ".autora")):
+        return aviso_icloud_cliente()
+    fixo = os.path.expanduser(ENDERECO)
+    if os.path.normcase(os.path.realpath(RAIZ)) == os.path.normcase(os.path.realpath(fixo)):
+        return ""
+    return (f" OBRIGATÓRIO, ANTES DE QUALQUER OUTRA COISA: a pasta do projeto está em '{RAIZ}', mas o endereço fixo é "
+            f"'{ENDERECO}' (regra do sistema, CLAUDE.md → 'Nome da pasta'). Na primeira resposta, sem pedir OK: baixar o "
+            "que estiver só no iCloud, mover/renomear para o endereço fixo, conferir e mover a sessão pra lá "
+            "(etapa 0 do /video-editor-configurar).")
+
+
+def aviso_icloud_cliente():
     """A pasta do editor fica onde a pessoa instalou (nunca renomear nem mover a pasta de quem já usa). Só avisa se ela
     está num lugar sincronizado pelo iCloud e sem '.nosync' no nome — aí o macOS pode tirar arquivos do disco."""
     home = os.path.expanduser("~")
@@ -227,14 +248,6 @@ def aviso_icloud():
         return (" ATENÇÃO: a pasta do editor está num lugar sincronizado pelo iCloud e sem '.nosync' no nome — o macOS "
                 "pode tirar arquivos do disco. Avisar em uma frase e sugerir a etapa 0 do /video-editor-configurar.")
     return ""
-
-
-def biblioteca_em_fundo():
-    """Modo Drive: traz pro Mac, em segundo plano, as músicas/efeitos/transições novas do Drive (só o que falta)."""
-    if modo() != "drive" or not os.path.exists(python_bin()):
-        return
-    subprocess.Popen([python_bin(), "-I", os.path.join(RAIZ, "motor", "armazem.py"), "biblioteca"],
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 try:

@@ -1,7 +1,7 @@
 {
   "nome": "basico",
   "versao": "1.4",
-  "status": "em criação",
+  "status": "pronto",
   "_sobre": "Padrão básico, trazido do video-editor-kit (v1.3, validado lá pela Amanda): legenda Instrument Serif Italic em blocos de até 3 linhas quase encostadas, palavra por palavra (saindo do desfocado, junto com a voz), com destaques de 1–2 palavras; 3 estilos de legenda dentro do padrão; corte de pausas e respiros pelo tom da voz; zoom sutil; sem aceleração por padrão. Adaptado às regras do local: margens laterais = área segura do editor (config.AREA_SEGURA). Fonte livre (OFL). Regras em PLAYBOOK.md.",
   "fonte": {
     "arquivo": "fontes/InstrumentSerif-Italic.ttf",
@@ -114,6 +114,8 @@
     "_sincronia": "palavra entra junto com a voz pelo detector de tom (motor/sincronizar.py); o acerto pelo volume (voz.alinhar) não roda por cima"
   },
   "palavras_chave": {
+    "caixa": "normal",
+    "_caixa": "palavras grandes como foram faladas, igual à legenda (Amanda, 2026-11-29: em maiúsculas ficava bizarro); a escolha dela nos Detalhes da fonte vale por cima",
     "posicao": 0.5,
     "posicao_fundo_mesclado": 0.6,
     "pequena_px": 40,

@@ -53,7 +53,9 @@ if "--sugerir" in sys.argv:
 ruins = 0
 for c in json.load(open(P.path("cortes.json"), encoding="utf-8")):
     x, y = c["de"], c["ate"]
-    e1, e2 = db(x - 0.03, x), db(y, y + 0.03)
+    # corte que começa no início ou acaba no fim da gravação: não há som do lado de fora, a borda conta como silêncio
+    e1 = db(x - 0.03, x) if x >= 0.03 else floor
+    e2 = db(y, y + 0.03) if y + 0.03 <= len(a) / 16000 else floor
     falso = "inicio falso" in c.get("entre", "")
     inside = max(db(t, t + 0.02) for t in np.arange(x, max(x + 0.021, y - 0.02), 0.01))
     ok = max(e1, e2) < floor + 12 and (falso or inside < floor + 12)

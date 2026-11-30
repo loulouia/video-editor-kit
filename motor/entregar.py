@@ -249,14 +249,17 @@ if armazem.modo() == "drive":
         sys.exit(1)
     print(f"conferido no Drive: editados/{nome}")
 
-# 3. versão usada (motor + padrão), pra reabrir exatamente igual
+# 3. versão usada (motor + padrão), pra reabrir exatamente igual. No Editor Reels comercial o motor e os estilos
+# chegam por atalho, só com a chave: nunca viram cópia aberta na pasta dela (a versão guarda só a data)
 hoje = datetime.datetime.now().strftime("%Y-%m-%d-%H%M")
 ver = os.path.join(pj, "versao", hoje)
-shutil.copytree(AQUI, os.path.join(ver, "motor"), ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
-for f in ("padrao.json", "PLAYBOOK.md"):
-    src = os.path.join(RAIZ, "padroes", p["padrao"], f)
-    if os.path.exists(src):
-        shutil.copy2(src, os.path.join(ver, f))
+os.makedirs(ver, exist_ok=True)
+if not os.path.islink(os.path.abspath(__file__)):
+    shutil.copytree(AQUI, os.path.join(ver, "motor"), ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
+    for f in ("padrao.json", "PLAYBOOK.md"):
+        src = os.path.join(RAIZ, "padroes", p["padrao"], f)
+        if os.path.exists(src):
+            shutil.copy2(src, os.path.join(ver, f))
 p.setdefault("entregas", []).append({"data": hoje, "arquivo": nome, "versao": "versao/" + hoje})
 json.dump(p, open(os.path.join(pj, "projeto.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 # o vídeo aparece na aba Entrega NA HORA, com o botão Baixar (Amanda, 2026-11-19: "precisa ficar disponível assim que

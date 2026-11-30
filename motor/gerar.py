@@ -38,6 +38,8 @@ import voz   # legenda nunca antes da fala: o início de cada palavra pelo som d
 W = voz.alinhar(P, W)   # (no basico não muda nada: as palavras já vêm acertadas pelo tom, motor/sincronizar.py)
 from config import aplicar_caixa as _caixa
 E = _caixa(E, W, P.caixa)   # maiúsculas/minúsculas escolhidas nos Detalhes da fonte (2026-11-18)
+from config import caixa_palavras_chave
+E = caixa_palavras_chave(E, W, S, P.caixa)   # sem escolha dela: as palavras grandes na caixa do estilo (2026-11-29)
 if PP is not None and E.get("legendas_texto"):
     # legendas montadas sobre outro texto (transcrição corrigida depois do legendas.py): os índices das linhas e dos
     # destaques apontariam pras palavras erradas. Para e pede pra montar de novo.
@@ -346,13 +348,17 @@ if PP is not None:
     # última palavra de cada bloco: fica pelo menos `ultima_palavra_min_s` nítida antes do bloco sair. Na fala rápida
     # ela piscava 0,1 s; o bloco seguinte espera esses décimos (a legenda pode atrasar um pouco, nunca adiantar a fala).
     MINU = CAP.get("ultima_palavra_min_s", 0.4)
+    _tapa = sorted(x for x, _ in blocked)   # palavra grande, texto atrás e título: a legenda nunca entra neles (2026-11-29)
     for n, c in enumerate(pp):
         ult = c["a"] if CAP.get("linha_inteira") else max(c["a"], W[c["j"]]["s"])
         if c["b"] < ult + MINU:
-            c["b"] = r3(min(D, ult + MINU))
+            c["b"] = r3(max(c["b"], min([D, ult + MINU] + [x for x in _tapa if x >= c["b"] - 0.001])))
             if n + 1 < len(pp) and pp[n + 1]["a"] < c["b"]:
                 pp[n + 1]["a"] = c["b"]
                 pp[n + 1]["b"] = r3(min(D, max(pp[n + 1]["b"], pp[n + 1]["a"] + 0.2)))
+    from regras import fora_dos_tapados
+    for c in pp:   # o que mexeu nos tempos acima (divisão, última palavra, bloco empurrado) nunca entra nesses lugares
+        c["a"], c["b"] = map(r3, fora_dos_tapados(c["a"], c["b"], blocked))
     pp = [c for c in pp if c["b"] - c["a"] >= 0.05]
     caps = [(c["a"], c["b"], (c["txt"], c["neg"]), c["up"], c["low"]) for c in pp]
     CAPIJ = [(c["i"], c["j"], c["meta"]) for c in pp]

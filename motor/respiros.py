@@ -53,6 +53,10 @@ def achar_cortes(W, db):
     for a_, b_ in INS:
         _ok[int(a_ * 100):int(b_ * 100) + 1] = False
     voz = np.percentile(db[_ok] if _ok.any() else db, 50) - 14   # abaixo disso não é mais a voz cheia (fim de palavra decaindo)
+    if not os.path.exists(P.path("edicao.json")):   # sem plano ainda: o esqueleto vazio que o respiros precisa (2026-11-29)
+        json.dump({"duracao": _tl.get("duration", 0), "trechos": [], "legendas": [], "palavras_chave": [], "texto_atras": [],
+                   "cards": [], "topo_mesclado": [], "zoom": {"trechos": []}},
+                  open(P.path("edicao.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     E = P.edicao() or {}
     fortes = set()
     for txt, i, j, *_ in E.get("legendas", []):

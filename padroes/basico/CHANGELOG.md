@@ -1,5 +1,12 @@
 # Changelog — Padrão Básico
 
+## 2026-11-29 — palavras grandes sem bagunça (Amanda, no teste como aluna: "legendas completamente zoadas, uma aparecendo por cima da outra, com texto em destaque em uppercase... bizarro!")
+- As palavras grandes (palavras em destaque) saem escritas como foram faladas, igual à legenda: `palavras_chave.caixa` "normal" (antes vinham em maiúsculas).
+- A legenda some enquanto a palavra grande está na tela: a última palavra segurada 0,4 s e os blocos divididos ou empurrados não entram mais no tempo dela (correção do motor, vale em toda legenda palavra por palavra).
+
+## 2026-11-29 — estilo pronto (Amanda: "os estilos Amanda e Elegante já estão prontos"; "Pode mexer no Amanda")
+- `status` "em criação" → "pronto": o cartão da aba Escolhas deixa de mostrar "em criação" (pra ela e pras clientes). Nada muda nos vídeos.
+
 ## v1.4 (2026-11-14) — legenda 15% menor
 - Pedido da Amanda: diminuir proporcionalmente a legenda, palavras normais e destaques. Escolhido numa simulação lado a lado com o C0286 (99 · 89 · 84 · 79 px): **84 px** (−15%). O destaque acompanha pela mesma escala (1,94× = 163 px; mínimo 1,4× quando a linha não cabe). `legenda.tamanho_px` 99 → 84, `legenda.altura` 0,045 → 0,0382.
 

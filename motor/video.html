@@ -1271,7 +1271,7 @@ function popConfirmar(p) {
   const d = document.createElement('div'); d.id = 'pedpop'; d.className = 'pedpop';
   d.innerHTML = `<div class="pedpop-c" role="dialog" aria-modal="true" aria-labelledby="pedpop-t"><span class="pedpop-ic">${ICONE_CHAT}</span>
     <div class="pedpop-t" id="pedpop-t">Confirme no chat do Claude para continuar</div>
-    <p>Volte ao chat do Claude e clique no botão abaixo. O Claude só começa depois disso.</p>
+    <p>Volte ao chat do Claude e clique no botão abaixo. Se ele não estiver lá, é só escrever o nome dele e enviar. O Claude só começa depois disso.</p>
     <div class="ped-chip"><span>${esc(p.botao)}</span></div>
     <p class="pedpop-v">Vídeo: <b>${esc((V.projeto || {}).titulo || slug)}</b></p>
     <div class="pedpop-b"><button class="ir" onclick="fecharPop()">Entendi</button><button class="ir sec" onclick="cancelarPedido('${esc(p.id)}')">${esc(p.cancelar)}</button></div></div>`;
@@ -1298,7 +1298,7 @@ function cartaoPedido(p, seguinte) {
   const canc = `<button class="ir sec" onclick="cancelarPedido('${esc(p.id)}')">${esc(p.cancelar)}</button>`;
   if (p.estado === 'esperando') return `<div class="espera-card trab ent" data-ped="1"><span class="ok"><i>✓</i> Recebido na página</span>
       <div class="esp-t">Falta confirmar no chat do Claude</div>
-      <p>Clique em <b>“${esc(p.botao)}”</b> no chat do Claude pra ele começar${seguinte && nome ? ` (você clicou em ${esc(nome)})` : ''}. Até lá, ${seguinte ? 'esta etapa espera' : 'esta aba fica parada'}.</p>
+      <p>Clique em <b>“${esc(p.botao)}”</b> no chat do Claude (se o botão não estiver lá, escreva isso e envie) pra ele começar${seguinte && nome ? ` (você clicou em ${esc(nome)})` : ''}. Até lá, ${seguinte ? 'esta etapa espera' : 'esta aba fica parada'}.</p>
       <div class="ped-chip"><span>${esc(p.botao)}</span></div>${canc}</div>`;
   if (p.estado === 'descartando') return `<div class="espera-card trab ent" data-ped="1"><div class="esp-t">Cancelando as mudanças…</div>
       <p>${((V.painel || {}).ajuste || {}).descarte_rapido === false
@@ -1689,7 +1689,7 @@ function abaPlano(c, r) {
       if (el.dataset.livre) { escolherSemEstilo(P); atualizarPL(c, r); mudouPL('sem estilo: escolha a legenda, os zooms e o layout'); return; }
       if (el.classList.contains('desl')) return;          // estilo sem palavras em destaque: só mostra
       if (el.dataset.efeito) { escolherOpcional(P, el.dataset.efeito, !el.classList.contains('on')); window.__phModo = 'seu'; window.__pop = 'texto'; atualizarPL(c, r); mudouPL('escolha salva'); return; }
-      if (el.dataset.zoom) { const Z = Object.assign({}, P.zooms_din); Z[padraoPL(P)] = el.dataset.zoom === 'sim'; P.zooms_din = Z; window.__phModo = 'seu'; atualizarPL(c, r); mudouPL('escolha salva'); return; }
+      if (el.dataset.zoom) { const Z = Object.assign({}, P.zooms_din), k = el.dataset.zoom; Z[padraoPL(P)] = k === 'sim' ? true : k === 'sem' ? 'sem' : false; P.zooms_din = Z; window.__phModo = 'seu'; atualizarPL(c, r); mudouPL('escolha salva'); return; }
       if (el.dataset.dest) { escolherDestaque(P, el.dataset.dest === 'sim'); window.__phModo = 'seu'; atualizarPL(c, r); mudouPL('escolha salva'); return; }
       if (el.dataset.litem) { P.livre = Object.assign({}, P.livre); const v = el.dataset.v;
         P.livre[el.dataset.litem] = el.dataset.litem === 'zooms' ? v === 'sim' : v; window.__phModo = 'seu';
@@ -1790,16 +1790,32 @@ const destaquePL = P => { const q = opcQ(P); return temDestaque(P) && !!q && (q.
 // tiver, é só marcar automaticamente como 'não, sem zoom'"; "Pode marcar Sim"). config.zooms_dinamicos_de, em
 // zooms_padroes: "sempre" (o Amanda: Sim, sem trocar — o motor dele não muda), "nao" (narrado: não há você no vídeo) e
 // "escolha" (estilos de cartão: Não de fábrica; Sim = motor/zooms_dinamicos.py). Guardado por estilo: plano.zooms_din.
+// "SEM ZOOM" EM TODO ESTILO (Amanda, 2026-11-29: "precisa permitir que o usuário desligue os zooms em qualquer estilo"):
+// plano.zooms_din[estilo] = true (dinâmicos) · false/sem valor (o do estilo) · 'sem' (nenhum zoom). Opções: estilo Amanda
+// Com zooms · Sem zoom; cartão com zoom próprio (zoom_proprio_padroes) Zooms dinâmicos · Zoom do estilo · Sem zoom;
+// cartão sem zoom próprio Zooms dinâmicos · Sem zoom; Narrado sem clique. Sem zoom = motor/zooms_dinamicos.py (sem_zoom).
 const zoomsTipo = P => (V.zooms_padroes || {})[padraoPL(P)] || 'nao';
-const zoomsDin = P => { const t = zoomsTipo(P); return t === 'sempre' || (t === 'escolha' && !!((P.zooms_din || {})[padraoPL(P)])); };
+const zoomVal = P => { const v = (P.zooms_din || {})[padraoPL(P)]; return v === true ? 'sim' : v === 'sem' ? 'sem' : 'estilo'; };
+const zoomProprio = P => !!(V.zoom_proprio_padroes || {})[padraoPL(P)];
+const zoomsDin = P => { const t = zoomsTipo(P), v = zoomVal(P); return t === 'sempre' ? v !== 'sem' : t === 'escolha' && v === 'sim'; };
+const semZoom = P => zoomsTipo(P) !== 'nao' && (zoomVal(P) === 'sem' || (zoomsTipo(P) === 'escolha' && !zoomProprio(P) && zoomVal(P) !== 'sim'));
 function zoomsCard(P, num, AUTO) {
-  const t = zoomsTipo(P), on = zoomsDin(P), pode = t === 'escolha';
-  const op = (v, txt, mk) => `<div class="esc-op ${mk ? 'on' : ''} ${pode ? '' : 'desl'} ${AUTO ? 'auto' : ''}"${pode && !AUTO ? ` data-zoom="${v}"` : ''}><span>${txt}</span></div>`;
-  const ex = t === 'sempre' ? 'Neste estilo os zooms dinâmicos fazem parte do jeito dele: zoom em cada corte e zoom animado nas frases longas.'
-    : t === 'nao' ? 'Este estilo não tem zoom (o vídeo é só a sua voz com as imagens).'
-    : 'Sim: zoom em cada corte (normal, médio e fechado na frase forte) e zoom animado nas frases longas, do jeito do estilo Amanda. Não: o zoom do estilo.';
-  return `<div class="esc ent zooms"><h4>${num} · Zooms dinâmicos</h4><span class="salvo on">✓ salvo</span><div class="ex">${ex}</div>
-    <div class="esc-ops">${op('sim', 'Sim, com zooms', on)}${op('nao', 'Não, sem zoom', !on)}</div></div>`;
+  const t = zoomsTipo(P), v = zoomVal(P), pode = t !== 'nao';
+  const op = (k, txt, mk) => `<div class="esc-op ${mk ? 'on' : ''} ${pode ? '' : 'desl'} ${AUTO ? 'auto' : ''}"${pode && !AUTO ? ` data-zoom="${k}"` : ''}><span>${txt}</span></div>`;
+  let ex, ops;
+  if (t === 'nao') { ex = 'Este estilo não tem zoom (o vídeo é só a sua voz com as imagens).'; ops = op('estilo', 'Com zooms', false) + op('sem', 'Sem zoom', true); }
+  else if (t === 'sempre') {
+    ex = 'Com zooms: zoom em cada corte e zoom animado nas frases longas, do jeito deste estilo. Sem zoom: o vídeo todo sem zoom.';
+    ops = op('estilo', 'Com zooms', v !== 'sem') + op('sem', 'Sem zoom', v === 'sem');
+  } else if (zoomProprio(P)) {
+    ex = 'Zooms dinâmicos: zoom em cada corte e zoom animado nas frases longas, do jeito do estilo Amanda. Zoom do estilo: o zoom leve dele. Sem zoom: o vídeo todo sem zoom.';
+    ops = op('sim', 'Zooms dinâmicos', v === 'sim') + op('estilo', 'Zoom do estilo', v === 'estilo') + op('sem', 'Sem zoom', v === 'sem');
+  } else {
+    ex = 'Zooms dinâmicos: zoom em cada corte e zoom animado nas frases longas, do jeito do estilo Amanda. Sem zoom: o vídeo todo sem zoom.';
+    ops = op('sim', 'Zooms dinâmicos', v === 'sim') + op('sem', 'Sem zoom', v !== 'sim');
+  }
+  return `<div class="esc ent zooms"><h4>${num} · Zooms</h4><span class="salvo on">✓ salvo</span><div class="ex">${ex}</div>
+    <div class="esc-ops">${ops}</div></div>`;
 }
 // as opções que saíram do cartão Opcionais e têm cartão próprio (a resposta continua no opcional do estilo)
 const OPC_PROPRIOS = ['palavras_chave', 'glow', 'efeito_negativo'];
@@ -2143,6 +2159,7 @@ const PV_AMOSTRA = {z0: .6, z1: 2.7, i0: 2.9, i1: 6.3};      // o momento do est
 function amostraHTML(P) {
   const I = (V.estilos_info || {})[padraoPL(P)]; let A = I && I.amostra; if (!A) return '';
   if (!livrePL(P) && zoomsTipo(P) === 'escolha' && zoomsDin(P)) A = Object.assign({}, A, {zoom: 1.35});   // zooms dinâmicos marcados: o médio
+  if (!livrePL(P) && semZoom(P)) A = Object.assign({}, A, {zoom: 1});                                    // sem zoom: o vídeo dela parado
   if (livrePL(P)) { const L = P.livre || {}, lay = SEMEST().layouts.find(o => o.codigo === L.layout);      // sem estilo: os itens dela
     A = Object.assign({}, A, {zoom: L.zooms === false ? 1 : A.zoom, jeito: lay ? lay.jeito : A.jeito}); }
   const j = A.jeito; let c = j && j.caixa && j.caixa.slice();
@@ -2816,7 +2833,7 @@ function resumoEscolhas(P) {
     ['v_tamanho', `<div class="res-l"><span>Tamanho da legenda</span><b>${Math.round(escLeg(P) * 100)}%</b></div>`],
     ['v_movimento', `<div class="res-l"><span>Movimento</span><b>${esc((MOVS.find(m => m[0] === (P.movimento || 'suave')) || [])[1] || '')}</b></div>`],
     ['v_velocidade', `<div class="res-l"><span>Velocidade da fala</span><b>${fmtV(velPL(P))}</b></div>`]];
-  if (!P.legado && !livrePL(P)) vis.push(['v_zooms', `<div class="res-l"><span>Zooms dinâmicos</span><b>${zoomsDin(P) ? 'Sim' : 'Não'}</b></div>`]);
+  if (!P.legado && !livrePL(P)) vis.push(['v_zooms', `<div class="res-l"><span>Zooms</span><b>${semZoom(P) ? 'Sem zoom' : zoomsTipo(P) === 'sempre' ? 'Com zooms' : zoomsDin(P) ? 'Dinâmicos' : 'Do estilo'}</b></div>`]);
   if (!P.legado) vis.push(['v_efeitos', `<div class="res-l"><span>Efeitos da legenda</span><b>${efeitosTexto(P)}</b></div>`]);
   if (!P.legado) vis.push(['v_destaque', `<div class="res-l"><span>Palavras em destaque</span><b>${temDestaque(P) ? (destaquePL(P) ? 'Sim' : 'Não') : 'o estilo não tem'}</b></div>`]);
   if (!P.legado && livrePL(P)) LIVRE_ITENS.forEach(k => vis.push(['l_' + k, `<div class="res-l"><span>${LIVRE_TIT[k]}</span><b class="${faltaLivreItem(P, k) ? 'vz' : ''}">${esc(livreTexto(P, k))}</b></div>`]));
@@ -2825,6 +2842,7 @@ function resumoEscolhas(P) {
     .sort((x, y) => ordemEsc(x[0], P) - ordemEsc(y[0], P)).map(x => x[1]).join('');     // a mesma ordem dos cartões
   const botao = P.legado || P.automatico ? '' : P.aprovado && !String(P.aprovado).startsWith('com comentários')
     ? `<div class="res-ok"><span class="ck">✓</span>Escolhas aprovadas</div>`
+    : esperandoTitulos(P) ? `<button class="btn res-btn" onclick="aprovarPL()" style="background:#fff;color:#8a857d;border:1.5px solid #cfcac2">Espere os títulos <span aria-hidden="true">…</span></button>`
     : `<button class="btn res-btn" ${falta ? 'disabled' : ''} onclick="aprovarPL()">Aprovar escolhas <span aria-hidden="true">→</span></button>`;
   return `<div class="res-cx"><div class="res-lb">Suas escolhas · ${feitas} de ${qs.length}</div>
     <div class="res-g">${esc(/^sem t/i.test(gtxt) || gtxt === '—' || !gtxt ? 'Sem título' : gtxt.replace(/^[“"]|[”"]$/g, ''))}</div>${linhas}${botao}</div>`;
@@ -3129,11 +3147,16 @@ function rodapePL(r, P) {
         : `<span class="st">✓ Escolhas aprovadas (${esc(P.aprovado)}).</span>`)
     : n
       ? `<span class="st">${n} comentário(s) — o Claude ajusta o plano</span><button class="btn" onclick="aprovarPL()">Enviar comentários</button>`
+      : esperandoTitulos(P) ? `<span class="st">Ainda estou ouvindo o seu vídeo: aprove quando os títulos chegarem</span><button class="btn ok" onclick="aprovarPL()" style="background:#fff;color:#8a857d;border:1.5px solid #cfcac2">Aprovar escolhas</button>`
       : `<span class="st">${falta ? `Falta escolher em ${falta} pergunta(s)` : 'Tudo escolhido? Eu monto o vídeo.'}</span>
          <button class="btn ok" ${falta ? 'disabled style="opacity:.45;cursor:default"' : ''} onclick="aprovarPL()">Aprovar escolhas</button>`;
 }
+// APROVAR ESPERA OS TÍTULOS (Amanda, 2026-11-29): enquanto o Claude ainda ouve o vídeo (painel.fundo) e os títulos
+// sugeridos não chegaram, o botão fica parado: aprovado antes, a aprovação sumia quando eles chegavam (pergunta nova)
+const esperandoTitulos = P => !P.automatico && !!(V.painel && V.painel.fundo && V.painel.fundo.texto) && !(P.perguntas || []).some(q => q && q.id === 'gancho');
 async function aprovarPL() {
   const P = V.painel.plano;
+  if (esperandoTitulos(P)) { avisar('Ainda estou ouvindo o seu vídeo', {texto: 'Os títulos sugeridos chegam em alguns minutos. Pode continuar escolhendo; quando eles aparecerem, é só aprovar.'}); return; }
   P.notas = P.notas || {};
   document.querySelectorAll('td textarea').forEach(t => {      // pega também o comentário que ainda está sendo digitado
     if (t.value.trim()) P.notas[t.dataset.i] = t.value.trim(); else delete P.notas[t.dataset.i];

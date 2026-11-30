@@ -92,8 +92,8 @@ if cmd in ("perguntas", "automatico"):
         tudo_respondido = tudo_respondido and all(chave(q) in antigas for q in _vale)
         if cmd == "automatico":
             pl["aprovado"] = "automático · " + time.strftime("%d/%m/%Y %H:%M")
-        elif not (pl.get("aprovado") and tudo_respondido):
-            pl["aprovado"] = None                       # só sai se apareceu pergunta nova sem resposta
+        elif not (pl.get("aprovado") and tudo_respondido) and not __import__("painel").aprovacao_em_curso(d):
+            pl["aprovado"] = None                       # só sai se apareceu pergunta nova sem resposta (e ela não aprovou ainda)
     if not ja_tinha:          # 1ª vez: publica a aba; reenviar NÃO volta a etapa nem tira os comentários dela
         marcar(pj, "plano", aviso)
     print("aba Escolhas atualizada:", len(novas), "pergunta(s)", "(automático)" if cmd == "automatico" else "")

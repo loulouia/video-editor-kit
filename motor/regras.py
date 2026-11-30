@@ -124,6 +124,15 @@ def ao_mesmo_tempo(a0, a1, b0, b1, tol=0.05):
     return a0 < b1 - tol and a1 > b0 + tol
 
 
+def fora_dos_tapados(a, b, tapados):
+    """o tempo de uma legenda fora da palavra grande, do texto atrás e do título (Amanda, 2026-11-29: "uma aparecendo
+    por cima da outra"): começa depois do que já está na tela e termina antes do próximo começar. Porta única do gerar.py."""
+    for x, y in sorted(tapados):
+        if x <= a < y:
+            a = y
+    return a, min([b] + [x for x, _ in tapados if x > a])
+
+
 def encaixar_lateral(bx, by, bw, bh, sl, sr):
     """foto/print/vídeo à frente que passaria das laterais da mídia (sl..sr, em px) diminui por igual e fica dentro,
     centrada no meio da caixa original (que no padrão é o meio da tela). Cabe: só empurra pra dentro. -> (bx, by, bw, bh)"""

@@ -1172,7 +1172,7 @@ def _():
 def _():
     from config import passos_montagem
     assert passos_montagem({"modo": "narrado", "layouts": {}}, {"trechos": []})[:2] == ["narrado.py", "montar_narrado.py"]
-    assert passos_montagem({"layouts": {"bases": []}}, {"trechos": []})[0] == "montar_layouts.py"
+    assert passos_montagem({"layouts": {"bases": []}}, {"trechos": []})[:2] == ["zooms_dinamicos.py", "montar_layouts.py"]   # "Sem zoom" antes
     assert passos_montagem({}, {})[:2] == ["zooms_dinamicos.py", "compor_camadas.py"]
     for f in ("preview.py", "ajuste.py", "conferir_video.py", "restaurar.py"):
         assert "passos_montagem" in open(os.path.join(AQUI, f), encoding="utf-8").read(), f"{f} tem que remontar pela porta única"
@@ -2803,6 +2803,13 @@ def _():
         ex = exemplo_estilo.exemplo_de(pid)
         assert (ex is None) == (not os.path.isfile(os.path.join(os.path.dirname(AQUI), "padroes", pid, "exemplo", "exemplo.mp4")))
     assert "/estilo-exemplo/" in sv and r"(exemplo\.(?:mp4|jpg))" in sv, "o servidor não serve só o exemplo do estilo"
+    # o exemplo é conferido dentro do próprio estilo: um estilo que é link (Editor Reels) continua mostrando o exemplo
+    assert 'self._seguro(full, estilo)' in sv and 'nome not in (".", "..")' in sv, "a rota do exemplo voltou a conferir em padroes/ (estilo-link fica sem exemplo)"
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "fora", "exemplo")); open(os.path.join(d, "fora", "exemplo", "exemplo.jpg"), "w").close()
+        os.makedirs(os.path.join(d, "padroes")); os.symlink(os.path.join(d, "fora"), os.path.join(d, "padroes", "x"))
+        est = os.path.join(d, "padroes", "x")
+        assert os.path.realpath(os.path.join(est, "exemplo", "exemplo.jpg")).startswith(os.path.realpath(est))
     assert "function phExemplo(P)" in vh and "function phAlterna(" in vh and "data-ex=\"1\"" in vh, "o celular não mostra o exemplo do estilo"
     assert "if (pop) window.__phModo = 'seu'" in vh and "window.__phModo = q.id === 'padrao' ? 'exemplo' : 'seu'" in vh, \
         "mexer numa escolha não volta o celular pro vídeo dela"
@@ -5731,6 +5738,220 @@ def _():
         assert "### Atualização do editor antes do vídeo (obrigatório)" in LR.cliente_sempre(RAIZ) and "aviso --video" in LR.cliente_sempre(RAIZ), \
             "a regra do aviso antes do vídeo tem que estar inteira na parte 'Vale em toda resposta' do cliente.md"
 
+
+
+@teste("o aviso de mover a pasta pro endereço fixo só vale na pasta da autora; a de uma cliente só ouve o aviso do iCloud (Amanda, 2026-11-28/29)")
+def _():
+    import ast
+    src = open(os.path.join(AQUI, "inicio.py"), encoding="utf-8").read()
+    fs = [n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.FunctionDef) and n.name in ("aviso_icloud", "aviso_icloud_cliente")]
+    assert len(fs) == 2, "faltou o aviso_icloud ou o aviso_icloud_cliente no inicio.py"
+    g = {"os": os, "RAIZ": "", "ENDERECO": os.path.join("~", "Desktop", "ClaudeCode", "video-editor-local.nosync")}
+    exec(compile(ast.Module(fs, []), "inicio.py", "exec"), g)
+    with tempfile.TemporaryDirectory() as d:
+        g["RAIZ"] = d                                 # fora do iCloud, sem .autora: nada a dizer
+        assert g["aviso_icloud"]() == "", "pasta sem .autora (cliente, Editor Reels) recebeu algum aviso"
+        g["RAIZ"] = os.path.join(os.path.expanduser("~"), "Library/Mobile Documents/x")   # no iCloud, sem .nosync
+        assert "iCloud" in g["aviso_icloud"]() and "OBRIGATÓRIO" not in g["aviso_icloud"](), \
+            "pasta de cliente no iCloud: só o aviso do iCloud, nunca o de mover pro endereço da autora"
+        g["RAIZ"] = d
+        open(os.path.join(d, ".autora"), "w").close()
+        assert "OBRIGATÓRIO" in g["aviso_icloud"](), "pasta da autora fora do lugar tem que receber o aviso"
+
+
+@teste("a versão guardada na entrega nunca vira cópia aberta do motor e do estilo no Editor Reels comercial (Amanda, 2026-11-29)")
+def _():
+    en, rb = (open(os.path.join(AQUI, f), encoding="utf-8").read() for f in ("entregar.py", "reabrir.py"))
+    i = en.find("# 3. versão usada")
+    bloco = en[i:i + 900]
+    assert "if not os.path.islink(os.path.abspath(__file__)):" in bloco and bloco.find("islink") < bloco.find("copytree"), \
+        "a entrega copia o motor e o estilo pra versão mesmo quando eles chegam por atalho (vazaria a receita)"
+    assert 'if os.path.isdir(os.path.join(ver, "motor")):' in rb, "reabrir quebraria uma versão guardada sem o motor"
+
+
+@teste("as opções de capa saem só do que ficou no vídeo editado, nunca de um trecho cortado (Amanda, 2026-11-29)")
+def _():
+    import ast
+    src = open(os.path.join(AQUI, "post.py"), encoding="utf-8").read()
+    f = next(n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.FunctionDef) and n.name == "amostras")
+    with tempfile.TemporaryDirectory() as d:
+        json.dump({"keep": [[11.86, 15.6], [17.3, 20.5], [24.0, 27.9]]}, open(os.path.join(d, "timeline.json"), "w"))
+        g = {"json": json, "P": type("P", (), {"path": staticmethod(lambda *x: os.path.join(d, *x))})}
+        exec(compile(ast.Module([f], []), "post.py", "exec"), g)
+        ts, ficou = g["amostras"](30.0, 36)
+        assert len(ts) == 36 and all(any(a <= x <= b for a, b in [(11.86, 15.6), (17.3, 20.5), (24.0, 27.9)]) for x in ts), ts
+        assert abs(ficou - 10.84) < 0.01
+        os.remove(os.path.join(d, "timeline.json"))
+        ts, ficou = g["amostras"](30.0, 36)
+        assert ficou == 30.0 and len(ts) == 36, "sem o timeline, a gravação inteira"
+    assert "tempos, ficou = amostras(D, n)" in src and "gap = [], ficou / 20" in src
+
+
+@teste("\"Não, só eu falando\": nem pedido de enviar mídias nem aviso de que faltam mídias (Amanda, 2026-11-29)")
+def _():
+    pe = open(os.path.join(AQUI, "pedidos.py"), encoding="utf-8").read()
+    sb = open(os.path.join(AQUI, "storyboard.py"), encoding="utf-8").read()
+    assert 'not (e == "midias" and sem_midias)' in pe and 'q.get("resposta") == "nao"' in pe, "o pedidos.ver voltou a mandar pedir as mídias"
+    assert sb.count("and not so_falando:") == 2 and 'q.get("resposta") == "nao"' in sb, "o storyboard voltou a avisar que faltam mídias"
+
+
+@teste("sem avisos crus: o respiros cria o plano vazio e o energia aceita corte no começo da gravação (Amanda, 2026-11-29)")
+def _():
+    rs = open(os.path.join(AQUI, "respiros.py"), encoding="utf-8").read()
+    i, j = rs.find('if not os.path.exists(P.path("edicao.json")):'), rs.find("E = P.edicao() or {}")
+    assert 0 <= i < j, "o respiros lê o edicao.json antes de criar o esqueleto (erro técnico cru)"
+    en = open(os.path.join(AQUI, "energia.py"), encoding="utf-8").read()
+    assert "e1 = db(x - 0.03, x) if x >= 0.03 else floor" in en and "else floor\n" in en, "corte no segundo 0 volta a dar nan"
+
+
+@teste("Direto ao resultado: um comando monta as respostas das Escolhas (Amanda, 2026-11-29)")
+def _():
+    import escolhas_iniciais as EI
+    qs = [{"id": "padrao", "tipo": "um", "opcoes": [{"id": "amanda-dinamico"}], "resposta": None},
+          {"id": "filtro", "tipo": "um", "opcoes": [{"id": "original"}, {"id": "quente"}], "resposta": None},
+          {"id": "legenda_estilo", "tipo": "um", "opcoes": [{"id": "blocos3"}, {"id": "simples"}], "resposta": "simples"},
+          {"id": "opcionais", "tipo": "varios", "opcoes": [{"id": "tela_verde"}], "resposta": []},
+          {"id": "musica", "tipo": "um", "opcoes": [{"id": "sem"}, {"id": "com"}], "resposta": None},
+          {"id": "efeitos", "tipo": "um", "opcoes": [{"id": "sim"}, {"id": "nao"}], "resposta": None},
+          {"id": "midias", "tipo": "um", "opcoes": [{"id": "sim"}, {"id": "nao"}], "resposta": None}]
+    r = {q["id"]: q["resposta"] for q in EI.responder(qs, "amanda-dinamico", "nao")}
+    assert r["padrao"] == "amanda-dinamico" and r["filtro"] == "original" and r["legenda_estilo"] == "simples"
+    assert r["opcionais"] == [] and r["musica"] == "sem" and r["midias"] == "nao" and r["efeitos"] in ("sim", "nao")
+    sk = open(os.path.join(os.path.dirname(AQUI), ".claude", "skills", "video-editor-editar", "SKILL.md"), encoding="utf-8").read() \
+        if AUTORA else "--automatico"
+    assert "--automatico" in sk, "a skill editar não diz o comando do Direto ao resultado"
+
+
+@teste("os estilos que vão pras clientes nunca aparecem como \"em criação\" (Amanda, 2026-11-29: Amanda e Elegante estão prontos)")
+def _():
+    for e in ("amanda", "amanda-dinamico", "basico", "topo-livre"):
+        f = os.path.join(os.path.dirname(AQUI), "padroes", e, "padrao.json")
+        if os.path.isfile(f):
+            assert not str(json.load(open(f, encoding="utf-8")).get("status", "")).startswith("em cria"), f"{e} marcado em criação"
+
+
+@teste("configurar sem tom infantil: simples e direto, de adulta pra adulta (Amanda, 2026-11-29)")
+def _():
+    f = os.path.join(os.path.dirname(AQUI), ".claude", "skills", "video-editor-configurar", "SKILL.md")
+    if os.path.isfile(f):
+        t = open(f, encoding="utf-8").read().lower()
+        for p in ("criança", "motorzinho", "robozinho", "rapidinho", "caixinha"):
+            assert p not in t, f"o configurar voltou a falar \"{p}\""
+
+
+@teste("sem vídeo novo, o Claude abre a pasta brutos na hora em que pede o vídeo, nunca só explica o caminho (Amanda, 2026-11-29)")
+def _():
+    sk = os.path.join(os.path.dirname(AQUI), ".claude", "skills")
+    if os.path.isdir(os.path.join(sk, "video-editor-editar")):
+        ed = open(os.path.join(sk, "video-editor-editar", "SKILL.md"), encoding="utf-8").read()
+        ve = open(os.path.join(sk, "video-editor-verificar", "SKILL.md"), encoding="utf-8").read()
+        assert "Nenhum vídeo novo em `brutos/`:" in ed and "`open brutos`" in ed, "a skill editar não abre a pasta brutos"
+        assert "Mac `open brutos`" in ve, "a skill verificar não abre a pasta brutos"
+        assert ve.count("Ela fica em <o caminho em palavras simples") == 2, "a skill verificar abre a pasta mas não diz onde ela fica"
+
+
+@teste("na pergunta do modo, o botão preto da sugestão é o Passo a passo (Amanda, 2026-11-29)")
+def _():
+    f = os.path.join(os.path.dirname(AQUI), ".claude", "skills", "video-editor-editar", "SKILL.md")
+    if os.path.isfile(f):
+        assert "Botões **Passo a passo** (o primeiro: o botão preto da sugestão) e **Direto ao resultado**" in open(f, encoding="utf-8").read()
+        assert "Na dúvida ou sem resposta clara → **Passo a passo**" in open(f, encoding="utf-8").read(), "na dúvida, o modo é o Passo a passo"
+        assert "**Assim que ela escolher o modo, antes de rodar qualquer coisa, uma mensagem**" in open(f, encoding="utf-8").read(), "sem o aviso antes de preparar o vídeo"
+
+
+@teste("Sem zoom em todo estilo: o cartão Zooms, o projeto e o vídeo inteiro sem zoom, menos a escolha dela num quadro (Amanda, 2026-11-29)")
+def _():
+    import zooms_dinamicos as ZD, painel as PN, config as CF
+    deles = [{"de": 10.0, "ate": 12.0, "corte": "forte", "animado": "sem"}]
+    s = ZD.sem_zoom(deles, 30.0)
+    assert [(x["de"], x["ate"]) for x in s] == [(0.0, 10.0), (12.0, 30.0)] and all(x["corte"] == x["animado"] == "sem" and x["dinamico"] for x in s)
+    q = [{"id": "padrao", "resposta": "amanda-dinamico"}]
+    vis = lambda z: {k: PN.visual_do_plano({"perguntas": q, "zooms_din": {"amanda-dinamico": z}})[k] for k in ("zooms_dinamicos", "sem_zoom")}
+    assert vis("sem") == {"zooms_dinamicos": None, "sem_zoom": True} and vis(True) == {"zooms_dinamicos": True, "sem_zoom": None}
+    assert vis(False) == {"zooms_dinamicos": None, "sem_zoom": None}
+    assert CF.passos_montagem({"layouts": {"bases": []}}, {"trechos": []})[0] == "zooms_dinamicos.py"
+    S = lambda p: json.load(open(os.path.join(RAIZ, "padroes", p, "padrao.json"), encoding="utf-8"))
+    if os.path.isdir(os.path.join(RAIZ, "padroes", "basico")):
+        assert CF.zoom_proprio(S("basico")) and not CF.zoom_proprio(S("topo-livre"))
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    assert vh.count("op('sem', 'Sem zoom'") == 4 and "k === 'sem' ? 'sem'" in vh, "o cartão Zooms perdeu o Sem zoom em algum estilo"
+    sb = open(os.path.join(AQUI, "storyboard.py"), encoding="utf-8").read()
+    assert sb.find('"zooms_dinamicos.py"') < sb.find('"montar_layouts.py"'), "o storyboard monta antes de aplicar o cartão Zooms"
+
+
+@teste("página e chat nunca se desencontram: pedido da página vale com qualquer mensagem, e a página diz o que escrever (Amanda, 2026-11-29)")
+def _():
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    assert "Se ele não estiver lá, é só escrever o nome dele e enviar." in vh and "(se o botão não estiver lá, escreva isso e envie)" in vh
+    assert "com a aba Escolhas esperando ela: **Aprovei as escolhas** / **Quero mudar os cortes**" in open(os.path.join(AQUI, "regras", "tempo.md"), encoding="utf-8").read()
+    f = os.path.join(os.path.dirname(AQUI), ".claude", "skills", "video-editor-editar", "SKILL.md")
+    if os.path.isfile(f):
+        assert "4. **Toda mensagem dela (qualquer botão do chat ou texto): `motor/pedidos.py projetos/<slug> ver` antes de tudo.**" in open(f, encoding="utf-8").read()
+
+
+@teste("nunca dizer que está trabalhando sem estar: o aviso 🖤 só com o próximo passo já rodando (Amanda, 2026-11-29)")
+def _():
+    f = os.path.join(os.path.dirname(AQUI), ".claude", "skills", "video-editor-editar", "SKILL.md")
+    if os.path.isfile(f):
+        assert "1. **Nunca dizer que está trabalhando sem estar:**" in open(f, encoding="utf-8").read()
+
+
+@teste("vídeo novo: se a conversa não estiver no Opus 5.5, o Claude diz qual modelo usar e onde trocar (Amanda, 2026-11-29)")
+def _():
+    f = os.path.join(os.path.dirname(AQUI), ".claude", "skills", "video-editor-editar", "SKILL.md")
+    if os.path.isfile(f):
+        assert "**O modelo, antes de tudo:** se esta conversa não estiver no **Opus 5.5**" in open(f, encoding="utf-8").read()
+
+
+@teste("Aprovar escolhas espera os títulos, e o Claude lê o resultado de todo trabalho antes de responder (Amanda, 2026-11-29)")
+def _():
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    assert "const esperandoTitulos = P =>" in vh and vh.count("esperandoTitulos(P)") >= 3, "o Aprovar escolhas não espera os títulos"
+    f = os.path.join(os.path.dirname(AQUI), ".claude", "skills", "video-editor-editar", "SKILL.md")
+    if os.path.isfile(f):
+        assert "**ler o que ele imprimiu antes de responder**" in open(f, encoding="utf-8").read()
+        assert "**sozinho e direto**" in open(f, encoding="utf-8").read(), "a skill voltou a deixar o Claude inventar o comando dos passos demorados"
+
+
+@teste("a aprovação das Escolhas nunca some com o pedido dela aberto (títulos, troca de estilo, plano republicado) (Amanda, 2026-11-29)")
+def _():
+    import painel as PN
+    d = {"pedidos": [{"tipo": "aprovar_escolhas", "estado": "em_andamento"}]}
+    assert PN.aprovacao_em_curso(d) and not PN.aprovacao_em_curso({"pedidos": [{"tipo": "aprovar_escolhas", "estado": "atendido"}]})
+    pn = open(os.path.join(AQUI, "painel.py"), encoding="utf-8").read(); pl = open(os.path.join(AQUI, "plano.py"), encoding="utf-8").read()
+    assert 'not pl.get("automatico") and not aprovacao_em_curso(d)' in pn and '__import__("painel").aprovacao_em_curso(d)' in pl
+
+
+@teste("o Claude acerta o plano e não repete mensagem: exemplo de plano validado na skill e um acontecimento, uma mensagem (Amanda, 2026-11-29)")
+def _():
+    f = os.path.join(os.path.dirname(AQUI), ".claude", "skills", "video-editor-editar", "SKILL.md")
+    if os.path.isfile(f):
+        sk = open(f, encoding="utf-8").read()
+        assert "Exemplo de um plano já validado (c0290, estilo Amanda)" in sk and '"legendas": [["a habilidade mais|1 valiosa|2", 0, 3]' in sk
+    assert "**Um acontecimento, uma mensagem:**" in open(os.path.join(os.path.dirname(AQUI), "CLAUDE.md"), encoding="utf-8").read()
+
+
+@teste("palavra grande nunca junto com a legenda, e no Elegante escrita como foi falada (Amanda, 2026-11-29)")
+def _():
+    import regras, config
+    tap = [(5.235, 6.27), (0.0, 3.5)]
+    assert regras.fora_dos_tapados(4.755, 5.905, tap) == (4.755, 5.235), "a legenda entrou no tempo da palavra grande"
+    assert regras.fora_dos_tapados(5.5, 6.6, tap) == (6.27, 6.6), "a legenda começou durante a palavra grande"
+    assert regras.fora_dos_tapados(1.0, 4.0, tap) == (3.5, 4.0), "a legenda apareceu junto com o título"
+    g = open(os.path.join(AQUI, "gerar.py"), encoding="utf-8").read()
+    assert "fora_dos_tapados(c[\"a\"], c[\"b\"], blocked)" in g and "x >= c[\"b\"] - 0.001" in g, \
+        "o gerar.py voltou a esticar a legenda por cima da palavra grande"
+    assert "E = caixa_palavras_chave(E, W, S, P.caixa)" in g
+    S = json.load(open(os.path.join(os.path.dirname(AQUI), "padroes", "basico", "padrao.json"), encoding="utf-8"))
+    assert S["palavras_chave"].get("caixa") == "normal", "no Elegante as palavras grandes voltaram pras maiúsculas"
+    W = [{"w": " Oura"}, {"w": " Ring,"}, {"w": " anel"}, {"w": " -engenheiros"}, {"w": " IPO"}]
+    E = {"palavras_chave": [{"partes": [["OURA RING", "principal", [0, 1]]]}, {"partes": [["ANEL", "principal", [2]]]},
+                            {"partes": [["EX-ENGENHEIROS", "principal", [3]]]}, {"partes": [["IPO", "principal", [4]]]}]}
+    txt = lambda e: [p[0] for k in e["palavras_chave"] for p in k["partes"]]
+    assert txt(config.caixa_palavras_chave(E, W, S, None)) == ["Oura Ring", "anel", "ex-engenheiros", "IPO"]
+    assert txt(config.caixa_palavras_chave(E, W, S, "maiusculas")) == txt(E), "a escolha dela nos Detalhes da fonte vale por cima"
+    assert txt(config.caixa_palavras_chave(E, W, {"palavras_chave": {}}, None)) == txt(E), "estilo sem caixa própria mudou"
+    assert txt(E)[0] == "OURA RING", "o edicao.json não pode mudar"
 
 if __name__ == "__main__":
     hook = "--hook" in sys.argv

@@ -16,7 +16,8 @@ env = dict(os.environ, VE_RAIZ=RAIZ)
 motor = AQUI
 if "--padrao-atual" not in sys.argv and p.get("entregas"):
     ver = os.path.join(pj, p["entregas"][-1]["versao"])
-    motor = os.path.join(ver, "motor")
+    if os.path.isdir(os.path.join(ver, "motor")):   # no Editor Reels comercial a versão não guarda o motor: usa o de hoje
+        motor = os.path.join(ver, "motor")
     if os.path.exists(os.path.join(ver, "padrao.json")):
         env["VE_PADRAO_FIXO"] = os.path.join(ver, "padrao.json")
 PY = [sys.executable, "-I"]

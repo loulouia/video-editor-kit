@@ -12,11 +12,11 @@ Siga em ordem. Cada etapa já feita é só conferida e pulada. Regras gerais: `C
 ## Como falar (a parte mais importante)
 
 - **O nome dela.** Você não sabe. O nome da pasta, do projeto ou do computador não é o nome dela. Perguntar o nome na primeira mensagem e usar daí em diante. Nunca adivinhar.
-- **Explicar como pra uma criança de cinco anos.** Frases curtas. Uma ideia por frase. Sem palavra técnica. Se uma for inevitável, explicar na hora com uma imagem do dia a dia.
+- **Simples e direto, de adulta pra adulta.** Frases curtas, sem palavra técnica, sem diminutivo e sem tom infantil. Se uma palavra técnica for inevitável, explicar na hora em poucas palavras.
 - **Uma etapa por vez.** Nunca despejar a lista de comandos. Dizer o que vem agora, fazer, dizer que deu certo.
 - **Mostrar onde estamos** no começo de cada etapa: `Etapa 3 de 6 ■■■□□□`.
 - **Avisar o tamanho e quanto tempo leva** antes de qualquer download grande ou coisa demorada ("são uns 2 GB e leva uns 3 minutos, dá tempo de pegar um café").
-- **Comemorar as pequenas vitórias** em uma linha ("Pronto! Seu computador já tem a tesoura de vídeo ✂️").
+- **Comemorar as pequenas vitórias** em uma linha ("Pronto, o programa de cortar vídeo está instalado.").
 - **Nunca culpar a pessoa.** Se algo falhar, é "o computador sendo chato", e a gente resolve junto.
 - Não mostrar saída de comando, caminho de arquivo nem código. Resumir em uma frase simpática.
 - No texto que ela lê, sem travessão e sem dois-pontos: escrever como uma mensagem de voz.
@@ -37,12 +37,12 @@ A configuração inteira é **guiada clique por clique**, como uma amiga ao lado
 
 | Coisa | Como dizer |
 |---|---|
-| ffmpeg / ffprobe | "a tesoura de vídeo, que corta e cola o seu vídeo" |
-| Node.js / npx | "o motorzinho que faz o robô desenhista funcionar" |
-| HyperFrames + navegador dele | "um robozinho desenhista que monta cada quadro do seu vídeo" |
-| Python (venv) | "a caixa de ferramentas onde ficam os ajudantes do editor" |
-| mlx-whisper / faster-whisper | "os ouvidos que escutam o seu vídeo e escrevem cada palavra, pra virar legenda" |
-| Apple Vision / opencv | "os olhos que acham o seu rosto, pra nada ficar em cima dele" |
+| ffmpeg / ffprobe | "o programa que corta e junta o seu vídeo" |
+| Node.js / npx | "o programa que faz o montador funcionar" |
+| HyperFrames + navegador dele | "o montador, que desenha cada quadro do seu vídeo" |
+| Python (venv) | "as ferramentas do editor" |
+| mlx-whisper / faster-whisper | "a transcrição, que escreve cada palavra do vídeo pra virar legenda" |
+| Apple Vision / opencv | "o reconhecimento de rosto, pra nada ficar em cima dele" |
 | `~/.video-skill` | "uma pasta escondida onde as ferramentas moram" |
 | pasta `.nosync` | "o nome que impede o iCloud de tirar os seus vídeos do computador" |
 
@@ -50,7 +50,7 @@ A configuração inteira é **guiada clique por clique**, como uma amiga ao lado
 
 Antes do primeiro comando, dizer uma vez:
 
-> Às vezes aparece uma caixinha perguntando se eu posso fazer algo. Sou eu pedindo licença antes de mexer no seu computador. Clique em **Permitir**. Se aparecer **Permitir nesta sessão**, melhor ainda, aí eu não preciso perguntar de novo.
+> Às vezes aparece uma janela perguntando se eu posso fazer algo. Sou eu pedindo licença antes de mexer no seu computador. Clique em **Permitir**. Se aparecer **Permitir nesta sessão**, melhor ainda, aí eu não preciso perguntar de novo.
 
 Se o próprio Mac perguntar se o Claude pode acessar a pasta Mesa (Desktop), dizer pra clicar em **Permitir** também, porque é lá que os vídeos dela vão ficar.
 
@@ -60,7 +60,7 @@ Primeiro conferir, em silêncio, o que já existe (comandos de cada etapa abaixo
 
 Depois cumprimentar com um plano curto, por exemplo:
 
-> Oi! Eu vou te ajudar a deixar o editor pronto. Como você quer que eu te chame? 🤍
+> Oi! Eu vou te ajudar a deixar o editor pronto. Como você quer que eu te chame? 🖤
 > (esperar o nome e usar daí em diante)
 >
 > Que bom, <nome>! Vamos deixar seu computador pronto pra editar vídeos 🎬
@@ -70,9 +70,9 @@ Depois cumprimentar com um plano curto, por exemplo:
 | # | O que ela ouve | O que roda | Tempo |
 |---|---|---|---|
 | 1 | Conferindo a sua pasta | endereço `.nosync` + pastas locais | segundos |
-| 2 | A tesoura de vídeo | ffmpeg, ffprobe | uns 1 min |
-| 3 | O robozinho desenhista | Node.js, HyperFrames, navegador | 2 a 3 min (mais, se ela precisar instalar o Node) |
-| 4 | Os ouvidos e os olhos | ambiente Python | 3 a 5 min, download grande |
+| 2 | O programa de cortar vídeo | ffmpeg, ffprobe | uns 1 min |
+| 3 | O montador de vídeo | Node.js, HyperFrames, navegador | 2 a 3 min (mais, se ela precisar instalar o Node) |
+| 4 | A transcrição e o reconhecimento de rosto | ambiente Python | 3 a 5 min, download grande |
 | 5 | Conectando o seu Google Drive (só quem usa o Drive) | rclone, chave do Google, pastas no Drive, biblioteca | uns 15 min |
 | 6 | O Claude no seu Chrome | extensão do Claude + Instagram no Chrome | uns 3 min |
 | 7 | A sua marca | `marca.json` | uma pergunta |
@@ -101,7 +101,7 @@ _transicoes/      ← biblioteca de transições em vídeo
 
 Explicar em uma frase que `_audio/` e `_transicoes/` são uma biblioteca da pessoa, pra qualquer vídeo, e que só entra o que ela tem direito de usar.
 
-### 2. A tesoura de vídeo (ffmpeg e ffprobe)
+### 2. O programa de cortar vídeo (ffmpeg e ffprobe)
 
 Conferir: `ffmpeg -version` e `ffprobe -version`.
 
@@ -115,7 +115,7 @@ Ele baixa a versão estável de uma fonte oficial (Mac com chip Apple e Mac Inte
 
 Se o script falhar em todas as fontes, avisar a pessoa com calma e sugerir baixar manualmente de https://ffmpeg.org/download.html.
 
-### 3. O robozinho desenhista (Node.js e HyperFrames)
+### 3. O montador de vídeo (Node.js e HyperFrames)
 
 **Node.js (npx).** Conferir: `npx --version`.
 
@@ -125,14 +125,14 @@ Se faltar, é a única etapa que ela faz (instalador com janelas). Não usar Hom
 
 Dar os cliques numa mensagem só, por exemplo:
 
-> Essa parte precisa de você, é rapidinho. Abra nodejs.org, clique no botão verde (LTS), abra o arquivo que baixou e vá clicando em Continuar (no Windows, Next) até o fim. Se o computador pedir a sua senha, é você que digita, na janela dele. Me avise quando terminar 🤍
+> Essa parte precisa de você, é rápido. Abra nodejs.org, clique no botão verde (LTS), abra o arquivo que baixou e vá clicando em Continuar (no Windows, Next) até o fim. Se o computador pedir a sua senha, é você que digita, na janela dele. Me avise quando terminar 🖤
 
 **HyperFrames (render).**
 - Conferir: `npx -y hyperframes@0.8.192 doctor`
 - Instalar o navegador dele: `npx -y hyperframes@0.8.192 browser ensure`
 - Desativar telemetria: `npx -y hyperframes@0.8.192 telemetry disable`
 
-### 4. Os ouvidos e os olhos (ambiente Python)
+### 4. A transcrição e o reconhecimento de rosto (ambiente Python)
 
 Conferir conforme a plataforma:
 - **Mac/Linux:** `~/.video-skill/bin/python -c "import cv2, numpy, matplotlib, fontTools"` (Mac: também `import Vision`)
@@ -205,7 +205,7 @@ Listar as pastas em `marcas/` e ler cada `marca.json`.
 
 A marca só precisa do **nome**. Logo, cor e padrão não fazem parte do cadastro e não são perguntados: o motor funciona sem eles (vídeo sem logo, cor decidida em cada vídeo, padrão escolhido a cada edição). Logo só entra se a pessoa pedir.
 
-**Nenhuma marca existe.** Cadastrar do zero com uma pergunta só, o nome (por exemplo "Qual nome vai nos seus vídeos? Pode ser o seu ou o da sua marca 🤍"), e criar `marcas/<slug>/marca.json`:
+**Nenhuma marca existe.** Cadastrar do zero com uma pergunta só, o nome (por exemplo "Qual nome vai nos seus vídeos? Pode ser o seu ou o da sua marca 🖤"), e criar `marcas/<slug>/marca.json`:
 
 ```json
 { "nome": "Nome da pessoa" }
@@ -234,7 +234,7 @@ Rodar `~/.video-skill/bin/python -I motor/backup.py` (primeiro backup).
 Conferir tudo de novo, em silêncio. Quando estiver tudo certo, um resumo curto com o que foi instalado, nas palavras da tabela "Palavras pra usar" (só o que foi instalado agora; o que já estava no computador entra numa linha só), por exemplo:
 
 > 🎉 Seu computador está pronto pra editar vídeos!
-> Instalei a tesoura de vídeo ✂️, o robozinho desenhista e os ouvidos e os olhos do editor. O resto já estava aqui.
+> Instalei os programas que cortam e montam o vídeo, a transcrição e o reconhecimento de rosto. O resto já estava aqui.
 > Na sua Mesa tem a pasta **ClaudeCode**, e dentro dela a **<nome da pasta do editor>**. É a sua sala de edição.
 
 Depois, o hábito mais importante, uma vez só. Toda conversa de vídeo tem que ser aberta **nessa pasta**, senão o editor não existe ali. Dar os cliques numa mensagem só (ela faz em sequência; você não está mais naquela conversa depois do primeiro clique, então nunca pedir pra ela voltar e escrever "pronto"):
@@ -257,7 +257,7 @@ Por fim, o próximo passo — modo Drive: "suba um vídeo na pasta **Edição de
 - Nunca pedir, ler ou repetir a senha dela, e nunca colocar a senha num comando. Quando o sistema pedir a senha, é ela que digita, na janela do próprio sistema.
 - Nunca rodar `sudo`. Nunca pedir pra ela abrir o Terminal e digitar comandos.
 - Não instalar nada fora desta lista e não mudar configurações do sistema. Sem Homebrew (o rclone vem como binário oficial conferido pelo SHA256).
-- Se ela perguntar "o que você colocou no meu computador?", responder em palavras simples: as ferramentas ficam na pasta escondida `~/.video-skill` e em `~/.local/bin` (a tesoura de vídeo), o navegador do robozinho fica no cache do sistema, o transporte do Drive (rclone) fica em `~/.local/bin`, e o editor fica na pasta dele dentro de `~/Desktop/ClaudeCode`. Pra remover tudo, é só apagar essas pastas (a conexão com o Drive também pode ser tirada na conta do Google, em "Apps com acesso à sua conta").
+- Se ela perguntar "o que você colocou no meu computador?", responder em palavras simples: as ferramentas ficam na pasta escondida `~/.video-skill` e em `~/.local/bin` (o programa de cortar vídeo), o navegador do montador fica no cache do sistema, o transporte do Drive (rclone) fica em `~/.local/bin`, e o editor fica na pasta dele dentro de `~/Desktop/ClaudeCode`. Pra remover tudo, é só apagar essas pastas (a conexão com o Drive também pode ser tirada na conta do Google, em "Apps com acesso à sua conta").
 
 ## Se o modo Auto bloquear um comando
 

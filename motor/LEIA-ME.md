@@ -19,6 +19,7 @@ B=brutos/<nome-do-bruto>.<ext>   # o bruto é lido de brutos/ (modo Drive: depoi
 | `$PY motor/registro.py etapa <slug> <etapa>` | plano · storyboard · montagem · preview · entregue |
 | `$PY motor/preparar.py $PJ [--sem-escolhas]` | copia as inserções de `insercoes/<nome-do-bruto>/` pra `composicao/assets/img/` e monta a aba Escolhas sozinho (`escolhas_iniciais.py`) |
 | `$PY motor/escolhas_iniciais.py $PJ [segundo] [--gancho "t1" "t2" "t3"]` | aba Escolhas sem esperar os cortes: padrão, filtros (10 s do vídeo dela rodando no celular, no momento da frase da legenda), música, efeitos, fotos e vídeos, opcionais (`padrao.json` → `opcionais_escolha`); com `--gancho`, os títulos sugeridos (respostas dela continuam marcadas) |
+| `$PY motor/escolhas_iniciais.py $PJ --automatico <estilo> --midias sim\|nao [--gancho "t1" "t2"]` | Direto ao resultado: as mesmas perguntas já respondidas pelo Claude (o estilo, o 1º título, sem música, a escolha de fábrica, opcionais nenhum, efeitos sonoros só com sons) e gravadas pelo `plano.py automatico` |
 | `$PY motor/entregar.py $PJ` | render (`--gpu`, andamento real na página) → `editados/` + botão Baixar na aba Entrega → versão → limpeza → cópia de segurança por trás (rodar em segundo plano) |
 | `$PY motor/entrega_fundo.py $PJ` | cópia de segurança (e, nas clientes, a subida pro Drive) por trás, com o andamento na aba Entrega |
 | `$PY motor/espaco.py ver` / `liberar <id>` / `lixeira "<caminho>"` / `esvaziar-lixeira` | espaço livre e o que dá pra apagar (do editor ou dela, só com o sim dela) |

@@ -10,6 +10,11 @@ Grava no edicao.json -> zooms_forcados os cortes com "dinamico": true (o gerar.p
 zooms_forcados, parado ou animado). Escolha dela no storyboard ou no Ajuste fino vale por cima (fica, e o dinâmico
 daquele tempo sai). Com "Não", os "dinamico" saem. Roda sozinho nos passos dos estilos de cartão (config.passos_cartoes).
 
+"SEM ZOOM" (Amanda, 2026-11-29: "precisa permitir que o usuário desligue os zooms em qualquer estilo"): projeto.json ->
+"sem_zoom": true grava "sem" (corte e animado) em todo o tempo que não tem escolha dela, em TODO estilo (também no Amanda,
+pelos mesmos zooms_forcados que o montar_layouts.py já respeita: o motor dele não muda). Roda antes de toda montagem
+(config.passos_montagem, passos_cartoes e o storyboard.py).
+
 Uso: python motor/zooms_dinamicos.py projetos/<slug>
 """
 import json, os, sys
@@ -75,7 +80,19 @@ def falando(E, D):
     return out
 
 
-def aplicar(pd, ligado):
+def sem_zoom(deles, D):
+    """os pedaços de 0 a D sem escolha dela: todos "sem" zoom (a escolha dela no storyboard ou no Ajuste fino vale)."""
+    out, t = [], 0.0
+    for f in sorted(deles, key=lambda f: f["de"]):
+        if f["de"] - t > 0.05:
+            out.append({"de": round(t, 3), "ate": round(f["de"], 3), "corte": "sem", "animado": "sem", "dinamico": True})
+        t = max(t, f["ate"])
+    if D - t > 0.05:
+        out.append({"de": round(t, 3), "ate": round(D, 3), "corte": "sem", "animado": "sem", "dinamico": True})
+    return out
+
+
+def aplicar(pd, ligado, sem=False):
     import cortar_video
     from config import Projeto
     P = Projeto(pd)
@@ -85,7 +102,9 @@ def aplicar(pd, ligado):
     E = json.load(open(fe, encoding="utf-8"))
     deles = [f for f in E.get("zooms_forcados") or [] if not f.get("dinamico")]
     novos = []
-    if ligado:
+    if sem:
+        novos = sem_zoom(deles, E.get("duracao") or 0)
+    elif ligado:
         D = E.get("duracao") or 0
         W = json.load(open(P.path("transcricao/aroll.words.json"), encoding="utf-8"))
         cortes = [b for _, b in cortar_video.trechos(P)][:-1]
@@ -113,8 +132,8 @@ if __name__ == "__main__":
     pd = os.path.abspath(sys.argv[1])
     pj = json.load(open(os.path.join(pd, "projeto.json"), encoding="utf-8"))
     try:
-        n = aplicar(pd, bool(pj.get("zooms_dinamicos")))
+        n = aplicar(pd, bool(pj.get("zooms_dinamicos")), bool(pj.get("sem_zoom")))
     except Exception as e:  # noqa: BLE001 — nunca para a montagem: sem os zooms dinâmicos, o vídeo sai com os do estilo
         print(f"⚠️  zooms dinâmicos não aplicados ({str(e)[:120]}); o vídeo sai com os zooms do estilo")
         sys.exit(0)
-    print(f"zooms dinâmicos: {n} corte(s) com zoom" if pj.get("zooms_dinamicos") else "zooms dinâmicos desligados")
+    print("sem zoom no vídeo todo" if pj.get("sem_zoom") else f"zooms dinâmicos: {n} corte(s) com zoom" if pj.get("zooms_dinamicos") else "zooms dinâmicos desligados")

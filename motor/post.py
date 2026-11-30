@@ -99,12 +99,33 @@ def nitidez(arq):
     return float(lap.var())
 
 
+def amostras(D, n):
+    """n segundos da gravação espalhados só pelo que ficou no vídeo (timeline.json -> keep; Amanda, 2026-11-29: a capa
+    nunca sai de um trecho cortado) e quantos segundos ficaram; sem o timeline, a gravação inteira."""
+    try:
+        keep = json.load(open(P.path("timeline.json"), encoding="utf-8"))["keep"]
+    except (OSError, ValueError, KeyError):
+        keep = []
+    keep = [(max(0.0, a), min(D - 0.1, b)) for a, b in keep if min(D - 0.1, b) - max(0.0, a) > 0.3]
+    if not keep:
+        return [0.6 + (D - 1.6) * k / (n - 1) for k in range(n)], D
+    tot, out = sum(b - a for a, b in keep), []
+    for k in range(n):
+        x = tot * (k + 0.5) / n
+        for a, b in keep:
+            if x <= b - a:
+                out.append(a + x)
+                break
+            x -= b - a
+    return out, tot
+
+
 if cmd == "candidatos":
     D = sum(duracao(a) for a in ARQS)     # a gravação inteira, com todas as partes
     n = 36
     tmp = []
-    for k in range(n):
-        t = 0.6 + (D - 1.6) * k / (n - 1)
+    tempos, ficou = amostras(D, n)
+    for k, t in enumerate(tempos):
         a = os.path.join(PASTA, f"_t{k:02d}.jpg")
         quadro(t, a)
         fs = rostos(a)
@@ -112,7 +133,7 @@ if cmd == "candidatos":
         area = (rosto[2] - rosto[0]) * (rosto[3] - rosto[1]) if rosto else 0
         tmp.append((nitidez(a) * (0.2 + area), t, a, bool(rosto)))
     # os 12 melhores, com pelo menos ~D/20 s entre eles (momentos diferentes), sempre com rosto se houver
-    esc, gap = [], D / 20
+    esc, gap = [], ficou / 20
     for s, t, a, r in sorted(tmp, key=lambda x: (not x[3], -x[0])):
         if len(esc) < 12 and all(abs(t - e[1]) >= gap for e in esc):
             esc.append((s, t, a, r))

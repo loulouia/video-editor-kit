@@ -1,5 +1,8 @@
 # Histórico do padrão amanda-dinamico
 
+## 2026-11-29 — estilo pronto (Amanda: "os estilos Amanda e Elegante já estão prontos"; "Pode mexer no Amanda")
+- `status` "em criação" → "pronto": o cartão da aba Escolhas deixa de mostrar "em criação" (pra ela e pras clientes). Nada muda nos vídeos.
+
 ## 2026-11-21 — Topo centrado (Amanda: "quando escolho 'topo', não fica centralizado o elemento da mídia!"; "Sim, centralize")
 - Topo (L09) com um print só: a caixa foi de 25–92% pra **16,5–83,5%** da largura (mesma largura e altura, agora no centro da tela). A medida antiga vinha de uma referência e puxava a foto pra direita. Os jeitos universais (`motor/layouts_universais.json`) mudaram igual.
 

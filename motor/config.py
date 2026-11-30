@@ -422,6 +422,13 @@ def zooms_dinamicos_de(S):
     return "escolha"
 
 
+def zoom_proprio(S):
+    """estilo de cartão com zoom próprio leve (padrao.json -> zoom.escala > 1: Amanda 2, Elegante): o cartão Zooms ganha
+    "Zoom do estilo" entre "Zooms dinâmicos" e "Sem zoom" (Amanda, 2026-11-29)."""
+    esc = (S.get("zoom") or {}).get("escala")
+    return isinstance(esc, (int, float)) and esc > 1.001
+
+
 OPCAO_DESTAQUE = {"id": "palavras_chave", "texto": "Palavras-chave", "explica": "palavras grandes na tela nos momentos fortes"}
 
 
@@ -1176,7 +1183,7 @@ def passos_montagem(S, E):
     if (S or {}).get("modo") == "narrado":
         return ["narrado.py", "montar_narrado.py", "gerar.py"]
     if (S or {}).get("layouts") and "trechos" in (E or {}):
-        return ["montar_layouts.py", "gerar.py"]
+        return ["zooms_dinamicos.py", "montar_layouts.py", "gerar.py"]   # "Sem zoom" (2026-11-29): antes da montagem
     return passos_cartoes(S, E)
 
 
@@ -1296,6 +1303,21 @@ def aplicar_caixa(E, W, modo):
         if isinstance(x, dict) and x.get("texto"):
             x["texto"] = _caixa_frase(x["texto"], modo)
     return E
+
+
+def caixa_palavras_chave(E, W, S, caixa):
+    """sem escolha dela (`caixa` None), as palavras grandes na caixa do estilo (`palavras_chave.caixa`; Elegante "normal":
+    como foram faladas, igual à legenda; Amanda, 2026-11-29: em maiúsculas ficava "bizarro"). O que não bate com a fala
+    e está todo em maiúsculas vai pra minúsculas. Cópia; o edicao.json não muda."""
+    kc = (S.get("palavras_chave") or {}).get("caixa")
+    if caixa or kc not in CAIXAS:
+        return E
+    import copy as _c
+    k = _c.deepcopy(E.get("palavras_chave") or [])
+    for x in k:
+        for p in x.get("partes", []):
+            p[0] = " ".join(t.lower() if t.isupper() else t for t in p[0].split(" "))
+    return dict(E, palavras_chave=aplicar_caixa({"palavras_chave": k}, W, kc)["palavras_chave"])
 
 
 def tempo_legenda(E, i, j):

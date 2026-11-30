@@ -266,7 +266,10 @@ def ver(pj):
         out.append(f"{e}: {txt}")
     t = pn.get("trabalhando")
     out.append(f"página: {('aviso de trabalho — ' + t.get('texto', '')) if t else 'sem trabalho do Claude em andamento'}")
-    falta = [e for e in ETAPAS[:ETAPAS.index(ultima)] if e not in validas] if ultima else []
+    # "Não, só eu falando" nas Escolhas: a aba Mídias não existe pra ela, então nunca falta enviar (Amanda, 2026-11-29)
+    sem_midias = any(isinstance(q, dict) and q.get("id") == "midias" and q.get("resposta") == "nao"
+                     for q in (pn.get("plano") or {}).get("perguntas") or [])
+    falta = [e for e in ETAPAS[:ETAPAS.index(ultima)] if e not in validas and not (e == "midias" and sem_midias)] if ultima else []
     if falta:
         out.append(f"=> falta ela {'aprovar' if falta[0] != 'midias' else 'enviar'} {falta[0]} na página (mudou depois e "
                    f"a aprovação zerou): pedir isso, com os botões da etapa")

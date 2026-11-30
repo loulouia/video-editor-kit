@@ -958,6 +958,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             telas_cor_padroes = {}  # padrão narrado (produzido): a cor da tela com a data/valor, trocável nas Escolhas
             narrados_padroes = {}
             zooms_padroes = {}      # zooms dinâmicos de cada estilo: sempre / escolha / nao
+            zoom_proprio_padroes = {}   # estilos de cartão com zoom próprio leve
             efeitos_padroes = {}    # glow / negativo que cada estilo sabe fazer
             destaque_padroes = {}   # o estilo tem palavras em destaque? (o estilo Amanda e o narrado não)
             bordas_padroes = {}     # cantos das fotos de cada padrão: a escolha vem marcada com o do padrão (2026-11-17)
@@ -977,6 +978,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     destaque_padroes[_pid] = __import__("config").tem_palavras_destaque(_sj)   # palavras em destaque (2026-11-19)
                     efeitos_padroes[_pid] = __import__("config").efeitos_legenda(_sj)        # efeitos da legenda (2026-11-19)
                     zooms_padroes[_pid] = __import__("config").zooms_dinamicos_de(_sj)       # zooms dinâmicos (2026-11-19)
+                    if __import__("config").zoom_proprio(_sj):                                  # "Zoom do estilo" (2026-11-29)
+                        zoom_proprio_padroes[_pid] = True
                     if (_sj.get("tela_cor") or {}).get("cor"):
                         telas_cor_padroes[_pid] = _sj["tela_cor"]["cor"]
                     if _sj.get("modo") == "narrado":      # prévia do celular do padrão narrado (video.html -> legNarradoPrevia)
@@ -1115,7 +1118,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         "plano_md": open(os.path.join(pd, "plano.md"), encoding="utf-8").read() if os.path.isfile(os.path.join(pd, "plano.md")) else None,
                         "preview": os.path.isfile(os.path.join(pd, "composicao", "index.html")),
                         "preview_mp4": preview_pronto(pd), "entregues": entregues, "post": post, "final_velho": bool(_velho), "insercoes": n_ins,   # preview_mp4 = nome antigo: o preview está pronto (com ou sem mp4)
-                        "quadro_base": quadro_base, "fonte_padrao": fonte_padrao, "gancho_estilo": gancho_estilo, "fontes_padroes": fontes_padroes, "fontes_info": fontes_info, "musicas": musicas_biblioteca(), "musica_max_mb": MUSICA_MAX_MB, "fontes_sistema": _fsis(), "fontes_marca_info": {**{f["arquivo"]: info_fonte(os.path.join(RAIZ, "motor", "fontes", f["arquivo"][len("sistema/"):]), "/fonte-sistema/", os.path.join(RAIZ, "motor", "fontes")) for f in _fsis()}, **{f["arquivo"]: info_fonte(os.path.join(RAIZ, "marcas", pj.get("marca") or "", f["arquivo"]), f"/marca-fonte/{pj.get('marca') or ''}/", os.path.join(RAIZ, "marcas", pj.get("marca") or "")) for f in marca_paleta(pj.get("marca") or "")["fontes"]}}, "legendas_padroes": legendas_padroes, "telas_cor_padroes": telas_cor_padroes, "narrados_padroes": narrados_padroes, "bordas_padroes": bordas_padroes, "destaque_padroes": destaque_padroes, "efeitos_padroes": efeitos_padroes, "zooms_padroes": zooms_padroes, "estilos_info": __import__("estilo_info").todos(), "sem_estilo": __import__("sem_estilo").opcoes(), "legendas_simples": legendas_simples, "ganchos_padroes": ganchos_padroes,
+                        "quadro_base": quadro_base, "fonte_padrao": fonte_padrao, "gancho_estilo": gancho_estilo, "fontes_padroes": fontes_padroes, "fontes_info": fontes_info, "musicas": musicas_biblioteca(), "musica_max_mb": MUSICA_MAX_MB, "fontes_sistema": _fsis(), "fontes_marca_info": {**{f["arquivo"]: info_fonte(os.path.join(RAIZ, "motor", "fontes", f["arquivo"][len("sistema/"):]), "/fonte-sistema/", os.path.join(RAIZ, "motor", "fontes")) for f in _fsis()}, **{f["arquivo"]: info_fonte(os.path.join(RAIZ, "marcas", pj.get("marca") or "", f["arquivo"]), f"/marca-fonte/{pj.get('marca') or ''}/", os.path.join(RAIZ, "marcas", pj.get("marca") or "")) for f in marca_paleta(pj.get("marca") or "")["fontes"]}}, "legendas_padroes": legendas_padroes, "telas_cor_padroes": telas_cor_padroes, "narrados_padroes": narrados_padroes, "bordas_padroes": bordas_padroes, "destaque_padroes": destaque_padroes, "efeitos_padroes": efeitos_padroes, "zooms_padroes": zooms_padroes, "zoom_proprio_padroes": zoom_proprio_padroes, "estilos_info": __import__("estilo_info").todos(), "sem_estilo": __import__("sem_estilo").opcoes(), "legendas_simples": legendas_simples, "ganchos_padroes": ganchos_padroes,
                         "previa_frase": (ler("escolhas/previa.json") or {}).get("palavras") or [], "palavras_amostra": [] if ws else [w["w"] for w in (ler("transcricao/bruto.words.json") or [])[:400]],"paleta": marca_paleta(pj.get("marca") or ""), "estilos_salvos": estilos_salvos(pj.get("marca") or ""), "velocidades": velocidades(pd), "previa_velocidade": previa_velocidade(pd), "alternativas": alternativas,
                         "midias": os.path.isfile(os.path.join(pd, "midias.json")),
                         "midias_enviado": bool(_md.get("enviado")),
@@ -1194,9 +1197,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
         m = re.match(r"/estilo-exemplo/([^/]+)/(exemplo\.(?:mp4|jpg))$", path)   # vídeo de exemplo de cada estilo (2026-11-19)
         if m:
-            base = os.path.join(RAIZ, "padroes", urllib.parse.unquote(m.group(1)), "exemplo")
-            full = os.path.join(base, m.group(2))
-            if self._seguro(full, os.path.join(RAIZ, "padroes")) and os.path.isfile(full):
+            nome = urllib.parse.unquote(m.group(1))
+            estilo = os.path.join(RAIZ, "padroes", nome)   # conferido dentro do estilo: o estilo pode ser um link (Editor Reels)
+            full = os.path.join(estilo, "exemplo", m.group(2))
+            if nome not in (".", "..") and self._seguro(full, estilo) and os.path.isfile(full):
                 self._file(full)
             else:
                 self.send_error(404)

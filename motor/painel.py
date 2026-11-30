@@ -62,8 +62,19 @@ def visual_do_plano(plano):
             "glow": True if "glow" in _opcionais(pl) else None,
             # divisão da legenda (Estilo da legenda, 2026-11-19: agora também no Amanda 2 e no Shelby Sapp) -> "legenda_estilo"
             "legenda_estilo": _resposta(pl, "legenda_estilo"),
-            # zooms dinâmicos nos estilos de cartão (2026-11-19): plano.zooms_din = {estilo: true/false} -> "zooms_dinamicos"
-            "zooms_dinamicos": True if (pl.get("zooms_din") or {}).get(escolhas_valendo(dict(pl, perguntas=[x for x in pl.get("perguntas") or [] if isinstance(x, dict)]))[0]) and not pl.get("sem_estilo") else None}
+            # cartão Zooms (2026-11-19; "Sem zoom" em todo estilo, 2026-11-29): plano.zooms_din = {estilo: true (dinâmicos) |
+            # false (o do estilo) | "sem"} -> "zooms_dinamicos" / "sem_zoom" (motor/zooms_dinamicos.py aplica os dois)
+            "zooms_dinamicos": True if _zoom(pl) is True else None,
+            "sem_zoom": True if _zoom(pl) == "sem" else None}
+
+
+def _zoom(pl):
+    """a escolha do cartão Zooms no estilo marcado: True, "sem" ou None (o do estilo)."""
+    if pl.get("sem_estilo"):
+        return None
+    est = escolhas_valendo(dict(pl, perguntas=[x for x in pl.get("perguntas") or [] if isinstance(x, dict)]))[0]
+    v = (pl.get("zooms_din") or {}).get(est)
+    return v if v is True or v == "sem" else None
 
 
 def _resposta(pl, qid):
@@ -91,6 +102,14 @@ def _bordas(pl):
         pq = next((q for q in pl.get("perguntas") or [] if q.get("id") == "padrao"), None)
         b = b.get(pq.get("resposta")) if pq else (next(iter(b.values())) if len(b) == 1 else None)
     return b if b in ("arredondada", "reta") else None
+
+
+def aprovacao_em_curso(d):
+    """ela já aprovou as Escolhas e o pedido está aberto (esperando o chat ou o Claude trabalhando): nenhum passo do
+    Claude apaga essa aprovação (Amanda, 2026-11-29: a aprovação sumia com os títulos ou a troca de estilo e o storyboard
+    recusava; "ISSO NAO PODE ACONTECER")."""
+    return any((p.get("tipo") or "").startswith("aprovar_escolhas") and p.get("estado") in ("esperando", "em_andamento")
+               for p in (d.get("pedidos") or []))
 
 
 def visual_igual(vis, pj):
@@ -157,7 +176,7 @@ def marcar(projeto_dir, etapa, aviso="", conferir=None):
             if notas:
                 d.setdefault("historico", []).append({"etapa": "plano", "quando": time.strftime("%d/%m %H:%M"), "notas": notas})
             pl.update({"notas": {}, "geral": "", "posicoes": {}})
-            if not pl.get("automatico"):
+            if not pl.get("automatico") and not aprovacao_em_curso(d):
                 pl["aprovado"] = None
         if etapa == "entrega" and (d.get("entrega") or {}).get("notas"):   # capa/legenda refeitas: comentário atendido
             d.setdefault("historico", []).append({"etapa": "entrega", "quando": time.strftime("%d/%m %H:%M"), "notas": d["entrega"]["notas"]})

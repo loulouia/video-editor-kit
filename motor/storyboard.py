@@ -239,6 +239,9 @@ avisos = []
 # --sem-montar (o preview.py acabou de montar com o mesmo edicao.json): só refaz os quadros, sem montar de novo
 # (auditoria 2026-11-17: o preview montava tudo duas vezes)
 SEM_MONTAR = "--sem-montar" in sys.argv and os.path.exists(P.path("composicao/index.html"))
+if not SEM_MONTAR and S.get("modo") != "narrado":   # cartão Zooms (dinâmicos ou sem zoom) antes de montar (2026-11-29)
+    subprocess.run(PY + [os.path.join(AQUI, "zooms_dinamicos.py"), P.dir], capture_output=True, text=True)
+    E = P.edicao()
 if SEM_MONTAR:
     pass
 elif LAYOUTS and S.get("modo") == "narrado":   # padrão produzido: plano das trocas (narrado.py) + vídeo (montar_narrado.py)
@@ -656,10 +659,13 @@ if LAYOUTS:
             seg = 0.0
     lim_seg, lim_fr = RT.get("base_seguida_max_s", 7.0), RT.get("base_max_fracao", 0.3)
     fmt = lambda t: f"{int(t // 60)}:{int(t % 60):02d}"
-    if mx_seg[0] > lim_seg + 0.5:
+    # "Não, só eu falando" nas Escolhas: ela escolheu não ter mídias, então não é aviso (Amanda, 2026-11-29)
+    so_falando = any(isinstance(q, dict) and q.get("id") == "midias" and q.get("resposta") == "nao"
+                     for q in (_pn.get("plano") or {}).get("perguntas") or [])
+    if mx_seg[0] > lim_seg + 0.5 and not so_falando:
         gerais.append(f"De {fmt(mx_seg[1])} a {fmt(mx_seg[2])} são {mx_seg[0]:.0f} s seguidos só você falando (o estilo pede até {lim_seg:.0f} s): "
                       "faltam mídias nesse trecho — os cortes de zoom já ajudam, mas não substituem.")
-    if tot / E["duracao"] > lim_fr + 0.02:
+    if tot / E["duracao"] > lim_fr + 0.02 and not so_falando:
         gerais.append(f"Você só falando em {100 * tot / E['duracao']:.0f}% do vídeo (o estilo pede ~{100 * lim_fr:.0f}%): faltam mídias.")
 usa_recorte = LAYOUTS and any(LAY.get(t["layout"], {}).get("recorte") for t in E["trechos"])
 from config import audio_de as _audio_de       # som em todo padrão (2026-11-17): as regras do padrão ou as universais
