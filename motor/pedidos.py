@@ -123,12 +123,14 @@ def atender(pj, pid, estado="atendido", nota=""):
 
 
 def atender_etapa(pj, aba):
-    """painel.py pronto: a etapa ficou pronta, os pedidos em andamento que levaram até ela estão atendidos."""
+    """painel.py pronto: a etapa ficou pronta, os pedidos em andamento que levaram até ela estão atendidos — os dela e os
+    de qualquer etapa antes (Amanda, 2026-11-30: com "Não, só eu falando" a aba Mídias é pulada, e o pedido das Escolhas
+    ficava aberto com o storyboard pronto: a página travada em "O Claude começou")."""
     et = "escolhas" if aba == "plano" else aba
-    ant = ETAPAS[ETAPAS.index(et) - 1] if et in ETAPAS and ETAPAS.index(et) > 0 else None
+    antes = ETAPAS[:ETAPAS.index(et) + 1] if et in ETAPAS else [et]
     with json_seguro.editar(_pj(pj)) as d:
         for p in abertos(pj, d):
-            if p["estado"] == "em_andamento" and p["etapa"] in (et, ant):
+            if p["estado"] == "em_andamento" and p["etapa"] in antes:
                 _fechar(d, p, "atendido")
 
 

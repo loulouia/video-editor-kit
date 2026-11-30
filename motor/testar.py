@@ -6012,6 +6012,30 @@ def _():
     pb = open(os.path.join(os.path.dirname(AQUI), "padroes", "basico", "PLAYBOOK.md"), encoding="utf-8").read()
     assert "o bloco seguinte nunca espera mais que 0,08 s" in pb and "o bloco seguinte espera esses décimos" not in pb
 
+
+@teste("a página nunca vira 404 quando o editor troca os arquivos (Amanda, 2026-11-30)")
+def _():
+    s = open(os.path.join(AQUI, "servidor.py"), encoding="utf-8").read()
+    f = s[s.index("    def _file(self, path):"):s.index("self.send_error(404)", s.index("    def _file(self, path):"))]
+    assert 'path.endswith(".html")' in f and "time.sleep(0.2)" in f, "a página pedida no meio da troca dos arquivos voltou a dar 404 na hora"
+    assert 'if all(os.path.exists(f) for f in _pg) else None' in s, "o /api/pagina voltou a dizer que a página mudou com arquivo sumido"
+    v = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    assert "if (p == null) return;" in v, "a página voltou a recarregar no meio da troca dos arquivos"
+
+
+@teste("a etapa pronta fecha o pedido de qualquer etapa antes, mesmo com a aba Mídias pulada (Amanda, 2026-11-30)")
+def _():
+    import tempfile, pedidos
+    with tempfile.TemporaryDirectory() as pj:
+        json.dump({"pedidos": [{"id": "a1", "tipo": "aprovar_escolhas", "etapa": "escolhas", "estado": "em_andamento"},
+                               {"id": "c1", "tipo": "comentar_preview", "etapa": "preview", "estado": "em_andamento"}]},
+                  open(os.path.join(pj, "painel.json"), "w", encoding="utf-8"))
+        pedidos.atender_etapa(pj, "storyboard")
+        d = json.load(open(os.path.join(pj, "painel.json"), encoding="utf-8"))
+        assert [p["id"] for p in d["pedidos"]] == ["c1"], "o storyboard pronto deixou o pedido das Escolhas aberto (página travada em 'O Claude começou')"
+        assert d["feitos"][-1]["id"] == "a1" and d["feitos"][-1]["estado"] == "atendido"
+    assert "com Mídias pulada também" in open(os.path.join(AQUI, "regras", "pagina.md"), encoding="utf-8").read()
+
 if __name__ == "__main__":
     hook = "--hook" in sys.argv
     if FALHAS:

@@ -602,6 +602,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _file(self, path):
+        # página do editor sumida um instante (a atualização trocando os atalhos): espera voltar antes do "404"
+        # (Amanda, 2026-11-30: trocou a fonte e a página virou "Error response 404")
+        for _ in range(15 if path.endswith(".html") and os.path.dirname(path) == os.path.join(RAIZ, "motor") else 0):
+            if os.path.isfile(path):
+                break
+            time.sleep(0.2)
         if not os.path.isfile(path):
             self.send_error(404)
             return
@@ -771,8 +777,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         if path == "/api/pagina":            # quando a página muda (motor/video.html), as abas abertas recarregam sozinhas
             # vale também pro painel de mídias embutido e pro player: mudou qualquer um, a página recarrega
-            self._json({"pagina": max(os.path.getmtime(os.path.join(RAIZ, "motor", f)) for f in ("video.html", "midias.html", "player.js")
-                                      if os.path.exists(os.path.join(RAIZ, "motor", f)))})
+            # algum sumido um instante (a atualização trocando os atalhos): "não sei" (None), e a página não recarrega no meio
+            _pg = [os.path.join(RAIZ, "motor", f) for f in ("video.html", "midias.html", "player.js")]
+            self._json({"pagina": max(os.path.getmtime(f) for f in _pg) if all(os.path.exists(f) for f in _pg) else None})
             return
         if path == "/autora-amanda.png":     # foto da Amanda (autora do LOULOU Studios) no canto do cabeçalho
             self._file(os.path.join(RAIZ, "motor", "autora-amanda.png"))

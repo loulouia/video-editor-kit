@@ -5533,6 +5533,7 @@ let PAG0 = null;
 setInterval(async () => {
   if (window.__ditando || document.activeElement?.tagName === 'TEXTAREA' || document.activeElement?.tagName === 'INPUT') return;
   try { const p = (await fetch('/api/pagina', {cache: 'no-store'}).then(r => r.json())).pagina;
+        if (p == null) return;   // o editor está trocando os arquivos agora (atualização): pergunta de novo depois
         if (PAG0 && p !== PAG0) location.reload(); PAG0 = p; } catch (e) {}
 }, 3000);
 
