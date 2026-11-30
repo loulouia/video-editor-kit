@@ -51,6 +51,13 @@ if visual_do_plano(_pl).get("sem_estilo") or P.p.get("sem_estilo"):
              "em construção). Dizer isso a ela e oferecer marcar um estilo pronto enquanto isso.")
 if not visual_igual(visual_do_plano(_pl), P.p):
     sys.exit(f"PARADO: ela escolheu cores/fonte/movimento na aba Escolhas que ainda não estão no projeto. Rodar motor/plano.py {sys.argv[1]} visual.")
+# "Sem título" nas Escolhas = vídeo sem título do começo (Amanda, 2026-11-29: o título escondeu a legenda dos primeiros
+# 3,5 s e "a legenda não está casando"). Depois do storyboard, o que ela mudar no Ajuste fino vale (--atualizar não confere).
+_gq = [q for q in _pl.get("perguntas") or [] if q.get("id") == "gancho"]
+if "--atualizar" not in sys.argv and _gq and _gq[0].get("resposta") == "sem" and \
+        ((E.get("titulo") or {}).get("linhas") or (E.get("gancho") or {}).get("texto")):
+    sys.exit("PARADO: ela escolheu \"Sem título\" na aba Escolhas, mas o edicao.json tem título do começo. Tirar o \"titulo\" "
+             "(e o \"gancho\") do edicao.json antes do storyboard.")
 # velocidade da fala (aba Escolhas, 2026-11-18; motor/velocidade.py): a escolhida (ou a do estilo) tem que estar no
 # projeto e no vídeo cortado — senão o storyboard sairia noutra velocidade que a que ela ouviu na prévia
 if _pl.get("perguntas") and not _pl.get("legado"):

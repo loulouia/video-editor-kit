@@ -5967,6 +5967,21 @@ def _():
     r = open(os.path.join(AQUI, "regras", "escolhas-previa.md"), encoding="utf-8").read()
     assert "painel_responde" in r, "a regra do pronto conferir o painel saiu do destilado"
 
+
+@teste("legenda cortada pela palavra grande mostra só o que está sendo falado, e Sem título é sem título (Amanda, 2026-11-29)")
+def _():
+    import regras
+    ini = [5.95, 6.24, 6.62, 6.69, 7.33, 7.46]     # usado por diversas celebridades e influenciadores (vídeo de teste)
+    assert regras.palavras_no_tempo(ini, 6.30, 6.64) == [2], "o bloco depois da palavra grande voltou a mostrar o que já foi falado"
+    assert regras.palavras_no_tempo(ini, 5.9, 8.0) == list(range(6))
+    assert regras.palavras_no_tempo(ini, 6.2, 6.3) == [1], "a primeira palavra pode começar um instante antes (medida pela voz)"
+    g = open(os.path.join(AQUI, "gerar.py"), encoding="utf-8").read()
+    assert "palavras_no_tempo([W[k][\"s\"] for k in range(c[\"i\"], c[\"j\"] + 1)], c[\"a\"], c[\"b\"])" in g
+    assert "if any(x < W[c[\"j\"]][\"e\"] and y > W[c[\"i\"]][\"s\"] - 0.05 for x, y in blocked):" in g, \
+        "o aparo da legenda tem que valer só pro bloco que encosta na palavra grande, no texto atrás ou no título"
+    sb = open(os.path.join(AQUI, "storyboard.py"), encoding="utf-8").read()
+    assert 'ela escolheu \\"Sem título\\" na aba Escolhas, mas o edicao.json tem título' in sb and '"--atualizar" not in sys.argv and _gq' in sb
+
 if __name__ == "__main__":
     hook = "--hook" in sys.argv
     if FALHAS:

@@ -133,6 +133,13 @@ def fora_dos_tapados(a, b, tapados):
     return a, min([b] + [x for x, _ in tapados if x > a])
 
 
+def palavras_no_tempo(inicios, a, b, folga=0.05):
+    """quais palavras (posição na lista dos inícios) são faladas entre a e b: o bloco de legenda cortado mostra só
+    essas (Amanda, 2026-11-29: "a legenda não está casando ... com o texto que está sendo falado"). A primeira pode
+    começar até `folga` antes de a (o início da palavra é medido pela voz)."""
+    return [n for n, s in enumerate(inicios) if a - folga <= s < b]
+
+
 def encaixar_lateral(bx, by, bw, bh, sl, sr):
     """foto/print/vídeo à frente que passaria das laterais da mídia (sl..sr, em px) diminui por igual e fica dentro,
     centrada no meio da caixa original (que no padrão é o meio da tela). Cabe: só empurra pra dentro. -> (bx, by, bw, bh)"""

@@ -356,10 +356,37 @@ if PP is not None:
             if n + 1 < len(pp) and pp[n + 1]["a"] < c["b"]:
                 pp[n + 1]["a"] = c["b"]
                 pp[n + 1]["b"] = r3(min(D, max(pp[n + 1]["b"], pp[n + 1]["a"] + 0.2)))
-    from regras import fora_dos_tapados
+    from regras import fora_dos_tapados, palavras_no_tempo
+
+    def aparar(c):
+        """bloco cortado pela palavra grande, pelo texto atrás ou pelo título: mostra só as palavras faladas no tempo
+        dele (Amanda, 2026-11-29: "a legenda não está casando e sincronizada com o texto que está sendo falado")"""
+        ks = palavras_no_tempo([W[k]["s"] for k in range(c["i"], c["j"] + 1)], c["a"], c["b"])
+        if not ks:
+            return None
+        i2, j2 = c["i"] + ks[0], c["i"] + ks[-1]
+        if (i2, j2) == (c["i"], c["j"]):
+            return c
+        tok, meta = tok_de(c["txt"], c["i"], c["j"]), dict(c["meta"] or {})
+        ls = linhas_pp(c["i"], c["j"], c["meta"])
+        novas = [([k for k in ln if i2 <= k <= j2], e) for ln, e in zip(ls, meta.get("escalas") or [None] * len(ls))]
+        novas = [(ln, e) for ln, e in novas if ln]
+        meta["linhas"], meta["escalas"] = [ln for ln, _ in novas], [e for _, e in novas]
+        for x in ("destaques", "sozinha"):
+            meta[x] = [k for k in meta.get(x, []) if i2 <= k <= j2]
+        return dict(c, i=i2, j=j2, txt=" ".join(tok(k) for k in range(i2, j2 + 1)), meta=meta)
+
+    _pp = []
     for c in pp:   # o que mexeu nos tempos acima (divisão, última palavra, bloco empurrado) nunca entra nesses lugares
-        c["a"], c["b"] = map(r3, fora_dos_tapados(c["a"], c["b"], blocked))
-    pp = [c for c in pp if c["b"] - c["a"] >= 0.05]
+        _t = tuple(map(r3, fora_dos_tapados(c["a"], c["b"], blocked)))
+        # as palavras do bloco cruzam um desses lugares (cortado aqui ou antes, no corte das legendas): só as do tempo dele
+        if any(x < W[c["j"]]["e"] and y > W[c["i"]]["s"] - 0.05 for x, y in blocked):
+            c = aparar(dict(c, a=_t[0], b=_t[1]))
+        else:
+            c = dict(c, a=_t[0], b=_t[1])
+        if c:
+            _pp.append(c)
+    pp = [c for c in _pp if c["b"] - c["a"] >= 0.05]
     caps = [(c["a"], c["b"], (c["txt"], c["neg"]), c["up"], c["low"]) for c in pp]
     CAPIJ = [(c["i"], c["j"], c["meta"]) for c in pp]
     CAPW = [[(W[k]["s"], W[k]["e"]) for k in range(c["i"], c["j"] + 1)] for c in pp]
