@@ -5953,6 +5953,20 @@ def _():
     assert txt(config.caixa_palavras_chave(E, W, {"palavras_chave": {}}, None)) == txt(E), "estilo sem caixa própria mudou"
     assert txt(E)[0] == "OURA RING", "o edicao.json não pode mudar"
 
+
+@teste("chat e página juntos: o painel não cai quando os atalhos são refeitos, e o pronto confere o painel (Amanda, 2026-11-29)")
+def _():
+    s = open(os.path.join(AQUI, "servidor.py"), encoding="utf-8").read()
+    v = s[s.index("def vigiar_codigo"):s.index("os.execv", s.index("def vigiar_codigo"))]
+    assert "if len(agora) < len(base):" in v and v.index("if len(agora) < len(base):") < v.index("py_compile.compile"), \
+        "o painel voltou a reiniciar quando um arquivo some um instante (a página congela)"
+    import painel
+    assert painel.painel_responde("projetos/zz-nao-existe", porta=1) is False
+    pn = open(os.path.join(AQUI, "painel.py"), encoding="utf-8").read()
+    assert "if not painel_responde(sys.argv[1]):" in pn and "o painel não está respondendo" in pn
+    r = open(os.path.join(AQUI, "regras", "escolhas-previa.md"), encoding="utf-8").read()
+    assert "painel_responde" in r, "a regra do pronto conferir o painel saiu do destilado"
+
 if __name__ == "__main__":
     hook = "--hook" in sys.argv
     if FALHAS:

@@ -2267,6 +2267,8 @@ def vigiar_codigo(intervalo=3):
         if agora == base:
             base.update({f: m for f, m in vistos().items() if f not in base})   # módulo carregado depois
             continue
+        if len(agora) < len(base):
+            continue    # arquivo sumiu um instante (a atualização trocando os atalhos): espera voltar (2026-11-29)
         outros = [t for t in threading.enumerate() if t is not threading.current_thread() and t is not threading.main_thread()]
         if outros:
             continue                                  # tem trabalho rodando: espera terminar

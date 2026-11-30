@@ -22,6 +22,7 @@ Parte da área "Aba Escolhas" (os outros: `escolhas.md`, `escolhas-estilos.md`, 
 - **Qualquer mudança (opção, cor, fonte, tamanho, título, subtítulo, estilo) para o vídeo do celular, aplica e recomeça do começo, tocando.** Escrevendo no título ou no subtítulo, para na primeira letra e volta do começo quando ela para de digitar. Enquanto a legenda nova se monta, "carregando" e o vídeo espera; nunca o vídeo rodando sem legenda. Depois de gravar, a página não se redesenha sozinha, e nunca com ela escrevendo num campo de texto.
 
 ## Conferir
-- O servidor se reinicia sozinho quando o código dele muda (`servidor.vigiar_codigo`, nada rodando por dentro; código com erro fica no de antes); mesmo assim, conferir a página depois de mudar o servidor.
+- O servidor se reinicia sozinho quando o código dele muda (`servidor.vigiar_codigo`, nada rodando por dentro; código com erro fica no de antes; arquivo que some um instante, como numa atualização trocando os atalhos, ele espera voltar); mesmo assim, conferir a página depois de mudar o servidor.
+- **Chat e página juntos** (2026-11-29): o `painel.py <pj> pronto` confere se o painel responde (`painel.painel_responde`); com "ATENÇÃO: o painel não está respondendo", subir o servidor de novo e conferir a página antes de dizer que está pronto.
 - Conferir no navegador embutido só com ele visível ou com o tamanho emulado (`resize_window`): escondido, a página fica com largura zero e o encaixe parece quebrado sem estar.
 - Teste que marca uma escolha no vídeo dela é desfeito no fim (guardar a cópia das escolhas antes e devolver depois).

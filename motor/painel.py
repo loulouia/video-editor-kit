@@ -225,6 +225,18 @@ def responder(projeto_dir, n, texto):
         d.setdefault("storyboard", {}).setdefault("respostas", {})[str(n)] = texto
 
 
+def painel_responde(projeto_dir, porta=8787):
+    """a página só mostra o que o chat diz se o painel (motor/servidor.py) estiver rodando (Amanda, 2026-11-29:
+    "Novamente falta de sincronia entre o chat do Claude e a página..." — o painel tinha parado e a aba ficou em
+    "Conferindo o vídeo" com o chat dizendo pronto)."""
+    import urllib.request
+    try:
+        urllib.request.urlopen(f"http://localhost:{porta}/api/video/{os.path.basename(os.path.abspath(projeto_dir))}/mudou", timeout=3)
+        return True
+    except Exception:
+        return False
+
+
 def trabalhando(projeto_dir, aba, texto, tempo="", passos=None, extra=None):
     """passos: as etapas do trabalho, em português claro (a página mostra uma lista com ✓ nas feitas, a atual girando e
     uma barra de progresso pelo tempo; Amanda, 2026-11-14: "mostrar que está trabalhando, de forma bonita e organizada").
@@ -430,6 +442,10 @@ if __name__ == "__main__":
             if os.path.exists(os.path.join(os.path.abspath(sys.argv[1]), "painel.json")) else {}
         _era = (_d.get("trabalhando") or {}).get("aba")
         trabalhando(os.path.abspath(sys.argv[1]), "", ""); print("página do vídeo: sem aviso de trabalho")
+        if not painel_responde(sys.argv[1]):
+            print("ATENÇÃO: o painel não está respondendo (a página dela não mostra isto). Antes da mensagem: subir de novo "
+                  "`~/.video-skill/bin/python -I motor/servidor.py` em segundo plano, de dentro da pasta do editor, e conferir "
+                  "que a página abre; só então dizer que está pronto.")
         # a etapa ficou pronta: o pedido confirmado no chat que levou até ela está atendido (motor/pedidos.py)
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import pedidos
