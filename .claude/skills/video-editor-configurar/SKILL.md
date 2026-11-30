@@ -1,6 +1,6 @@
 ---
 name: video-editor-configurar
-description: Primeiro uso do editor de vídeo — instala e confere as ferramentas (ffmpeg, Node, Python), conecta o Google Drive (só quem combinou o Drive com a Amanda), orienta a extensão do Claude no Chrome e cadastra a marca. Use quando o setup estiver incompleto ou a pessoa pedir pra configurar/reconfigurar o editor de vídeo.
+description: Primeiro uso do editor de vídeo — instala e confere as ferramentas (ffmpeg, Node, Python), conecta o Google Drive da pessoa (é onde moram os vídeos), orienta a extensão do Claude no Chrome e cadastra a marca. Use quando o setup estiver incompleto ou a pessoa pedir pra configurar/reconfigurar o editor de vídeo.
 ---
 
 # Configurar o editor de vídeo
@@ -65,7 +65,7 @@ Depois cumprimentar com um plano curto, por exemplo:
 >
 > Que bom, <nome>! Vamos deixar seu computador pronto pra editar vídeos 🎬
 > São algumas etapas pequenas. Eu faço quase tudo, você só acompanha e clica em Permitir.
-> Leva uns 10 minutos (se você usa o Google Drive, mais uns 10 pra conectar), a maior parte é download.
+> Leva uns 20 minutos, contando a conexão com o seu Google Drive; a maior parte é download.
 
 | # | O que ela ouve | O que roda | Tempo |
 |---|---|---|---|
@@ -73,12 +73,12 @@ Depois cumprimentar com um plano curto, por exemplo:
 | 2 | O programa de cortar vídeo | ffmpeg, ffprobe | uns 1 min |
 | 3 | O montador de vídeo | Node.js, HyperFrames, navegador | 2 a 3 min (mais, se ela precisar instalar o Node) |
 | 4 | A transcrição e o reconhecimento de rosto | ambiente Python | 3 a 5 min, download grande |
-| 5 | Conectando o seu Google Drive (só quem usa o Drive) | rclone, chave do Google, pastas no Drive, biblioteca | uns 15 min |
+| 5 | Conectando o seu Google Drive | rclone, chave do Google, pastas no Drive, biblioteca | uns 15 min |
 | 6 | O Claude no seu Chrome | extensão do Claude + Instagram no Chrome | uns 3 min |
 | 7 | A sua marca | `marca.json` | uma pergunta |
 | 8 | A primeira cópia de segurança | `backup.py` | segundos |
 
-**Modo do editor** (Amanda, 2026-11-21: o Google Drive é só pra algumas clientes). O de fábrica é o **modo local** (vídeos nas pastas do Mac), na pasta da autora e nas das clientes: pular a etapa 5. A etapa 5 (Drive) só acontece quando a Amanda combinou o Drive com aquela cliente: a pessoa pede pra conectar o Google Drive ("meus vídeos ficam no Drive", "a Amanda disse pra conectar o Drive"), ou o `config/ambiente.json` já tem o Drive conectado (aí seguir no modo Drive, sem refazer nada). Na dúvida, perguntar com botões "Meus vídeos ficam no Mac" / "A Amanda combinou o Google Drive comigo", e nunca instalar o rclone nem pedir a chave do Google sem esse sim (`CLAUDE.md` → "Onde ficam os vídeos").
+**Modo do editor.** Este editor é o das clientes do Google Drive: o de fábrica é o **modo Drive** (os vídeos moram no Drive dela; o Mac guarda a cópia de trabalho). A etapa 5 **sempre é oferecida**, sem perguntar se ela combinou isso com alguém: botões **Conectar o Google Drive** / **Seguir no Mac por agora**. Conectar → a etapa 5 inteira, clique por clique. Seguir no Mac → aceitar sem insistir, pular a etapa 5 e terminar a configuração no modo local (vídeos na pasta `brutos` do Mac); a conexão volta a ser oferecida no começo de cada conversa e de cada vídeo (`motor/regras/cliente.md` → "Oferecer o Google Drive enquanto não estiver conectado"). Se o `config/ambiente.json` já tem o Drive conectado, seguir sem refazer nada.
 
 Antes de cada etapa demorada, uma frase simpática dizendo o que está acontecendo, o tamanho do download e quanto tempo leva. Depois de cada uma, uma linha feliz curta. Se uma etapa falhar, tentar de novo uma vez; se falhar de novo, explicar em uma frase simples o que aconteceu, o que você fez e o que ela faz agora.
 
@@ -160,7 +160,7 @@ python3 -m venv ~/.video-skill
 
 No Mac, `pyobjc-framework-Vision` dá o Apple Vision pro mapa do rosto (`motor/rosto.py`) e pro mapa de legendas de referências; `yt-dlp` baixa os vídeos escolhidos das redes sociais. Se faltar num Mac já configurado, instalar só o que falta: `~/.video-skill/bin/pip install pyobjc-framework-Vision yt-dlp`. Se não instalar mesmo tentando de novo, o editor funciona assim mesmo (rosto pelo método da cor da pele; vídeos da internet ela coloca na pasta de inserções) — dizer isso em uma frase e seguir. No Mac Intel, avisar com carinho que funciona, só um pouco mais devagar.
 
-### 5. Conectando o seu Google Drive (só quem combinou o Drive com a Amanda; nas outras pastas, pular)
+### 5. Conectando o seu Google Drive (sempre oferecida; ela pode seguir no Mac por agora)
 
 Explicar em duas frases: os vídeos dela ficam no Google Drive (ela sobe pelo navegador, celular ou app) e o editor busca de lá, edita no Mac e devolve o vídeo pronto pro Drive. Pra isso o Mac precisa de uma ferramenta de transporte e de uma autorização dela, **uma vez só**.
 

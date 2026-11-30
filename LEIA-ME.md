@@ -1,16 +1,16 @@
 # Editor de Vídeo
 
-Pipeline de edição de vídeos curtos (Reels/TikTok, 1080×1920) feito em código, orquestrado pelo Claude Code. A edição acontece no seu computador, com os vídeos nas pastas do Mac. Se a Amanda combinou com você o **Google Drive**, os vídeos ficam no seu Drive (você sobe pelo navegador, celular ou app do Drive, e o editado volta pra lá).
+Pipeline de edição de vídeos curtos (Reels/TikTok, 1080×1920) feito em código, orquestrado pelo Claude Code. A edição acontece no seu computador, e os vídeos ficam no seu **Google Drive** (você sobe pelo navegador, celular ou app do Drive, e o editado volta pra lá).
 
 ## Como funciona
 
-Você coloca o vídeo bruto na pasta `brutos` (no Mac, ou no seu Drive se usar o Drive), pede no chat, e o Claude Code edita o vídeo no estilo que você escolher. Tudo acontece numa página do seu navegador (`http://localhost:8787`), com uma aba por etapa: **Escolhas · Mídias · Storyboard · Preview · Entrega** (+ Semana). Você escolhe, aprova e comenta ali; quando aprovar o vídeo, o Claude faz o vídeo final, a capa e a legenda do post.
+Você coloca o vídeo bruto na pasta `brutos` (no seu Google Drive), pede no chat, e o Claude Code edita o vídeo no estilo que você escolher. Tudo acontece numa página do seu navegador (`http://localhost:8787`), com uma aba por etapa: **Escolhas · Mídias · Storyboard · Preview · Entrega** (+ Semana). Você escolhe, aprova e comenta ali; quando aprovar o vídeo, o Claude faz o vídeo final, a capa e a legenda do post.
 
 ## Requisitos
 
 - **App do Claude** (aba Code) — os botões de confirmação do chat dependem dele
 - **macOS** (de preferência com chip Apple: M1, M2…)
-- **Google Drive** (só se a Amanda combinou com você; conectado uma vez, na configuração)
+- **Google Drive** (conectado uma vez, na configuração)
 - **Google Chrome com a extensão do Claude** (opcional: pra buscar fotos e vídeos na internet)
 - Espaço em disco: ~5 GB pros programas e uns 3 GB livres pra fazer um vídeo de 3 min do começo ao fim
 
@@ -21,7 +21,7 @@ A pasta do editor termina em **`.nosync`** de propósito (instalação: `~/Deskt
 ## Primeiro uso
 
 1. Abra esta pasta no Claude Code
-2. Escreva qualquer coisa no chat (ex.: "oi"). O Claude confere sozinho o que falta, instala (ffmpeg, Node.js, Python, HyperFrames), conecta o seu Google Drive se a Amanda combinou isso com você (você só autoriza o acesso uma vez, no navegador), te guia na extensão do Claude no Chrome e cadastra sua marca
+2. Escreva qualquer coisa no chat (ex.: "oi"). O Claude confere sozinho o que falta, instala (ffmpeg, Node.js, Python, HyperFrames), conecta o seu Google Drive (você só autoriza o acesso uma vez, no navegador), te guia na extensão do Claude no Chrome e cadastra sua marca
 
 ## Pastas do projeto
 

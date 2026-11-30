@@ -5982,6 +5982,23 @@ def _():
     sb = open(os.path.join(AQUI, "storyboard.py"), encoding="utf-8").read()
     assert 'ela escolheu \\"Sem título\\" na aba Escolhas, mas o edicao.json tem título' in sb and '"--atualizar" not in sys.argv and _gq' in sb
 
+@teste("editor das clientes: o Google Drive é o de fábrica e oferecido em toda conversa, sem pedir o combinado (Amanda, 2026-11-30)")
+def _():
+    cl = os.path.join(AQUI, "regras", "cliente.md")
+    if AUTORA or not os.path.exists(cl):
+        return      # só o pacote das clientes (do Google Drive) tem o cliente.md
+    c = open(cl, encoding="utf-8").read()
+    assert "o de fábrica deste editor é o **modo Drive**" in c and "### Oferecer o Google Drive enquanto não estiver conectado" in c \
+        and "toda conversa nova e todo vídeo novo" in c and "Seguir no Mac por agora" in c, \
+        "no editor das clientes o Drive é oferecido em toda conversa e todo vídeo, e ela pode seguir no Mac"
+    import lembrar_regras as _LR
+    assert len(_LR.cliente_sempre(RAIZ, limite=10**6)) <= 6000, "a parte Vale em toda resposta do cliente.md passou das 6 mil letras e sairia cortada"
+    assert "**modo local**, o de fábrica" not in c and "só pra quem combinou com a Amanda" not in c, "voltou o Drive só com o combinado"
+    sk = open(os.path.join(RAIZ, ".claude", "skills", "video-editor-configurar", "SKILL.md"), encoding="utf-8").read()
+    assert "A etapa 5 **sempre é oferecida**" in sk and "Seguir no Mac por agora" in sk and "A Amanda combinou o Google Drive comigo" not in sk and "O de fábrica é o **modo local**" not in sk, \
+        "a configuração das clientes oferece o Drive sempre, aceita seguir no Mac e não pergunta do combinado"
+
+
 if __name__ == "__main__":
     hook = "--hook" in sys.argv
     if FALHAS:

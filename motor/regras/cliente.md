@@ -4,7 +4,11 @@
 
 ## Vale em toda resposta
 
-Pipeline de edição de vídeos curtos (Reels/TikTok, 1080×1920) feito em código. Os vídeos ficam nas pastas do Mac (**modo local**) ou no Google Drive da pessoa (**modo Drive**) — seção "Onde ficam os vídeos". Visão de uso: `LEIA-ME.md`. Comandos do motor: `motor/LEIA-ME.md`.
+Pipeline de edição de vídeos curtos (Reels/TikTok, 1080×1920) feito em código. Os vídeos ficam no Google Drive da pessoa (**modo Drive**, o de fábrica deste editor; o Mac guarda a cópia de trabalho) — seção "Onde ficam os vídeos". Visão de uso: `LEIA-ME.md`. Comandos do motor: `motor/LEIA-ME.md`.
+
+### Oferecer o Google Drive enquanto não estiver conectado (obrigatório)
+
+Com **Modo: local** no começo da sessão, oferecer o Google Drive no começo de **toda conversa nova e todo vídeo novo**, com botões **Conectar o Google Drive** / **Seguir no Mac por agora**. Conectar → etapa 5 do `/video-editor-configurar`, clique por clique (vídeo já em `brutos/` sobe com `motor/armazem.py enviar brutos/<nome>`). Seguir no Mac → aceitar sem insistir e editar no modo local; só oferecer de novo na próxima conversa ou vídeo. Nunca perguntar se ela combinou com a Amanda. (Amanda, 2026-11-30.)
 
 ### O sistema não muda nesta pasta (obrigatório)
 
@@ -55,7 +59,7 @@ _audio/musicas/  _audio/efeitos/  _transicoes/   ← biblioteca, pra qualquer pr
 projetos/                     ← decisões de cada vídeo (sempre no Mac)
 ```
 
-**Qual modo:** `config/ambiente.json` com `"configurado": true` e um `"remote"` (ex.: `"gdrive:"`) → **modo Drive** (só as clientes com quem a Amanda combinou o Google Drive e que conectaram no `/video-editor-configurar`); sem isso → **modo local**, o de fábrica (a autora e toda cliente sem Drive). Nunca ligar o Drive sem esse combinado: a etapa do Drive da configuração só roda com o pedido da pessoa ou com o Drive já conectado. O hook de início diz o modo. Quem decide de onde vem e pra onde vai cada arquivo é `motor/armazem.py` — nunca chamar o rclone ou o `drive.py` direto pra mexer em vídeo.
+**Qual modo:** o de fábrica deste editor é o **modo Drive** (Amanda, 2026-11-30: este pacote é o das clientes que usam o Google Drive). Ele está ligado quando o `config/ambiente.json` tem `"configurado": true` e um `"remote"` (ex.: `"gdrive:"`), o que a etapa 5 do `/video-editor-configurar` grava; sem isso a pasta está em **modo local** (vídeos na pasta `brutos` do Mac), e a conexão é oferecida no começo de cada conversa e de cada vídeo, com a opção de seguir no Mac ("Oferecer o Google Drive enquanto não estiver conectado", acima). O hook de início diz o modo. Quem decide de onde vem e pra onde vai cada arquivo é `motor/armazem.py` — nunca chamar o rclone ou o `drive.py` direto pra mexer em vídeo.
 
 **Modo local:** as pastas do Mac são a casa dos vídeos. A pessoa coloca o vídeo em `brutos/`; o editado sai em `editados/`; o backup fica em `_backup/` (lembrar: pra segurança extra, copiar pra um HD externo ou nuvem).
 
@@ -103,7 +107,7 @@ curl -fsSL https://codeload.github.com/loulouia/video-editor-kit/zip/refs/heads/
 tar -xf /tmp/editor.zip --strip-components 1 && rm /tmp/editor.zip
 python3 motor/atualizar.py aplicar        # registra a versão instalada (config/versao.json)
 ```
-Depois o Claude abre a pasta como projeto ativo do Claude Code (pra que os comandos `/video-editor-*` apareçam), orienta a mudar as permissões pra Auto e roda o fluxo do `/video-editor-configurar` (no modo local; o Google Drive só pra quem combinou com a Amanda). Os clientes usam o app do Claude (aba Code): os botões do chat dependem dele.
+Depois o Claude abre a pasta como projeto ativo do Claude Code (pra que os comandos `/video-editor-*` apareçam), orienta a mudar as permissões pra Auto e roda o fluxo do `/video-editor-configurar` (com a conexão do Google Drive oferecida na etapa 5). Os clientes usam o app do Claude (aba Code): os botões do chat dependem dele.
 
 ### Conteúdo do pacote
 O zip do GitHub (repositório `loulouia/video-editor-kit`, ramo `main`) com: `motor/`, `.claude/` (comandos, hook, servidor do dashboard), `CLAUDE.md`, `LEIA-ME.md`, `padroes/` (amanda + amanda-dinamico + basico + topo-livre, com fontes; a Helvetica Now do `amanda` vai com a licença que os clientes recebem). Vai também a chave do app **Editor de video** do Google (`.claude/skills/video-editor-configurar/chave-google-editor.json`, usada pelo `conectar-drive.py`; Amanda, 2026-11-26: "pode ir", mesmo com o repositório público). **Nenhuma marca vai no pacote** (Amanda, 2026-11-21): cada cliente cria a dela no editor, e a atualização nunca mexe na pasta `marcas/` de quem já instalou. **Não vai** (`.gitignore`): `marcas/` (todas), `projetos/`, `config/`, `registro.json`, `semana.json`, as pastas de mídia (`brutos/`, `insercoes/`, `editados/`, `_audio/`, `_transicoes/`, `_backup/`, `_historico/`), as pastas `referencias/` dos padrões e as imagens e vídeos das `analise/` (quadros e vídeos de outros criadores), os padrões que ainda não estão prontos pra clientes (`produzido`); da `analise/` vão só textos e medidas, sem imagens nem vídeos das referências, `.git/`, `.autora`.
