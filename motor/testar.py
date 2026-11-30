@@ -5999,6 +5999,19 @@ def _():
         "a configuração das clientes oferece o Drive sempre, aceita seguir no Mac e não pergunta do combinado"
 
 
+
+@teste("a legenda nunca atrasa a fala: segurar a última palavra não empurra o bloco seguinte (Amanda, 2026-11-30)")
+def _():
+    import config
+    assert config.LEGENDA_ATRASO_MAX <= 0.1, "o bloco seguinte voltou a poder esperar a última palavra (a legenda atrasa a fala)"
+    assert config.legenda_atraso_max({"legenda": {}}) == config.LEGENDA_ATRASO_MAX
+    assert config.legenda_atraso_max({"legenda": {"atraso_max_s": 0.4}}) == config.LEGENDA_ATRASO_MAX, "estilo só pode apertar"
+    assert config.legenda_atraso_max({"legenda": {"atraso_max_s": 0.05}}) == 0.05
+    g = open(os.path.join(AQUI, "gerar.py"), encoding="utf-8").read()
+    assert '_lim.append(pp[n + 1]["a"] + ATR)' in g, "o gerar.py voltou a esticar a última palavra por cima do bloco seguinte"
+    pb = open(os.path.join(os.path.dirname(AQUI), "padroes", "basico", "PLAYBOOK.md"), encoding="utf-8").read()
+    assert "o bloco seguinte nunca espera mais que 0,08 s" in pb and "o bloco seguinte espera esses décimos" not in pb
+
 if __name__ == "__main__":
     hook = "--hook" in sys.argv
     if FALHAS:

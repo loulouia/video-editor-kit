@@ -1,5 +1,8 @@
 # Changelog — Padrão Básico
 
+## 2026-11-30 — a legenda nunca atrasa a fala (Amanda, no teste como aluna: "a palavra criada aparece na tela depois de eu já ter falado no vídeo")
+- Segurar a última palavra do bloco (até 0,4 s) não empurra mais o bloco seguinte: ele entra no máximo 0,08 s depois da fala (motor, `config.LEGENDA_ATRASO_MAX`; vale em toda legenda palavra por palavra). No vídeo de teste: de 77 palavras atrasadas para nenhuma.
+
 ## 2026-11-29 — palavras grandes sem bagunça (Amanda, no teste como aluna: "legendas completamente zoadas, uma aparecendo por cima da outra, com texto em destaque em uppercase... bizarro!")
 - As palavras grandes (palavras em destaque) saem escritas como foram faladas, igual à legenda: `palavras_chave.caixa` "normal" (antes vinham em maiúsculas).
 - A legenda some enquanto a palavra grande está na tela: a última palavra segurada 0,4 s e os blocos divididos ou empurrados não entram mais no tempo dela (correção do motor, vale em toda legenda palavra por palavra).

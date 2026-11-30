@@ -398,6 +398,16 @@ def tem_palavras_destaque(S):
 
 # Efeitos da legenda (Amanda, 2026-11-19): Glow e Negativo em todo estilo de cartão. O estilo Amanda (layouts próprios)
 # tem só o negativo (o motor dela não muda); o narrado não tem nenhum.
+# a legenda nunca atrasa a fala (Amanda, 2026-11-29: "a palavra criada aparece na tela depois de eu já ter falado"):
+# segurar a última palavra de um bloco nunca empurra o bloco seguinte mais que isto (segundos; o olho não percebe).
+# Estilo pode apertar em `legenda.atraso_max_s`. Porta única do gerar.py.
+LEGENDA_ATRASO_MAX = 0.08
+
+
+def legenda_atraso_max(S):
+    return min(LEGENDA_ATRASO_MAX, float((S.get("legenda") or {}).get("atraso_max_s", LEGENDA_ATRASO_MAX)))
+
+
 GLOW_UNIVERSAL = "0 0 4px rgba(255,255,255,.9), 0 0 12px rgba(255,255,255,.65), 0 0 26px rgba(255,255,255,.4)"   # o do Elegante
 OPCAO_GLOW = {"id": "glow", "texto": "Glow na legenda", "explica": "um brilho branco leve em volta das letras"}
 OPCAO_NEGATIVO = {"id": "efeito_negativo", "texto": "Efeito negativo", "explica": "letras que invertem a cor do vídeo atrás"}

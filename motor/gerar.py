@@ -345,14 +345,19 @@ if PP is not None:
     pp = [s for c in pp for s in dividir(c)]
     if len(pp) > antes:
         print(f"ℹ️  {len(pp) - antes} bloco(s) de legenda divididos em menos linhas (não cabiam entre o queixo e a margem de baixo)")
-    # última palavra de cada bloco: fica pelo menos `ultima_palavra_min_s` nítida antes do bloco sair. Na fala rápida
-    # ela piscava 0,1 s; o bloco seguinte espera esses décimos (a legenda pode atrasar um pouco, nunca adiantar a fala).
-    MINU = CAP.get("ultima_palavra_min_s", 0.4)
+    # última palavra de cada bloco: fica até `ultima_palavra_min_s` nítida antes do bloco sair (na fala rápida ela piscava
+    # 0,1 s), mas o bloco seguinte nunca entra mais de `config.legenda_atraso_max` depois da fala dele (Amanda, 2026-11-29:
+    # "a palavra criada aparece na tela depois de eu já ter falado"); a legenda nunca adianta nem atrasa a fala.
+    from config import legenda_atraso_max
+    MINU, ATR = CAP.get("ultima_palavra_min_s", 0.4), legenda_atraso_max(S)
     _tapa = sorted(x for x, _ in blocked)   # palavra grande, texto atrás e título: a legenda nunca entra neles (2026-11-29)
     for n, c in enumerate(pp):
         ult = c["a"] if CAP.get("linha_inteira") else max(c["a"], W[c["j"]]["s"])
         if c["b"] < ult + MINU:
-            c["b"] = r3(max(c["b"], min([D, ult + MINU] + [x for x in _tapa if x >= c["b"] - 0.001])))
+            _lim = [D, ult + MINU] + [x for x in _tapa if x >= c["b"] - 0.001]
+            if n + 1 < len(pp):
+                _lim.append(pp[n + 1]["a"] + ATR)
+            c["b"] = r3(max(c["b"], min(_lim)))
             if n + 1 < len(pp) and pp[n + 1]["a"] < c["b"]:
                 pp[n + 1]["a"] = c["b"]
                 pp[n + 1]["b"] = r3(min(D, max(pp[n + 1]["b"], pp[n + 1]["a"] + 0.2)))
