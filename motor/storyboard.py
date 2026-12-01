@@ -214,6 +214,35 @@ if _ss and os.path.exists(P.path("storyboard/momentos.json")):
     json.dump(E, open(P.path("edicao.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"sons escolhidos por ela aplicados em {len(_ss)} quadro(s) (edicao.json -> efeitos_forcados)")
 
+# EFEITOS escolhidos na fileira "Efeitos" de um quadro "Só você falando" (Amanda, 2026-11-30: como o "Jeito de mostrar"
+# da aba Mídias; painel.json -> storyboard.efeitos = {"<n>": "<id do catálogo>" | "nenhum"}): viram edicao.json ->
+# efeitos_visuais no tempo do quadro antes de refazer (o que estava naquele quadro sai; "nenhum" = sem efeito ali).
+# O prompt "[Efeito: …]" no comentário continua com o Claude (texto, cor), por cima do que ela escolheu aqui.
+_es = (_pn.get("storyboard") or {}).get("efeitos") or {}
+if _es and os.path.exists(P.path("storyboard/momentos.json")):
+    import efeitos_visuais as _EVm
+    _ant = {str(m["n"]): m for m in json.load(open(P.path("storyboard/momentos.json"), encoding="utf-8"))["momentos"]}
+    _ev = [x for x in E.get("efeitos_visuais") or [] if isinstance(x, dict)]
+    for _n, _v in _es.items():
+        _id, _pr = _EVm.escolha(_v)          # "<id>" | "nenhum" | {"id", "params"} (os campos que ela preencheu)
+        _m = _ant.get(str(_n))
+        if not _m or not _m.get("so_falando"):
+            continue
+        if _EVm.no_titulo(E, _m["de"], _m["ate"]):      # o título do vídeo ocupa o espaço acima da cabeça
+            print(f"quadro {_n}: o efeito ficou de fora (o título do vídeo está na tela)")
+            continue
+        if _EVm.com_midia(E, _m["de"], _m["ate"]):      # o vídeo mudou depois do storyboard: o quadro não é mais só ela
+            print(f"quadro {_n}: o efeito ficou de fora (o trecho {_m['de']:.1f}-{_m['ate']:.1f} s agora tem foto ou vídeo)")
+            continue
+        _ev = [x for x in _ev if not (x.get("de", 0) < _m["ate"] - 0.01 and x.get("ate", 0) > _m["de"] + 0.01)]
+        if _id and _id != "nenhum" and _id in _EVm.catalogo():
+            _ev.append(_EVm.item(_id, _m["de"], _m["ate"], _m.get("fala", ""), _pr))
+    E["efeitos_visuais"] = sorted(_ev, key=lambda x: x.get("de", 0))
+    if not E["efeitos_visuais"]:
+        E.pop("efeitos_visuais")
+    json.dump(E, open(P.path("edicao.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(f"efeitos escolhidos por ela aplicados em {len(_es)} quadro(s) (edicao.json -> efeitos_visuais)")
+
 W = json.load(open(P.path("transcricao/aroll.words.json"), encoding="utf-8"))
 OUT = P.path("storyboard"); shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT)
 PY = [sys.executable, "-I"]
@@ -333,6 +362,8 @@ for it in E.get("caixa_topo", []):
 NOME_CARD = {"card": "Foto ou vídeo abaixo de você", "card-pequeno": "Foto pequena abaixo de você",
              "noticia": "Matéria abaixo de você", "tela-cheia": "Foto ou vídeo na tela inteira"}   # português claro na página
 for c in E.get("cards", []):
+    if c.get("jeito") == "B1" or not c.get("arquivo"):   # "só você falando" (sem foto, escolha dela): não é cartão de foto,
+        continue                                          # igual ao gerar.py (2026-11-30: travava com KeyError 'arquivo')
     mom.append((c["de"], c["ate"], NOME_CARD.get(c["tipo"], "Foto ou vídeo"), os.path.basename(c["arquivo"]), origens.get(os.path.basename(c["arquivo"]), "")))
 for t in E.get("topo_mesclado", []):
     mom.append((t["de"], t["ate"], "Fundo mesclado", ", ".join(os.path.basename(x) for x in t["imagens"]), ""))
@@ -417,6 +448,7 @@ QC = P.path("cache/quadros")
 os.makedirs(QC, exist_ok=True)
 _lay_info = json.load(open(P.path("cache/layouts.json"), encoding="utf-8"))["trechos"] if LAYOUTS and os.path.exists(P.path("cache/layouts.json")) else []
 _mt = lambda f: round(os.path.getmtime(f), 3) if os.path.exists(f) else None
+import efeitos_visuais as _EV   # efeitos visuais nos quadros "Só você falando"
 _GER = {k: E.get(k) for k in ("textos", "flash_branco", "final_preto", "legenda_posicao", "legendas_negativo", "titulo", "cards", "keywords",
                                "gancho", "palavras_chave")}   # gancho = título do amanda-dinamico (auditoria 2026-11-17)
 _GER.update({"legenda": S.get("legenda"), "textos_padrao": S.get("textos"), "fonte": S.get("fonte"),
@@ -424,8 +456,8 @@ _GER.update({"legenda": S.get("legenda"), "textos_padrao": S.get("textos"), "fon
              "movimento": P.p.get("movimento"), "mov_js": _mt(os.path.join(AQUI, "movimento.js")),
              "cod": [_mt(os.path.join(AQUI, f)) for f in ("gerar.py", "gerar_layouts.py", "legenda_composta.py", "storyboard.py",
                                                        "gerar_narrado.py", "montar_narrado.py", "efeitos_visuais.py")],
-             "ef_cod": sorted((f, _mt(os.path.join(__import__("efeitos_visuais").PASTA, f))) for f in os.listdir(__import__("efeitos_visuais").PASTA))
-                       if os.path.isdir(__import__("efeitos_visuais").PASTA) else []})
+             "ef_cod": sorted((f, _mt(os.path.join(_EV.PASTA, f))) for f in os.listdir(_EV.PASTA))
+                       if os.path.isdir(_EV.PASTA) else []})
 # a composição pelo CONTEÚDO, não pela data: o gerar.py reescreve o index.html a cada montagem, mesmo igual, e a data nova
 # fazia todos os quadros dos padrões de cartões serem tirados de novo (Amanda, 2026-11-17: "lógica burra")
 def _video_da_comp():
@@ -441,8 +473,11 @@ def _video_da_comp():
         except (OSError, ValueError):
             pass
     return [nome, _mt(os.path.join(P.assets, nome)) if nome else None]
-_COMP_H = hashlib.sha1(open(P.path("composicao/index.html"), "rb").read() + json.dumps(_video_da_comp()).encode()
-                       ).hexdigest() if os.path.exists(P.path("composicao/index.html")) else None
+# a página SEM os efeitos visuais (2026-11-30, "eu mudei POUQUISSIMA COISA NO STORYBOARD, nao precisa remontar tudo!"):
+# um efeito num quadro mudava a impressão da página inteira e refazia os 66 quadros; cada quadro já leva os SEUS efeitos
+# na chave ("ef"), então só os quadros com efeito mudam
+_COMP_H = hashlib.sha1(_EV._sem_efeitos(open(P.path("composicao/index.html"), encoding="utf-8").read()).encode()
+                       + json.dumps(_video_da_comp()).encode()).hexdigest() if os.path.exists(P.path("composicao/index.html")) else None
 def _chave_q(tq):
     seg = next((x.get("chave") for x in _lay_info if x["de"] - 0.001 <= tq < x["ate"] + 0.001), None)
     legs = [l for l in E.get("legendas", []) if W[l[1]]["s"] - 0.5 <= tq <= W[min(l[2], len(W) - 1)]["e"] + 0.6] if W else []
@@ -681,13 +716,25 @@ _SONS = sorted(__import__("efeitos_sonoros").arquivos((_audio_de(S).get("efeitos
 gerais = list(dict.fromkeys(gerais))
 for _p in _rg.avisos_com_problema(dados, gerais):     # o painel.py pronto recusa liberar enquanto houver
     print("[avisos] ATENÇÃO " + _p)
-_EFC = __import__("efeitos_visuais").catalogo()
+_EFC = _EV.catalogo()
 for _d in dados:        # o efeito aplicado no quadro (a página mostra o nome; clicar no quadro toca ele em movimento)
     _ef = next((x for x in E.get("efeitos_visuais") or [] if isinstance(x, dict)       # aparece pelo menos 0,3 s no quadro
                 and min(_d["ate"], x.get("ate", 0)) - max(_d["de"], x.get("de", 0)) >= 0.3), None)
     if _ef:
         _d["efeito"] = (_EFC.get(_ef.get("id")) or {}).get("nome") or _ef.get("id")
-json.dump({"momentos": dados, "avisos_gerais": gerais, "sons_disponiveis": _SONS, "rascunho": False,
+        _d["efeito_id"] = _ef.get("id")
+        _d["efeito_params"] = _ef.get("params") or {}    # os campos que estão no vídeo (a página mostra e compara)
+    if _d.get("so_falando") and _EV.no_titulo(E, _d["de"], _d["ate"]):
+        _d["ef_titulo"] = True   # com o título do vídeo na tela não entra efeito: a fileira diz isso no lugar das opções
+    elif _d.get("so_falando"):   # a fileira "Efeitos" toca o efeito na hora: o lugar fora do rosto e o texto padrão
+        _cx = _EV.caixa(P, _d["de"], _d["ate"])
+        if _cx[3] - _cx[1] < _EV.ALTURA_MIN:
+            _d["ef_sem_espaco"] = True   # o zoom deixa pouco espaço fora do rosto: a fileira diz isso (2026-12-01)
+        else:
+            _d["caixa_efeito"], _d["ef_texto"] = _cx, _EV.texto_padrao(_d.get("fala", ""))
+_EFD = [e for e in _EV.para_pagina()
+        if not (e["precisa_recorte"] and P.p.get("padrao") == "amanda-dinamico")]   # o recorte do estilo Amanda é do motor dele
+json.dump({"momentos": dados, "avisos_gerais": gerais, "sons_disponiveis": _SONS, "efeitos_disponiveis": _EFD, "rascunho": False,
            "video": leve or ("composicao/assets/aroll_comp.mp4" if LAYOUTS else None)},
           open(os.path.join(OUT, "momentos.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 sys.path.insert(0, AQUI)
@@ -704,7 +751,8 @@ if "--atualizar" not in sys.argv:
     for _f in ("composicao/preview.json", "composicao/preview.mp4"):
         if os.path.exists(P.path(_f)):
             os.remove(P.path(_f))
-    marcar(P.dir, "storyboard", "Storyboard pronto pra você ver", conferir="conferindo cada quadro")
+    marcar(P.dir, "storyboard", "Storyboard pronto pra você ver", conferir="conferindo cada quadro",
+           manter_aprovacao="--manter-aprovacao" in sys.argv)   # chamado pelo preview.py: as escolhas dela, já aprovadas
 if "--folha" not in sys.argv:      # padrão: só a página do vídeo; a folha .jpg só com --folha
     print(f"storyboard: {len(dados)} momentos (um por corte) -> aba Storyboard da página do vídeo")
     for x in gerais:

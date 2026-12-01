@@ -112,6 +112,10 @@ def no_rosto(a, b):
     return (min(r[1] for r in rs), max(r[3] for r in rs)) if rs else None
 
 
+# lugar da legenda escolhido nas Escolhas (Amanda, 2026-12-01): config.lugar_legenda move o bloco pronto, só isso
+from config import lugar_legenda as _lugar_leg
+LUG_LEG = (P.p.get("legenda_lugar"), P.p.get("legenda_desloca") or 0)
+
 # ---------- legendas ----------
 out, tl = [], []
 TEXTOS = []   # cada texto como texto (não imagem), pro projeto do CapCut (motor/capcut.py) -> cache/textos.json
@@ -211,6 +215,18 @@ for n, (txt, i, j) in enumerate(L):
         break
     if prob:
         aviso(f"legenda {n} {a:.2f}-{b:.2f} \"{txt}\": sem lugar livre — encostou {'na imagem' if prob == 'imagem' else 'no rosto'}")
+    # LUGAR DA LEGENDA (Amanda, 2026-12-01, pedido nomeando o estilo Amanda: "Sim, mas com cuidado para não quebrar nada do
+    # que já funciona ... deslocando o bloco todo de legenda para cima ou para baixo, e não mudar NADA em como ela é
+    # construída"): o bloco acima já está montado e encaixado como sempre; aqui ele só é movido inteiro (config.lugar_legenda),
+    # parando antes do rosto, das imagens, da área segura e da coluna de ícones. Sem a escolha (ou com a posição que ela
+    # mesma deu a esta legenda) nada muda.
+    if (LUG_LEG[0] or LUG_LEG[1]) and n not in POS:
+        _im = [(o0, o1) for o0, o1, r in obst if not r]
+        _livre = lambda y: (all(y * H + h <= o0 - g or y * H >= o1 + g for o0, o1 in _im)
+                            and (x1c <= SRn + 1 or regras.direita_texto(TELA, y + h / H) * W >= x1c - 1))
+        alvo = _lugar_leg(alvo / H, h / H, rr[0] if rr else None, rr[1] if rr else None, LUG_LEG[0], LUG_LEG[1],
+                          TELA["seguro_topo"], TELA["seguro_base"] - TELA.get("folga_base_texto", 0), TELA["folga_rosto"],
+                          livre=_livre) * H
     dy = alvo - topo
     timing = None
     if composto:

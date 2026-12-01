@@ -18,6 +18,7 @@ from config import Projeto, tempo_legenda, caixa_txt
 import narrado, regras
 
 P = Projeto(sys.argv[1])
+_LUG_D = P.p.get("legenda_desloca") or 0      # lugar da legenda escolhido nas Escolhas: no narrado, só o deslocamento
 S, M, E = P.S, P.M, P.edicao()
 W, H = 1080, 1920
 D = E["duracao"]
@@ -102,6 +103,11 @@ for n, (txt, i, j) in enumerate(L):
     CX, CY = narrado.centro_legenda(S, PX, W, H, _jt)    # Topo/Embaixo: a legenda sai do meio (posicao_jeitos)
     x = CX - total / 2
     topo = CY - PX * 0.5            # meio da altura das letras no centro da legenda
+    if _LUG_D:      # lugar da legenda (2026-12-01): só Cima/Baixo (no narrado não há rosto); a linha pronta, movida inteira
+        _TS = __import__("config").tela_segura(S)
+        topo = __import__("config").lugar_legenda(topo / H, PX / H, None, None, None, _LUG_D, _TS["seguro_topo"],
+            _TS["seguro_base"] - _TS.get("folga_base_texto", 0), _TS["folga_rosto"],
+            livre=lambda y: regras.direita_texto(_TS, y + PX / H) * W >= x + total - 1) * H
     imgs = []
     for o, (p, w) in enumerate(zip(pal, ws)):
         im, pad = desenhar(p)

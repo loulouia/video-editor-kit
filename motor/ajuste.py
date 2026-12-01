@@ -50,6 +50,10 @@ Faixa Vídeo (Amanda, 2026-11-18), todo padrão:
                                        dois pedaços, tempo do vídeo de agora); depois do tirar (os tempos passam pelo que
                                        saiu), um por um na ordem em que ela fez; tudo ligado ao pedaço vai junto
                                        (motor/cortar_video.py -> mover; Amanda 2026-11-18)
+  {"tipo": "video_duplicar", "de": s, "ate": s}                        duplicar esse pedaço: ele entra de novo logo depois
+                                       dele, com tudo o que é dele, e a cópia fica independente (lugares com nome novo);
+                                       depois do tirar e do mover, na ordem em que ela fez (motor/cortar_video.py ->
+                                       duplicar; Amanda 2026-12-01, "Duplicar já salva": o clique já vira o Salvar e refazer)
   {"tipo": "video_devolver", "t": s, "s": s, "lado": "fim"|"inicio"}  só o Claude grava (ajuste.py <pj> devolver …), pelo
                                        comentário dela de palavra comida pelo corte: devolve s segundos do bruto no fim ou no
                                        começo da palavra em t (tempo do vídeo de agora), DENTRO do mesmo Salvar e refazer,
@@ -688,7 +692,7 @@ def _ultimas(rascunho):
     """a última mudança de cada item vale."""
     # a imagem do momento: a sua (midia_sua) e a opção (midia) são a mesma escolha, vale a última (2026-11-25)
     chave = lambda m: ("midia" if m["tipo"] == "midia_sua" else m["tipo"], m.get("i"), m.get("n"), round(m.get("de", -1), 2) if m["tipo"] in ("zoom", "sons", "momento_novo", "video_tirar") else
-                       len(vistos) if m["tipo"] == "video_mover" else
+                       len(vistos) if m["tipo"] in ("video_mover", "video_duplicar") else
                        round(m.get("t0", -1), 2) if m["tipo"] in ("som_mover", "som_tirar") else
                        (round(m.get("t", -1), 2), m.get("lado")) if m["tipo"] == "video_devolver" else
                        m.get("id") if m["tipo"] == "inserto" else None)
@@ -704,7 +708,7 @@ def _ultimas(rascunho):
 def previsao(rascunho, voltar=False):
     """quanto o Salvar e refazer leva, pro aviso da página (C0290, 2026-11-12: só zoom ~35 s; imagem/jeito/lugar ~5,5 min)."""
     pesadas = {"midia", "midia_sua", "jeito", "inteira", "mov_foto", "caixa", "tempo", "titulo_tempo", "video_tirar", "video_mover", "momento_novo",
-               "video_devolver", "inserto"}
+               "video_devolver", "inserto", "video_duplicar"}
     if voltar or any(m.get("tipo") in pesadas for m in rascunho or []):
         return "uns 6 min"
     return "uns 1 min"
@@ -1543,10 +1547,11 @@ def refazer(pj):
         b = _ajuste(P)
         corta = [m for m in rasc if m.get("tipo") == "video_tirar"]
         move = [m for m in rasc if m.get("tipo") == "video_mover"]
+        dup = [m for m in rasc if m.get("tipo") == "video_duplicar"]
         devolve = [m for m in rasc if m.get("tipo") == "video_devolver"]
         insm = [m for m in _ultimas(rasc) if m.get("tipo") == "inserto"]
         with _medir("aplicar as mudanças"):
-            feitas, pede = aplicar(P, [m for m in rasc if m.get("tipo") not in ("video_tirar", "video_mover", "video_devolver", "inserto")])
+            feitas, pede = aplicar(P, [m for m in rasc if m.get("tipo") not in ("video_tirar", "video_mover", "video_devolver", "inserto", "video_duplicar")])
         _checar(P)
         import cortar_video
         tirados = cortar_video.juntar([(m["de"], m["ate"]) for m in corta])
@@ -1568,15 +1573,35 @@ def refazer(pj):
                     mapas.append(cortar_video.mover(Projeto(pj), de, ate, para))     # o projeto lido de novo a cada um
                 feitas += 1
                 _checar(P)
+        # duplicar (2026-12-01): depois do mover, um por um; os tempos de cada um passam pelo que saiu e pelo que mudou de lugar
+        for dp in dup:
+            de, ate = (cortar_video.remapear(dp[k], tirados) for k in ("de", "ate"))
+            for Mx in mapas:
+                de, ate = Mx.maior(de, ate)
+            if ate - de > 0.05:
+                with _medir("duplicar um pedaço"):
+                    try:
+                        mapas.append(cortar_video.duplicar(Projeto(pj), de, ate))
+                        feitas += 1
+                    except (RuntimeError, ValueError) as e:
+                        pede.append(f"não deu pra duplicar o pedaço de {de:.1f} s a {ate:.1f} s: {e}")
+                _checar(P)
         # devolver a palavra comida pelo corte (o Claude, pelo comentário dela): no mesmo Salvar, por último, com o ponto
         # levado pelo que saiu e pelo que mudou de lugar; o vídeo é montado uma vez só (Amanda, 2026-11-24)
+        sp = (_j(P.path("timeline.json"), {}) or {}).get("speed") or 1.0
+        fins = []   # os fins já devolvidos: o vídeo ficou s mais longo depois de cada um, e o começo devolvido no mesmo
+        #             Salvar anda junto (2026-11-30, achado no Mac do cliente Thomaz: "nenhum corte termina logo antes de…")
         for lado in ("fim", "inicio"):
             pts = []
             for dv in [m for m in devolve if (m.get("lado") or "fim") == lado]:
                 t = cortar_video.remapear(float(dv["t"]), tirados)
                 for Mx in mapas:
                     t = Mx.t(t)
+                if lado == "inicio":    # pela mesma conta do cortar_video.devolver: s/velocidade, do ponto do corte em diante
+                    t = round(t + sum(s / sp for tf, s in fins if t > tf - 0.005), 3)
                 pts.append((t, float(dv["s"])))
+            if lado == "fim":
+                fins = list(pts)
             if pts:
                 with _medir("devolver o pedaço da palavra"):
                     (cortar_video.devolver if lado == "fim" else cortar_video.devolver_inicio)(Projeto(pj), pts)
@@ -2009,6 +2034,11 @@ def executar(pj):
         print("DESCARTADO: " + ("o vídeo voltou a como estava antes do Salvar e refazer" if sobra
                                 else "ela descartou as mudanças antes de o trabalho começar; nada mudou no vídeo"))
         return 0
+    if p["tipo"] == "refazer" and not _ajuste(P).get("rascunho"):
+        # só comentários, e nenhum virou mudança no vídeo (uma pergunta, um elogio): nada a montar (2026-12-01)
+        pedidos.atender(P.dir, p["id"], "atendido", "comentários respondidos, sem mudança no vídeo")
+        print("NADA A REFAZER: os comentários não mudaram o vídeo; responder a ela no chat e dar os botões da etapa")
+        return 0
     if p["estado"] == "esperando":
         pedidos.comecar(P.dir, p["id"])
     _PEDIDO.update(id=p["id"], antes=_foto_antes(P))
@@ -2089,9 +2119,15 @@ if __name__ == "__main__":
         sys.exit(executar(pj))
     elif cmd == "devolver":     # ajuste.py <pj> devolver fim:<t>:<s> inicio:<t>:<s> …: entra no próximo Salvar e refazer
         import json_seguro
-        novos = [{"tipo": "video_devolver", "lado": x.split(":")[0], "t": float(x.split(":")[1]), "s": float(x.split(":")[2])}
-                 for x in sys.argv[3:]]
-        assert novos and all(n["lado"] in ("fim", "inicio") for n in novos), "uso: devolver fim:<t>:<s> inicio:<t>:<s>"
+        # os pontos podem vir separados por espaço ou por linha, num argumento só (2026-11-30: o Claude do cliente mandou
+        # tudo junto e o comando parava com "could not convert string to float")
+        try:
+            novos = [{"tipo": "video_devolver", "lado": x.split(":")[0], "t": float(x.split(":")[1]), "s": float(x.split(":")[2])}
+                     for x in " ".join(sys.argv[3:]).split()]
+        except (ValueError, IndexError):
+            sys.exit("uso: devolver fim:<t>:<s> inicio:<t>:<s> … (cada ponto como lado:tempo:segundos)")
+        if not novos or not all(n["lado"] in ("fim", "inicio") for n in novos):
+            sys.exit("uso: devolver fim:<t>:<s> inicio:<t>:<s> … (lado = fim ou inicio)")
         with json_seguro.editar(Projeto(pj).path("painel.json")) as pn:
             aj = pn.setdefault("ajuste", {})
             aj["rascunho"] = (aj.get("rascunho") or []) + novos

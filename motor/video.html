@@ -333,6 +333,12 @@ main{max-width:1500px;margin:0 auto;padding:4px 32px 140px}
 .peso-mais{display:inline-flex;align-items:center;gap:8px;margin-top:12px;border:1px dashed var(--linha2);background:var(--branco);border-radius:999px;padding:10px 16px;font:600 13.5px var(--sans);cursor:pointer;color:var(--tinta)}
 .peso-mais small{font-weight:400;color:var(--tinta3);font-size:12px}
 .peso-mais:hover{border-style:solid}
+/* Lugar da legenda (2026-12-01): os botões Cima e Baixo (o mesmo controle do Tamanho, com o nome escrito) e o
+   deslocamento na prévia do celular: --lugf = quanto a legenda anda, em fração da altura (lugarPrevia) */
+.tam-op.lug-op{width:auto;min-width:92px;padding:0 16px;border-radius:22px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font:600 14px/1 var(--sans)}
+.tam-op.lug-op svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.ph .leg-full > .lsp,.ph .leg-full .cap-pp{margin-top:calc(var(--lugf,0) * 1920px)}
+.ph .ph-leg,.ph .lbp:not([data-un]),.ph .lnp-leg,.ph .lsp-img{margin-top:calc(var(--lugf,0) * 100cqh)}
 .tam-volta{margin-top:10px;border:0;background:none;color:var(--tinta2);text-decoration:underline;font-size:12.5px;cursor:pointer;padding:0}
 .movs-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .mov-op{container-type:inline-size;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;background:var(--branco);border:1px solid var(--linha2);border-radius:16px;
@@ -485,11 +491,23 @@ iframe.midias{width:100%;height:calc(100vh - 250px);min-height:300px;border:0;bo
 .card .fl{color:var(--tinta2);font-style:italic;font-size:12.5px;line-height:1.4}
 .card .al{color:#8a6a10;font-size:12px;font-weight:500}
 .card .al[hidden]{display:none}.card .md.ef{color:var(--tinta);font-weight:500}
+.ef-pills{margin-top:4px}.ef-pills button{font-size:11.5px;padding:5px 10px}.ef-pills button i{font-style:normal;font-size:10px;opacity:.7;margin-left:5px}
+.ef-tit{font-size:12px;color:#5f5a52;margin-top:2px}
+.ef-campos{border:1px solid var(--linha2);border-radius:12px;padding:10px;margin-top:8px;background:var(--branco);display:flex;flex-direction:column;gap:8px}
+.ef-ct{font-size:11px;font-weight:600;color:var(--tinta)}
+.ef-l{display:flex;align-items:center;gap:8px;font-size:12px;color:#5f5a52}.ef-l>span{flex:none;width:44px}
+.ef-l input{flex:1;min-width:0;font:500 12.5px var(--sans);padding:6px 9px;border:1px solid var(--linha2);border-radius:8px;color:var(--tinta);background:#fff}
+.ef-ops{display:flex;flex-wrap:wrap;gap:5px}
+.ef-ops.cor button{width:22px;height:22px;border-radius:50%;background:var(--c);border:1px solid #cfcac2;cursor:pointer;padding:0}
+.ef-ops.cor button.on{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--tinta)}
+.ef-ops.emoji button{font-size:16px;line-height:1;width:30px;height:30px;border-radius:8px;border:1px solid var(--linha2);background:#fff;cursor:pointer;padding:0}
+.ef-ops.emoji button.on{border-color:var(--tinta);box-shadow:inset 0 0 0 1px var(--tinta)}
+.ef-ver{align-self:flex-start;font:500 12px var(--sans);padding:6px 12px;border-radius:999px;border:1.5px solid var(--tinta);background:#fff;color:var(--tinta);cursor:pointer}
+.ef-mudou{text-transform:none;letter-spacing:0;font-weight:600;color:#a4541a;margin-left:4px}.ef-mudou a{color:inherit;text-decoration:underline}
 .biblio-ef{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.7);border:1px solid var(--linha);border-radius:18px;
   padding:12px 14px 12px 18px;margin:0 0 14px;font-size:14px;color:var(--tinta2)}
 .biblio-ef .ic{flex:none;font-size:18px}.biblio-ef b{color:var(--tinta);font-weight:600}.biblio-ef .tx{flex:1;min-width:0}
 .biblio-ef a{flex:none;background:#141414;color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:500;text-decoration:none}
-.biblio-ef .breve{flex:none;font-size:12.5px;color:var(--tinta3,#a6a29c);border:1px dashed var(--linha);border-radius:999px;padding:7px 14px}
 .zlb{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--tinta2);margin-top:10px}
 .som-i{position:relative;display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--linha2);
   font:600 10px/1 Georgia,serif;font-style:italic;color:var(--tinta2);cursor:help;vertical-align:middle;margin-left:6px}
@@ -1647,6 +1665,7 @@ function abaPlano(c, r) {
   if (!P.legado) itens.push(['v_destaque', n => destaqueCard(P, n, AUTO)], ['v_efeitos', n => efeitosCard(P, n, AUTO)]);
   if (!P.legado && !livrePL(P)) itens.push(['v_zooms', n => zoomsCard(P, n, AUTO)]);      // no sem estilo é o item dele
   if (!P.legado) itens.push(['v_cores', n => coresCard(P, n, AUTO)], ['v_fonte', n => fonteCard(P, n, AUTO)], ['v_peso', n => pesoCard(P, n, AUTO)], ['v_tamanho', n => tamanhoCard(P, n, AUTO)], ['v_movimento', n => movimentoCard(P, n, AUTO)], ['v_velocidade', n => velocidadeCard(P, n, AUTO)]);
+  if (!P.legado) itens.push(['v_lugar', n => lugarCard(P, n, AUTO)]);    // lugar da legenda (2026-12-01): todo estilo e o sem estilo
   itens.sort((a, b) => ordemEsc(a[0], P) - ordemEsc(b[0], P));     // a mesma ordem em todo vídeo (ORDEM_ESC)
   // DUAS CAMADAS (Amanda, 2026-11-18): em cima a decisão grande (estilo, título do começo, música, fotos e vídeos); embaixo,
   // fechado em "Personalizar o estilo", tudo que já vem marcado com o do estilo. Fica aberto sozinho quando falta algo lá.
@@ -1690,6 +1709,8 @@ function abaPlano(c, r) {
       if (el.classList.contains('desl')) return;          // estilo sem palavras em destaque: só mostra
       if (el.dataset.efeito) { escolherOpcional(P, el.dataset.efeito, !el.classList.contains('on')); window.__phModo = 'seu'; window.__pop = 'texto'; atualizarPL(c, r); mudouPL('escolha salva'); return; }
       if (el.dataset.zoom) { const Z = Object.assign({}, P.zooms_din), k = el.dataset.zoom; Z[padraoPL(P)] = k === 'sim' ? true : k === 'sem' ? 'sem' : false; P.zooms_din = Z; window.__phModo = 'seu'; atualizarPL(c, r); mudouPL('escolha salva'); return; }
+      if (el.dataset.lugar) { const a = el.dataset.lugar === 'acima';      // lugar da legenda (2026-12-01)
+        P.legenda_lugar = a ? 'acima' : null; P.legenda_desloca = null; window.__phModo = 'seu'; window.__pop = 'texto'; atualizarPL(c, r); mudouPL(a ? 'legenda acima da cabeça' : 'legenda embaixo do queixo'); return; }
       if (el.dataset.dest) { escolherDestaque(P, el.dataset.dest === 'sim'); window.__phModo = 'seu'; atualizarPL(c, r); mudouPL('escolha salva'); return; }
       if (el.dataset.litem) { P.livre = Object.assign({}, P.livre); const v = el.dataset.v;
         P.livre[el.dataset.litem] = el.dataset.litem === 'zooms' ? v === 'sim' : v; window.__phModo = 'seu';
@@ -2141,6 +2162,71 @@ function tamanhoCard(P, num, AUTO) {
       <button class="tam-op" data-d="1" aria-label="aumentar a legenda" ${AUTO || k >= LEG_MAX - 1e-9 ? 'disabled' : ''}>+</button></div>
     ${k !== (PRE(P).legenda_escala ?? 1) && !AUTO ? `<button class="tam-volta">Voltar ao tamanho do estilo</button>` : ''}</div>`;
 }
+// LUGAR DA LEGENDA (Amanda, 2026-12-01: "subir a legenda para acima da cabeça" + "botão cima e baixo, para deslocar a
+// legenda aos pouquinhos"): uma escolha de cada vídeo. P.legenda_lugar = "acima" (sem = embaixo do queixo) e
+// P.legenda_desloca = fração da altura (negativo = pra cima), de passo em passo. A MESMA conta do motor
+// (config.lugar_legenda, no gerar.py); os números vêm do servidor (V.lugar_legenda: área segura, passo, rosto deste vídeo).
+const LUG = () => V.lugar_legenda || {};
+const temLugar = P => !!P && !P.legado;      // todo estilo e o sem estilo (2026-12-01)
+const lugarAcima = P => (LUG().padroes || {})[livrePL(P) ? (SEMEST().base || padraoPL(P)) : padraoPL(P)] !== 'desloca';   // no narrado (só a voz) não há cabeça: só Cima/Baixo
+const lugarPL = P => P && P.legenda_lugar === 'acima' && lugarAcima(P) ? 'acima' : 'baixo';
+const passoLug = () => LUG().passo || .01, maxLug = () => LUG().max || .15;
+const deslocaPL = P => { const v = +(P && P.legenda_desloca) || 0, s = passoLug(); return Math.max(-maxLug(), Math.min(maxLug(), Math.round(v / s) * s)); };
+const pctLug = d => Math.round(Math.abs(d) * 100);
+function lugarTopo(top, h, P) {      // config.lugar_legenda: o bloco pronto só anda, parando antes do rosto e da área segura
+  const L = LUG(), R = lugarAcima(P) ? (L.rosto || {topo: .24, queixo: .46}) : null, f = L.folga ?? .02, st = L.seguro_topo ?? .12, base = L.base ?? .882, d = deslocaPL(P);
+  const noRosto = y => R ? Math.max(0, Math.min(y + h, R.queixo + f) - Math.max(y, R.topo - f)) : 0;
+  const ok = (y, de) => !(y < st - 1e-6 || y + h > base + 1e-6) && (noRosto(y) <= 1e-6 || (de != null && noRosto(y) < noRosto(de) - 1e-9));
+  let ini = top;
+  if (lugarPL(P) === 'acima' && R && ok(R.topo - f - h)) ini = R.topo - f - h;
+  if (!d) return ini;
+  const ps = d > 0 ? .001 : -.001, fim = ini + d; let y = ini;
+  while ((fim - (y + ps)) * ps >= -1e-9 && ok(y + ps, y)) y += ps;
+  return y;
+}
+// a legenda desenhada (estilo Amanda) é uma imagem do tamanho do vídeo: onde estão as letras nela (medido uma vez)
+function letrasImg(im) {
+  if (im.dataset.y1) return [+im.dataset.y0, +im.dataset.y1];
+  if (!im.complete || !im.naturalHeight) return null;
+  const c = document.createElement('canvas'), w = c.width = 108, hh = c.height = 192, x = c.getContext('2d');
+  x.drawImage(im, 0, 0, w, hh); const px = x.getImageData(0, 0, w, hh).data; let y0 = -1, y1 = -1;
+  for (let y = 0; y < hh; y++) for (let k = 0; k < w; k++) if (px[(y * w + k) * 4 + 3] > 40) { if (y0 < 0) y0 = y; y1 = y; break; }
+  if (y0 < 0) return null;
+  im.dataset.y0 = y0 / hh; im.dataset.y1 = (y1 + 1) / hh; return [y0 / hh, (y1 + 1) / hh];
+}
+const ICO_CIMA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';
+const ICO_BAIXO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+function lugarCard(P, num, AUTO) {
+  const tem = temLugar(P), ac = lugarAcima(P), lg = lugarPL(P), d = deslocaPL(P), M = maxLug();
+  const op = (v, txt) => `<div class="esc-op ${tem && lg === v ? 'on' : ''} ${tem ? '' : 'desl'} ${AUTO ? 'auto' : ''}"${tem && !AUTO ? ` data-lugar="${v}"` : ''}><span>${txt}</span></div>`;
+  const ctl = !tem ? '' : `<div class="tam-l"><button class="tam-op lug-op" data-d="-1" aria-label="legenda mais pra cima" ${AUTO || d <= -M + 1e-9 ? 'disabled' : ''}>${ICO_CIMA}Cima</button>
+      <div class="tam-v"><b>${d ? `${pctLug(d)}% pra ${d < 0 ? 'cima' : 'baixo'}` : 'no lugar'}</b><small>${!ac ? 'a partir do lugar do estilo' : lg === 'acima' ? 'a partir de logo acima da cabeça' : 'a partir de logo abaixo do queixo'}</small></div>
+      <button class="tam-op lug-op" data-d="1" aria-label="legenda mais pra baixo" ${AUTO || d >= (lg === 'acima' ? 0 : M) - 1e-9 ? 'disabled' : ''}>${ICO_BAIXO}Baixo</button></div>
+    ${d && !AUTO ? `<button class="tam-volta lug-volta">Voltar pro lugar de partida</button>` : ''}`;
+  return `<div class="esc ent lugar"><h4>${num} · Lugar da legenda</h4><span class="salvo ${tem ? 'on' : ''}">✓ salvo</span>
+    <div class="ex">${!tem ? 'Neste vídeo a legenda tem o lugar do estilo.' : ac ? 'Onde a legenda fica no vídeo todo. A legenda continua igual; Cima e Baixo só empurram o bloco inteiro aos pouquinhos. Ela nunca cobre o seu rosto nem as imagens, nem sai da área segura do Instagram (no momento em que não couber acima da cabeça, ela fica embaixo do queixo). A prévia do celular mostra na hora.'
+      : 'Neste estilo só a sua voz aparece. A legenda continua igual; Cima e Baixo só empurram o bloco inteiro aos pouquinhos, sem sair da área segura do Instagram. A prévia do celular mostra na hora.'}</div>
+    ${ac ? `<div class="esc-ops">${op('baixo', 'Embaixo do queixo')}${op('acima', 'Acima da cabeça')}</div>` : ''}${ctl}</div>`;
+}
+// o celular mostra a legenda no lugar escolhido: mede onde ela está desenhada (sem deslocamento) e aplica a conta do motor
+function lugarPrevia(ph) {
+  const P = (V.painel || {}).plano || {};
+  ph.style.setProperty('--lugf', 0);
+  if (!temLugar(P) || (lugarPL(P) === 'baixo' && !deslocaPL(P))) return;
+  const ns = [...ph.querySelectorAll('.leg-full > .lsp, .leg-full .cap-pp, .lbp:not([data-un]), .ph-leg')];
+  const tr = ns.map(n => n.style.translate); ns.forEach(n => { n.style.translate = ''; });
+  const R = ph.getBoundingClientRect(); if (!R.height) return; let y0 = Infinity, y1 = -Infinity;
+  const junta = (a, b) => { y0 = Math.min(y0, a); y1 = Math.max(y1, b); };
+  ns.forEach(n => { const r = n.getBoundingClientRect(); if (r.height > 0) junta((r.top - R.top) / R.height, (r.bottom - R.top) / R.height); });
+  ns.forEach((n, i) => { n.style.translate = tr[i]; });
+  ph.querySelectorAll('.lsp-img img').forEach(im => { const b = letrasImg(im);      // estilo Amanda: as letras dentro da imagem
+    if (b) junta(b[0], b[1]); else im.addEventListener('load', () => lugarPrevia(ph), {once: true}); });
+  ph.querySelectorAll('.lnp-leg').forEach(n => { const r = n.getBoundingClientRect(), fs = parseFloat(getComputedStyle(n).fontSize) / R.height;
+    const c = (r.top - R.top) / R.height; junta(c - fs * .6, c + fs * .6); });        // narrado: uma linha centrada no lugar do estilo
+  if (!isFinite(y0)) return;
+  const top = y0, h = y1 - y0;
+  ph.style.setProperty('--lugf', (lugarTopo(top, h, P) - top).toFixed(4));
+}
 function movimentoCard(P, num, AUTO) {
   const sel = P.movimento || 'suave';
   return `<div class="esc ent"><h4>${num} · Movimento do texto</h4><span class="salvo ${'movimento' in P ? 'on' : ''}">✓ salvo</span>
@@ -2170,7 +2256,7 @@ function amostraHTML(P) {
   // nunca em cima da legenda (a mesma conta da miniatura, padroes_escolha.assinatura): nos estilos de cartões a foto desvia
   // pra baixo da legenda; nos outros, diminui pra caber acima dela
   let legDy = 0;      // a legenda desce pra baixo da imagem enquanto ela aparece (como a montagem e a miniatura)
-  if (c && !j.cheia && A.leg_centro) { const b0 = A.leg_centro * 100 - 5, b1 = A.leg_centro * 100 + 5, h = c[3] - c[1], w = c[2] - c[0], cx = (c[0] + c[2]) / 2;
+  if (c && !j.cheia && A.leg_centro && !(temLugar(P) && lugarPL(P) === 'acima')) { const b0 = A.leg_centro * 100 - 5, b1 = A.leg_centro * 100 + 5, h = c[3] - c[1], w = c[2] - c[0], cx = (c[0] + c[2]) / 2;
     if (c[1] < b1 && c[3] > b0) {
       if (A.cartoes && 86 - (b1 + 1) >= .5 * h) { const k = Math.min(1, (86 - (b1 + 1)) / h); c = [cx - w * k / 2, b1 + 1, cx + w * k / 2, b1 + 1 + h * k]; }
       else { const k = Math.max(.75, (b0 - 2 - c[1]) / h); c = [cx - w * k / 2, c[1], cx + w * k / 2, c[1] + h * k];
@@ -2310,7 +2396,12 @@ function ligarVisuais(c, r, P) {
     const nv = Math.round(Math.min(mx, Math.max(mn, velPL(P) + (+el.dataset.d) * ps)) * 100) / 100;
     velGrava(nv); refaz(`velocidade ${fmtV(nv)}`, 'texto'); });
   c.querySelectorAll('.vel-volta').forEach(el => el.onclick = () => { velGrava(velBase(P)); refaz('velocidade do estilo', 'texto'); });
-  c.querySelectorAll('.tam-volta:not(.peso-volta):not(.vel-volta)').forEach(el => el.onclick = () => { P.legenda_escala = PRE(P).legenda_escala ?? 1; refaz('legenda no tamanho do estilo', 'texto'); });
+  c.querySelectorAll('.lug-op').forEach(el => el.onclick = () => {     // depois do .tam-op: este vale (o botão também é .tam-op)
+    const M = maxLug(), teto = lugarPL(P) === 'acima' ? 0 : M;     // acima da cabeça: pra baixo só até o ponto de partida (o rosto)
+    const nv = Math.round(Math.max(-M, Math.min(teto, deslocaPL(P) + (+el.dataset.d) * passoLug())) * 100) / 100;
+    P.legenda_desloca = nv || null; refaz(nv ? `legenda ${pctLug(nv)}% pra ${nv < 0 ? 'cima' : 'baixo'}` : 'legenda no lugar de partida', 'texto'); });
+  c.querySelectorAll('.lug-volta').forEach(el => el.onclick = () => { P.legenda_desloca = null; refaz('legenda no lugar de partida', 'texto'); });
+  c.querySelectorAll('.tam-volta:not(.peso-volta):not(.vel-volta):not(.lug-volta)').forEach(el => el.onclick = () => { P.legenda_escala = PRE(P).legenda_escala ?? 1; refaz('legenda no tamanho do estilo', 'texto'); });
   c.querySelectorAll('.peso-op').forEach(el => el.onclick = () => {
     const I = infoFonte(P), w = pesoPV(P, I.base), ps = pesosFonte(I);
     const alvo = +el.dataset.d > 0 ? (ps.find(p => p > w) ?? w) : (ps.slice().reverse().find(p => p < w) ?? w);
@@ -2396,14 +2487,14 @@ addEventListener('keydown', e => { if (e.key === 'Escape') fecharSeletor(); });
 // Ordem dos cartões da aba Escolhas (Amanda, 2026-11-13): padrão, título do começo, fonte, estilo da legenda, opcionais,
 // cores, movimento do texto, filtro, música, efeitos sonoros, fotos e vídeos. v_* = cartões visuais (cores, fonte, movimento).
 // Pergunta nova que não está aqui vai pro fim. O painel "Suas escolhas" segue a mesma ordem.
-const ORDEM_ESC = ['padrao', 'l_zooms', 'l_layout', 'v_zooms', 'v_velocidade', 'gancho', 'fonte', 'v_fonte', 'v_peso', 'legenda_estilo', 'v_tamanho', 'v_efeitos', 'opcionais', 'v_cores', 'v_movimento', 'filtro', 'musica', 'efeitos', 'midias', 'v_destaque'];   // velocidade logo abaixo do estilo (Amanda, 2026-11-18)
+const ORDEM_ESC = ['padrao', 'l_zooms', 'l_layout', 'v_zooms', 'v_velocidade', 'gancho', 'fonte', 'v_fonte', 'v_peso', 'legenda_estilo', 'v_tamanho', 'v_lugar', 'v_efeitos', 'opcionais', 'v_cores', 'v_movimento', 'filtro', 'musica', 'efeitos', 'midias', 'v_destaque'];   // velocidade logo abaixo do estilo (Amanda, 2026-11-18)
 // SEM ESTILO (Amanda, 2026-11-19: "eu NUNCA te pedi para remover as variáveis de legendas: fontes, efeitos de legenda,
 // tamanho da fonte, grossura da fonte"): logo abaixo do Estilo da legenda, à vista, tudo que muda a legenda — fonte,
 // detalhes da fonte, os efeitos de legenda do estilo escolhido, tamanho, cores e movimento; depois zooms e layout.
 const tituloQ = (q, P) => q.titulo;      // (o título de cada pergunta; ponto único se um dia precisar trocar)
-const ORDEM_LIVRE = ['padrao', 'fonte', 'v_fonte', 'v_peso', 'legenda_estilo', 'v_tamanho', 'v_efeitos', 'v_cores', 'v_movimento', 'l_zooms', 'l_layout',
+const ORDEM_LIVRE = ['padrao', 'fonte', 'v_fonte', 'v_peso', 'legenda_estilo', 'v_tamanho', 'v_lugar', 'v_efeitos', 'v_cores', 'v_movimento', 'l_zooms', 'l_layout',
   'gancho', 'musica', 'midias', 'v_destaque', 'v_velocidade', 'opcionais', 'filtro', 'efeitos'];
-const LEG_VARS = ['fonte', 'v_fonte', 'v_peso', 'legenda_estilo', 'v_tamanho', 'v_efeitos', 'v_cores', 'v_movimento'];
+const LEG_VARS = ['fonte', 'v_fonte', 'v_peso', 'legenda_estilo', 'v_tamanho', 'v_lugar', 'v_efeitos', 'v_cores', 'v_movimento'];
 const LEG_PERGUNTAS = ['legenda_estilo'];     // perguntas de cada estilo que são da legenda: no sem estilo, as do estilo da legenda
 const ordemEsc = (id, P) => { const O = livrePL(P) ? ORDEM_LIVRE : ORDEM_ESC; const i = O.indexOf(id); return i < 0 ? O.length : i; };
 // som da prévia do celular: ela ouve a própria fala e vê a legenda de cada padrão no tempo dela (fica ligado ao trocar de padrão)
@@ -2658,6 +2749,7 @@ function ajustarPrevia(root) {
   const ph = (root || document).querySelector('.esc-prev .ph'); if (!ph) return;
   const Hh = ph.clientHeight, Wv = Hh * .5625, k = Hh / 1920, cv = ajustarPrevia.cv || (ajustarPrevia.cv = document.createElement('canvas').getContext('2d'));
   ph.querySelectorAll('.lsp-full').forEach(x => x.style.setProperty('--tk', ph.clientHeight / 1920));
+  requestAnimationFrame(() => lugarPrevia(ph));      // lugar da legenda (2026-12-01): depois de as linhas serem encaixadas
   if (typeof capLayoutPP === 'function') ph.querySelectorAll('.lbp-pp').forEach(b => montarBlocoMotor(b, cv));
   ph.querySelectorAll('.tit-enc').forEach(box => {
     let ls = [...box.querySelectorAll('.tf')]; if (!ls.length) return;
@@ -2831,6 +2923,7 @@ function resumoEscolhas(P) {
     ['v_fonte', `<div class="res-l"><span>Fonte</span><b>${esc(fmar ? fmar.nome : 'do estilo')}</b></div>`],
     ['v_peso', `<div class="res-l"><span>Detalhes da fonte</span><b>${pesoPV(P, infoFonte(P).base)}${italicoPV(P) ? ' · itálico' : ''} · ${(CAIXAS_PV.find(c => c[0] === caixaPL(P)) || [])[1]}</b></div>`],
     ['v_tamanho', `<div class="res-l"><span>Tamanho da legenda</span><b>${Math.round(escLeg(P) * 100)}%</b></div>`],
+    ...(P.legado ? [] : [['v_lugar', `<div class="res-l"><span>Lugar da legenda</span><b>${(!lugarAcima(P) ? 'Do estilo' : lugarPL(P) === 'acima' ? 'Acima da cabeça' : 'Embaixo do queixo') + (deslocaPL(P) ? ` · ${pctLug(deslocaPL(P))}% pra ${deslocaPL(P) < 0 ? 'cima' : 'baixo'}` : '')}</b></div>`]]),
     ['v_movimento', `<div class="res-l"><span>Movimento</span><b>${esc((MOVS.find(m => m[0] === (P.movimento || 'suave')) || [])[1] || '')}</b></div>`],
     ['v_velocidade', `<div class="res-l"><span>Velocidade da fala</span><b>${fmtV(velPL(P))}</b></div>`]];
   if (!P.legado && !livrePL(P)) vis.push(['v_zooms', `<div class="res-l"><span>Zooms</span><b>${semZoom(P) ? 'Sem zoom' : zoomsTipo(P) === 'sempre' ? 'Com zooms' : zoomsDin(P) ? 'Dinâmicos' : 'Do estilo'}</b></div>`]);
@@ -3238,7 +3331,7 @@ function abaStoryboard(c, r) {
   const temZoom = S.momentos.some(m => m.zoom);
   c.innerHTML = cabecalho('storyboard') + bancoEfeitos() + ger + (temZoom ? comoLer() : '') + `${S.rascunho ? '<p class="nota-rasc">Rascunho: você ainda aparece num retângulo — o recorte do fundo entra no preview. Clique num quadro pra ver o trecho tocando.</p>' : '<p class="nota-rasc">Clique num quadro pra ver o trecho tocando.</p>'}
   <div class="grade">${S.momentos.map(m => `
-    <div class="card ent ${m.avisos.length ? 'alerta' : ''} ${(P.zooms || {})[m.n] || (P.sons || {})[m.n] || (P.trocas || {})[m.n] || unirDe(P, m) ? 'mudou' : ''}">
+    <div class="card ent ${m.avisos.length ? 'alerta' : ''} ${mudouSB(P, m.n) || unirDe(P, m) ? 'mudou' : ''}">
       <div class="q" style="background-image:url('${arq(m.quadro)}')" onclick="tocar(${m.de},${m.ate})">${IG()}<span class="num">Quadro ${m.n}</span><span class="play">▶ ${fmt(m.de)}–${fmt(m.ate)}</span></div>
       <div class="i"><div class="tt">${esc(m.titulo)}</div>
         ${m.midias.length ? `<div class="md">${esc(m.midias.join(' · '))}</div>` : ''}
@@ -3246,6 +3339,7 @@ function abaStoryboard(c, r) {
         <div class="fl">“${esc(m.fala)}”</div>
         ${m.avisos.map(a => `<div class="al">⚠ ${escE(a)}</div>`).join('')}
         ${m.zoom ? zoomBotoes(m, (P.zooms || {})[m.n]) : ''}
+        ${efeitosBotoes(m, P)}
         ${(P.respostas || {})[m.n] ? `<div class="resp"><b>Claude:</b> ${esc(P.respostas[m.n])}</div>` : ''}
         ${(V.alternativas || {})[m.n] ? outrasOpcoes(m.n, (P.trocas || {})[m.n]) : ''}
         ${m.sons ? `<div class="sons" data-n="${m.n}">${sonsChips(m.n, ((P.sons || {})[m.n] || m.sons))}</div>` : ''}
@@ -3260,12 +3354,12 @@ function abaStoryboard(c, r) {
   c.querySelectorAll('textarea').forEach(t => t.onchange = async () => {
     const p = V.painel.storyboard = V.painel.storyboard || {notas: {}}; p.notas = p.notas || {};
     if (t.value.trim()) p.notas[t.dataset.n] = t.value.trim(); else delete p.notas[t.dataset.n];
-    p.aprovado = null; await salvar({storyboard: p}); toast('comentário salvo — clique em Enviar comentários quando terminar'); rodapeSB(r, p);
+    p.aprovado = null; await salvar({storyboard: p}); toast('comentário salvo — clique em Enviar ajustes quando terminar'); rodapeSB(r, p);
   });
   rodapeSB(r, P);
 }
 // "Outras opções" de cada quadro: as outras mídias que achei pro mesmo lugar e outros layouts que cabem no trecho.
-// Escolher uma = mudança (Enviar comentários); o Claude aplica (baixa a mídia se precisar) e refaz o storyboard.
+// Escolher uma = mudança (Enviar ajustes ou Aprovar storyboard); o Claude aplica (baixa a mídia se precisar) e refaz o storyboard.
 function outrasOpcoes(n, esc_) {
   const A = V.alternativas[n], tot = A.midias.length + A.layouts.length;
   const th = t => /^https?:/.test(t) ? t : arq(t);
@@ -3309,8 +3403,8 @@ async function escolherTroca(n, t) {
   const box = card.querySelector('.alt-link');
   box.outerHTML = '<span id="alt-tmp"></span>'; card.querySelector('.alt').remove();
   document.getElementById('alt-tmp').outerHTML = outrasOpcoes(n, p.trocas[n]);
-  card.classList.toggle('mudou', !!(p.trocas[n] || (p.zooms || {})[n] || (p.sons || {})[n]));
-  await salvar({storyboard: p}); toast(igual ? 'opção desmarcada' : 'opção escolhida — clique em Enviar comentários quando terminar');
+  card.classList.toggle('mudou', mudouSB(p, n));
+  await salvar({storyboard: p}); toast(igual ? 'opção desmarcada' : 'opção escolhida — ' + fimSB(p));
   rodapeSB(document.getElementById('acao'), p);
 }
 // efeitos sonoros de cada cartão (só com o opcional "Efeitos sonoros"): 🔊 som ✕ tira; "+ som" põe outro
@@ -3338,8 +3432,8 @@ async function mudarSom(n, som, por) {
   p.aprovado = null;
   const box = document.querySelector(`.sons[data-n="${n}"]`);
   box.innerHTML = sonsChips(n, lista);
-  box.closest('.card').classList.toggle('mudou', !!(p.sons[n] || (p.zooms || {})[n]));
-  await salvar({storyboard: p}); toast(por ? 'som colocado — clique em Enviar comentários quando terminar' : 'som tirado — clique em Enviar comentários quando terminar');
+  box.closest('.card').classList.toggle('mudou', mudouSB(p, n));
+  await salvar({storyboard: p}); toast(por ? 'som colocado — ' + fimSB(p) : 'som tirado — ' + fimSB(p));
   rodapeSB(document.getElementById('acao'), p);
 }
 // zoom de cada quadro em que ela aparece falando: o que o sistema escolheu vem marcado; trocar = vale só pra este vídeo
@@ -3367,8 +3461,8 @@ async function trocarZoom(n, campo, valor) {
   const card = document.querySelector(`.card textarea[data-n="${n}"]`).closest('.card');
   card.querySelectorAll('.zops')[campo === 'corte' ? 0 : 1].querySelectorAll('.zop').forEach(el =>
     el.classList.toggle('on', (el.getAttribute('onclick') || '').includes(`'${campo}','${valor}'`)));
-  card.classList.toggle('mudou', !!(p.zooms[n] || (p.sons || {})[n]));
-  await salvar({storyboard: p}); toast('zoom trocado — clique em Enviar comentários quando terminar');
+  card.classList.toggle('mudou', mudouSB(p, n));
+  await salvar({storyboard: p}); toast('zoom trocado — ' + fimSB(p));
   rodapeSB(document.getElementById('acao'), p);
 }
 function comoLer() {
@@ -3384,19 +3478,144 @@ function fecharComo() { try { localStorage.setItem('comoLerZoom', '1'); } catch 
 function abrirComo(b) { try { localStorage.removeItem('comoLerZoom'); } catch (e) {} b.outerHTML = comoLer(); }
 // UNIR QUADROS NO STORYBOARD (Amanda, 2026-11-18): quadros vizinhos dela falando, SEM mídia, viram um corte só (sem troca
 // de zoom entre eles; fica o zoom do primeiro). Vale também quando ela escolheu "só eu falando". Quadro com foto ou vídeo
-// não se une aqui: o link leva pra aba Mídias, onde ela une os momentos. Conta como mudança (Enviar comentários);
+// não se une aqui: o link leva pra aba Mídias, onde ela une os momentos. Conta como mudança (Enviar ajustes ou Aprovar storyboard);
 // o storyboard.py grava em edicao.json -> quadros_unidos e o motor não corta dentro.
 // EFEITOS (Amanda, 2026-11-25): ela copia o prompt no banco de efeitos e cola no comentário de um quadro "Só você falando";
 // todo prompt do banco começa com "[Efeito: nome]" — é assim que a página conta e o Claude reconhece (motor/efeitos_visuais.py)
 const LINK_EFEITOS = '';
 const temEfeito = t => /\[\s*efeito\s*:/i.test(t || '');
-const nEfeitosSB = P => Object.values(P.notas || {}).filter(temEfeito).length;
-function bancoEfeitos() {
-  return `<div class="biblio-ef"><span class="ic">✨</span><span class="tx"><b>Banco de efeitos</b> · copie o prompt de um efeito e cole no comentário de um quadro “Só você falando”</span>
-    ${LINK_EFEITOS ? `<a href="${LINK_EFEITOS}" target="_blank" rel="noopener">Abrir o banco ↗</a>` : '<span class="breve">em breve</span>'}</div>`;
+const nEfeitosSB = P => new Set(Object.keys(P.notas || {}).filter(n => temEfeito(P.notas[n]))
+  .concat(Object.keys(P.efeitos || {}).filter(n => efId(P.efeitos[n]) !== 'nenhum'))).size;
+const mudouSB = (P, n) => !!((P.zooms || {})[n] || (P.sons || {})[n] || (P.trocas || {})[n] || (P.efeitos || {})[n] !== undefined);
+// FILEIRA "EFEITOS" (Amanda, 2026-11-30: "seguindo a lógica que é usada para 'Jeito de mostrar' na aba Mídias"): em cada
+// quadro "Só você falando", "Nenhum" + os efeitos do catálogo (momentos.json -> efeitos_disponiveis). O que está no vídeo
+// leva "agora"; trocou, "você mudou · voltar ao de antes". Clicar toca o quadro com o efeito NA HORA sobre o vídeo dela
+// (a mesma função js que monta o vídeo final, no lugar acima da cabeça: caixa_efeito). Conta como mudança (Enviar
+// comentários); o storyboard.py grava em edicao.json -> efeitos_visuais. O prompt no comentário continua valendo.
+const EF_DISP = () => (V.storyboard && V.storyboard.efeitos_disponiveis) || [];
+const efCat = id => EF_DISP().find(e => e.id === id);
+// painel.json -> storyboard.efeitos["<n>"]: "nenhum" | {id, params} ("<id>" sozinho em gravação antiga)
+const efId = v => (v && typeof v === 'object') ? v.id : v;
+// a escolha do quadro: a que ela mudou aqui, ou a que está no vídeo
+function efAtual(m, P) {
+  const v = (P.efeitos || {})[m.n];
+  if (v === undefined) return {id: m.efeito_id || 'nenhum', params: m.efeito_params || {}, pend: false};
+  return {id: efId(v), params: (v && v.params) || {}, pend: true};
+}
+// os campos como vão pro vídeo: a MESMA conta do motor (efeitos_visuais.limpar_params): texto sem espaço sobrando, até o
+// máximo, vazio = o começo da fala; cor e emoji só os da lista, senão o padrão do efeito
+function efParams(m, id, params) {
+  const E = efCat(id), o = {}; if (!E) return o;
+  for (const c of E.campos || []) {
+    const v = (params || {})[c.chave], pd = (E.padrao || {})[c.chave];
+    if (c.tipo === 'texto') {
+      const t = Array.from(String(v || '').split(/\s+/).filter(Boolean).join(' ')).slice(0, c.max || 40).join('').trim();
+      o[c.chave] = t || (E.texto_da_fala ? (m.ef_texto || '') : (pd || ''));
+    } else if (c.tipo === 'cor') o[c.chave] = (E.cores || []).some(x => x[0] === v) ? v : (pd || '#FFFFFF');
+    else if (c.tipo === 'emoji') o[c.chave] = (c.opcoes || []).includes(v) ? v : pd;
+  }
+  return o;
+}
+// o mesmo efeito e os mesmos campos que já estão no vídeo = nada mudou neste quadro
+const efIgualVideo = (m, id, pr) => id === (m.efeito_id || 'nenhum')
+  && (id === 'nenhum' || JSON.stringify(efParams(m, id, pr)) === JSON.stringify(efParams(m, id, m.efeito_params || {})));
+function efeitosBotoes(m, P) {
+  if (!m.so_falando || !EF_DISP().length) return '';
+  if (m.ef_titulo || m.ef_sem_espaco) return `<div class="ef-bloco" data-n="${m.n}"><div class="zlb">Efeitos</div><div class="ef-tit">${m.ef_titulo
+    ? 'Aqui o título do vídeo está na tela, no lugar do efeito.' : 'Aqui o zoom deixa pouco espaço fora do seu rosto. Pra usar um efeito, escolha Sem zoom neste quadro.'}</div></div>`;
+  const agora = m.efeito_id || 'nenhum', at = efAtual(m, P);
+  const ops = [{id: 'nenhum', nome: 'Nenhum', explica: 'só você falando, sem efeito'}].concat(EF_DISP());
+  return `<div class="ef-bloco" data-n="${m.n}"><div class="zlb">Efeitos${at.pend ? ` <span class="ef-mudou">você mudou · <a href="#" onclick="voltarEfeito(${m.n});return false">voltar ao de antes</a></span>` : ''}</div>
+    <div class="aj-pills ef-pills" data-n="${m.n}">${ops.map(e => `<button class="${e.id === at.id ? 'on' : ''}" title="${escE(e.explica || e.nome)}"
+      onclick="escolherEfeito(${m.n},'${esc(e.id)}')">${esc(e.nome)}${e.id === agora && at.pend ? '<i>agora</i>' : ''}</button>`).join('')}</div>
+    ${at.id !== 'nenhum' ? camposEfeito(m, at) : ''}</div>`;
+}
+// "O que vai aparecer" (Amanda, 2026-11-30: "deixar o usuário definir o que ele vai animar"): os campos do efeito
+// (catálogo -> campos), já preenchidos; o vídeo sai exatamente com eles
+function camposEfeito(m, at) {
+  const E = efCat(at.id); if (!E || !(E.campos || []).length) return '';
+  const pr = efParams(m, at.id, at.params);
+  return `<div class="ef-campos"><div class="ef-ct">O que vai aparecer</div>${E.campos.map(c => {
+    if (c.tipo === 'texto') return `<label class="ef-l" title="${escE(c.dica || '')}"><span>${esc(c.rotulo)}</span>
+      <input type="text" maxlength="${c.max || 40}" value="${esc(pr[c.chave] || '')}" placeholder="${esc(m.ef_texto || '')}"
+        onkeydown="if(event.key==='Enter')this.blur()" onchange="mudarCampoEf(${m.n},'${c.chave}',this.value)"></label>`;
+    const ops = c.tipo === 'cor' ? (E.cores || []) : (c.opcoes || []).map(x => [x, x]);
+    return `<div class="ef-l"><span>${esc(c.rotulo)}</span><div class="ef-ops ${c.tipo}">${ops.map(([v, nome]) =>
+      `<button class="${v === pr[c.chave] ? 'on' : ''}" title="${escE(nome)}" onclick="mudarCampoEf(${m.n},'${c.chave}','${esc(v)}')"
+        ${c.tipo === 'cor' ? `style="--c:${esc(v)}"` : ''}>${c.tipo === 'cor' ? '' : esc(v)}</button>`).join('')}</div></div>`;
+  }).join('')}<button class="ef-ver" onclick="tocarQuadroEf(${m.n})">▶ ver como fica</button></div>`;
+}
+function redesenharEf(m, p) {
+  const b = document.querySelector(`.ef-bloco[data-n="${m.n}"]`); if (!b) return;
+  const tmp = document.createElement('div'); tmp.innerHTML = efeitosBotoes(m, p); b.replaceWith(tmp.firstElementChild);
+}
+// grava a escolha do quadro (igual ao vídeo = some da lista de mudanças)
+async function gravarEf(m, id, params, msg, tocarJa) {
+  const p = V.painel.storyboard = V.painel.storyboard || {notas: {}};
+  p.efeitos = p.efeitos || {};
+  if (efIgualVideo(m, id, params)) delete p.efeitos[m.n];
+  else p.efeitos[m.n] = id === 'nenhum' ? 'nenhum' : {id, params: efParams(m, id, params)};
+  p.aprovado = null;
+  redesenharEf(m, p);
+  document.querySelector(`.card textarea[data-n="${m.n}"]`).closest('.card').classList.toggle('mudou', mudouSB(p, m.n));
+  if (tocarJa) tocar(m.de, m.ate);       // toca o quadro com o efeito, na hora (dentro do clique dela)
+  await salvar({storyboard: p});
+  toast(msg + ' — ' + fimSB(p));
+  rodapeSB(document.getElementById('acao'), p);
+}
+function escolherEfeito(n, id) {
+  const m = V.storyboard.momentos.find(x => x.n === n);
+  const pr = id === (m.efeito_id || 'nenhum') ? (m.efeito_params || {}) : {};   // voltou pro que está no vídeo: os campos dele
+  return gravarEf(m, id, pr, id === 'nenhum' ? 'sem efeito neste quadro' : 'efeito escolhido', true);
+}
+function voltarEfeito(n) {
+  const m = V.storyboard.momentos.find(x => x.n === n);
+  return gravarEf(m, m.efeito_id || 'nenhum', m.efeito_params || {}, 'voltou ao de antes', false);
+}
+function mudarCampoEf(n, chave, valor) {
+  const m = V.storyboard.momentos.find(x => x.n === n), at = efAtual(m, V.painel.storyboard || {});
+  const pr = Object.assign(efParams(m, at.id, at.params), {[chave]: valor});
+  return gravarEf(m, at.id, pr, 'efeito ajustado', chave !== 'texto');   // texto: toca no "ver como fica" (ela pode seguir escrevendo)
+}
+function tocarQuadroEf(n) { const m = V.storyboard.momentos.find(x => x.n === n); tocar(m.de, m.ate); }
+// a prévia do efeito no tocador do quadro: o efeito escolhido e ainda não aplicado entra na composição só na tela
+// (nada muda no vídeo), e o efeito que já estava naquele quadro some enquanto isso
+let EFPREV = null;
+function efPreviaDoTrecho(a) {
+  const m = (V.storyboard.momentos || []).find(x => Math.abs(x.de - a) < 0.01);
+  const v = m && ((V.painel.storyboard || {}).efeitos || {})[m.n];
+  if (!m || v === undefined) return null;
+  const id = efId(v), E = efCat(id);
+  return {de: m.de, ate: m.ate, id, nome: E ? E.nome : 'Nenhum', E, caixa: m.caixa_efeito,
+          params: E ? Object.assign({}, E.padrao, efParams(m, id, (v && v.params) || {})) : {}};
+}
+function efPrevia(k) {
+  const f = document.getElementById('dviva'); let w, doc;
+  try { w = f.contentWindow; doc = w.document; } catch (e) { return; }
+  if (!doc || !doc.getElementById('root')) return;
+  doc.querySelectorAll('.ef-previa').forEach(x => x.remove());
+  doc.querySelectorAll('.clip.efeito').forEach(x => { x.style.display = ''; });
+  const P_ = EFPREV; if (!P_) return;
+  doc.querySelectorAll('.clip.efeito').forEach(x => { const a = +x.dataset.start, b = a + +x.dataset.duration;
+    if (a < P_.ate - 0.01 && b > P_.de + 0.01) x.style.display = 'none'; });
+  if (P_.id === 'nenhum' || !P_.E || !P_.caixa) return;
+  const tl = (w.__timelines || {}).main;
+  if (!tl) { if ((k || 0) < 30) setTimeout(() => efPrevia((k || 0) + 1), 200); return; }   // a linha do tempo chega depois da fonte
+  w.EFEITOS = w.EFEITOS || {};
+  { const s = doc.createElement('script'); s.textContent = P_.E.js; doc.head.appendChild(s); }   // sempre a versão de agora (a composição pode ter uma antiga)
+  const c = P_.caixa, el = doc.createElement('div'), cam = doc.getElementById('cam');
+  el.className = 'ef-previa';
+  el.style.cssText = `position:absolute;left:${c[0] * 100}%;top:${c[1] * 100}%;width:${(c[2] - c[0]) * 100}%;height:${(c[3] - c[1]) * 100}%;pointer-events:none`;
+  if (cam && cam.parentNode) cam.parentNode.insertBefore(el, cam.nextSibling); else doc.getElementById('root').appendChild(el);
+  try { w.EFEITOS[P_.id](el, P_.params, P_.de, P_.ate - P_.de, tl); } catch (e) { el.remove(); }
+}
+function bancoEfeitos() {     // sem o banco ainda (LINK_EFEITOS vazio), nada de "em breve" na página: só a fileira
+  if (!EF_DISP().length && !LINK_EFEITOS) return '';
+  return `<div class="biblio-ef"><span class="ic">✨</span><span class="tx"><b>Efeitos</b> · escolha um efeito nos quadros “Só você falando”${LINK_EFEITOS ? ', ou copie o prompt de um efeito do banco e cole no comentário do quadro' : ''}</span>
+    ${LINK_EFEITOS ? `<a href="${LINK_EFEITOS}" target="_blank" rel="noopener">Abrir o banco ↗</a>` : ''}</div>`;
 }
 const nMudSB = P => Object.keys(P.notas || {}).length + Object.keys(P.zooms || {}).length + Object.keys(P.sons || {}).length
-  + Object.keys(P.trocas || {}).length + (P.unir || []).length + (P.separar || []).length;
+  + Object.keys(P.trocas || {}).length + (P.unir || []).length + (P.separar || []).length + Object.keys(P.efeitos || {}).length;
 const semMidiaSB = m => !!m && !(m.midias || []).length && /^Você falando/.test(m.titulo || '');
 const proxSB = m => { const ms = V.storyboard.momentos, k = ms.indexOf(m); const x = ms[k + 1]; return x && Math.abs(x.de - m.ate) < 0.35 ? x : null; };
 const unirDe = (P, m) => (P.unir || []).find(u => u.de - 0.06 <= m.de && m.ate <= u.ate + 0.06);
@@ -3431,7 +3650,7 @@ async function unirQuadros(n1, n2, juntar) {
     if (u && u.ate - b.ate > 0.3) U.push({de: b.de, ate: u.ate, zoom: {corte: ((p.zooms || {})[n2] || b.zoom || {}).corte || 'sem'}});
   }
   p.unir = U.sort((x, y) => x.de - y.de); p.aprovado = null;
-  await salvar({storyboard: p}); redesenharSB(juntar ? 'quadros unidos · clique em Enviar comentários quando terminar' : 'desfeito');
+  await salvar({storyboard: p}); redesenharSB(juntar ? 'quadros unidos · ' + fimSB(p) : 'desfeito');
 }
 async function separarSB(n) {
   const p = V.painel.storyboard = V.painel.storyboard || {notas: {}};
@@ -3439,22 +3658,30 @@ async function separarSB(n) {
   const S0 = p.separar || [], ja = S0.find(u => Math.abs(u.de - m.unido.de) < 0.06);
   p.separar = ja ? S0.filter(u => u !== ja) : S0.concat([{de: m.unido.de, ate: m.unido.ate}]);
   p.aprovado = null;
-  await salvar({storyboard: p}); redesenharSB(ja ? 'desfeito' : 'vai separar · clique em Enviar comentários quando terminar');
+  await salvar({storyboard: p}); redesenharSB(ja ? 'desfeito' : 'vai separar · ' + fimSB(p));
 }
 function redesenharSB(msg) {
   const c = document.getElementById('conteudo'); if (c && c.dataset.aba === 'storyboard') { c.dataset.versao = ''; abaStoryboard(c, document.getElementById('acao')); }
   toast(msg);
 }
+// só o texto escrito num quadro é comentário pro Claude; zoom, som, foto, unir e efeito escolhidos entram com a aprovação
+// (Amanda, 2026-11-30: "Sim, aprova direto" — o cliente clicava em Aprovar e tinha que aprovar de novo)
+const nNotasSB = P => Object.keys(P.notas || {}).length;
+// o aviso de cada escolha no storyboard diz o botão certo (Amanda, 2026-12-01: "Mandei ajustes"): com texto num quadro, os
+// ajustes vão junto no Enviar ajustes; sem texto, entram ao aprovar
+const fimSB = p => nNotasSB(p) ? 'clique em Enviar ajustes quando terminar' : 'entra no vídeo quando você aprovar o storyboard';
 function rodapeSB(r, P) {
-  const n = nMudSB(P);
+  const n = nMudSB(P), nn = nNotasSB(P);
   r.classList.add('on');
   const comComent = P.aprovado && String(P.aprovado).startsWith('com comentários');
   r.innerHTML = P.aprovado
     ? (comComent
-        ? `<span class="st">✓ ${n} comentário(s) enviado(s) às ${esc(String(P.aprovado).split(' ').pop())}. O storyboard novo aparece aqui sozinho.</span>`
+        ? `<span class="st">✓ Ajustes enviados às ${esc(String(P.aprovado).split(' ').pop())}. O storyboard novo aparece aqui sozinho, pra você aprovar.</span>`
         : `<span class="st">✓ Storyboard aprovado (${esc(P.aprovado)}).</span>`)
-    : `<span class="st">${n ? `${n} mudança(s)${nEfeitosSB(P) ? `, ${nEfeitosSB(P)} com efeito` : ''} — o Claude ajusta antes do preview` : 'Tudo certo? Aprove pra eu montar o preview.'}</span>
-       <button class="btn ${n ? '' : 'ok'}" onclick="aprovarSB()">${n ? 'Enviar comentários' : 'Aprovar storyboard'}</button>`;
+    : nn ? `<span class="st">${nn} comentário(s)${n > nn ? ` e ${n - nn} escolha(s)` : ''}${nEfeitosSB(P) ? `, ${nEfeitosSB(P)} com efeito` : ''} — o Claude ajusta e te mostra o storyboard de novo pra aprovar</span>
+       <button class="btn" onclick="aprovarSB()">Enviar ajustes</button>`
+    : `<span class="st">${n ? `${n} escolha(s)${nEfeitosSB(P) ? `, ${nEfeitosSB(P)} com efeito` : ''} — entram no vídeo quando você aprovar` : 'Tudo certo? Aprove pra eu montar o preview.'}</span>
+       <button class="btn ok" onclick="aprovarSB()">Aprovar storyboard</button>`;
 }
 async function aprovarSB() {
   const p = V.painel.storyboard = V.painel.storyboard || {notas: {}};
@@ -3463,10 +3690,10 @@ async function aprovarSB() {
     if (t.value.trim()) p.notas[t.dataset.n] = t.value.trim(); else delete p.notas[t.dataset.n];
   });
   const d = new Date();
-  p.aprovado = (nMudSB(p) ? 'com comentários · ' : '') + d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
+  p.aprovado = (nNotasSB(p) ? 'com comentários · ' : nMudSB(p) ? 'com escolhas · ' : '') + d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
   await salvar({storyboard: p}); rodapeSB(document.getElementById('acao'), p);
-  const comC = nMudSB(p);
-  depoisDeEnviar(comC ? 'comentar_storyboard' : 'aprovar_storyboard', comC ? null : 'preview', comC ? 'comentários enviados' : 'storyboard aprovado');
+  const comC = nNotasSB(p);
+  depoisDeEnviar(comC ? 'comentar_storyboard' : 'aprovar_storyboard', comC ? null : 'preview', comC ? 'ajustes enviados' : 'storyboard aprovado');
   scrollTo(0, 0);
 }
 const PAINEL_BASE = {};   // o que a página tinha de cada parte do painel da última vez que leu ou gravou
@@ -3510,6 +3737,7 @@ function dIr() {
   // o fim do trecho pelo próprio vídeo (não depende do quadro a quadro da montagem, que o navegador pausa em segundo plano)
   v.ontimeupdate = () => { document.getElementById('dtempo').textContent = fmt(v.currentTime);
     if (dlgFim != null && v.currentTime >= dlgFim) { v.pause(); dlgFim = null; } };
+  efPrevia();
   const vai = () => { v.currentTime = dlgA; v.play().then(() => { carr.style.display = 'none'; }).catch(() => { carr.textContent = 'toque no vídeo pra tocar'; }); };
   v.readyState >= 1 ? vai() : v.addEventListener('loadedmetadata', vai, {once: true});
   return true;
@@ -3520,14 +3748,33 @@ function tocar(a, b) {
   document.getElementById('dobs').textContent = '';
   carr.textContent = 'carregando…'; carr.style.display = 'flex';
   d.showModal(); dlgA = a; dlgFim = b;
-  if (f.dataset.src !== src) { f.dataset.src = src; f.onload = () => dIr(); f.src = src; }
-  else if (!dIr()) f.onload = () => dIr();
+  EFPREV = efPreviaDoTrecho(a);
+  if (EFPREV) document.getElementById('dobs').textContent = EFPREV.id === 'nenhum'
+    ? 'sem efeito neste quadro · entra no vídeo quando você enviar' : `efeito: ${EFPREV.nome} · entra no vídeo quando você enviar`;
+  if (f.dataset.src !== src || !dIr()) dCarregar(src, 0);
+}
+// o servidor do dashboard se reinicia sozinho quando o código do editor muda: um clique nesse segundo abria uma página
+// de erro e o tocador ficava em "carregando…" pra sempre (Amanda, 2026-11-30: "demorou muito nessa tela"). Agora tenta
+// de novo sozinho (até ~9 s) e, se não abrir, diz o que fazer.
+let dlgTent = null;
+function dCarregar(src, k) {
+  const f = document.getElementById('dviva'), carr = document.getElementById('dcarr');
+  clearTimeout(dlgTent);
+  f.dataset.src = src;
+  f.onload = () => {
+    if (dIr()) return;
+    if (k < 6 && document.getElementById('dlg').open) { carr.textContent = 'carregando… (o editor está se atualizando)'; dlgTent = setTimeout(() => dCarregar(src, k + 1), 1500); }
+    else { f.dataset.src = ''; carr.textContent = 'não consegui abrir este trecho — feche e clique no quadro de novo'; }
+  };
+  f.src = k ? src + '&tentativa=' + k : src;
 }
 addEventListener('message', e => {
   const m = e.data || {}, f = document.getElementById('dviva');
   if (m.viva !== 't' || !f || e.source !== f.contentWindow) return;
   document.getElementById('dtempo').textContent = fmt(m.t);
   if (!m.parado) document.getElementById('dcarr').style.display = 'none';
+  if (EFPREV) { try { f.contentWindow.document.querySelectorAll('.ef-previa').forEach(x => {
+    x.style.visibility = m.t >= EFPREV.de && m.t < EFPREV.ate ? 'visible' : 'hidden'; }); } catch (er) {} }
   if (dlgFim != null && m.t >= dlgFim) { const v = dVideo(); if (v) v.pause(); dlgFim = null; }
 });
 function fechar() { const v = dVideo(); if (v) v.pause(); document.getElementById('dlg').close(); }
@@ -3878,8 +4125,11 @@ async function ajDescartar() {
   if (!(AJ.rascunho || []).length || !(await confirmar('Descartar as mudanças que ainda não estão no vídeo?', {texto: 'O vídeo continua como está agora.', ok: 'Descartar', perigo: true}))) return;
   AJ.rascunho = []; await ajGravar(); toast('mudanças descartadas'); ajDesenhar();
 }
+// UM BOTÃO SÓ (Amanda, 2026-12-01: "o botão na base deveria ser 'salvar e refazer' e não 'enviar comentários' ... tudo o que
+// mudar na página entra para o salvar e refazer"): as mudanças da linha do tempo e os comentários pro Claude vão no mesmo
+// pedido; só comentários, só mudanças ou os dois. O Claude aplica os comentários como mudanças e monta uma vez só.
 async function ajRefazer() {
-  if (!(AJ.rascunho || []).length) return;
+  if (!(AJ.rascunho || []).length && !notasPend()) return;
   const r = await fetch(`/api/projeto/${slug}/ajuste/refazer`, {method: 'POST', body: '{}'}).then(r => r.json()).catch(() => ({error: 'sem conexão'}));
   if (r.error) { toast(r.error); return; }
   ajPedido(r.pedido, 'mudanças guardadas · falta confirmar no chat');
@@ -3903,11 +4153,10 @@ async function abaPreview(c, r) {
   r.classList.add('on');
   // comentário atendido (n.feito) não conta; vídeo já entregue com mudanças salvas depois (V.final_velho): o botão faz a
   // versão nova do vídeo final (Amanda, 2026-11-26: "não tem a opção de eu já querer que você refaça a nova versão")
-  const pend = notasPend(), velho = !!V.final_velho, faltaSalvar = (((V.painel || {}).ajuste || {}).rascunho || []).length;
+  const pend = notasPend(), velho = !!V.final_velho, faltaSalvar = ajFaltaSalvar();
   r.innerHTML = P.aprovado && !String(P.aprovado).startsWith('com comentários') && !velho
     ? `<span class="st">✓ Vídeo aprovado (${esc(P.aprovado)}).</span>`
-    : pend ? `<span class="st">${pend} comentário(s) pro Claude</span><button class="btn" onclick="aprovarPV()">Enviar comentários</button>`
-    : velho && faltaSalvar ? `<span class="st">Salve as mudanças (Salvar e refazer) pra fazer o vídeo final</span><button class="btn ok" disabled>${esc(rotuloFinal())}</button>`
+    : pend || faltaSalvar ? `<span class="st">${esc(ajFaltaTexto(faltaSalvar, pend))} · entram no vídeo juntos</span><button class="btn" onclick="ajRefazer()" ${ajPedidoAberto() ? 'disabled' : ''}>Salvar e refazer</button>`
     : `<span class="st">${velho ? 'Você mudou o vídeo depois do vídeo final' : 'Gostou do vídeo?'}</span><button class="btn ok" onclick="aprovarPV()">${esc(velho ? rotuloFinal() : 'Aprovar o vídeo')}</button>`;
   const est = ((V.painel || {}).ajuste || {}).estado;
   const ccE = (((V.painel || {}).capcut || {}).estado || '') + ((V.capcut_info || {}).trava || '');
@@ -4063,12 +4312,12 @@ function ajDesenhar() {
       <ul>${vs.length ? vs.slice().reverse().map((v, k) => `<li class="${k ? '' : 'at'}" onclick="${k ? `ajVoltar(${v.n})` : ''}"><span>Versão ${v.n} · ${esc(v.nome || '')}</span><small>${k ? 'voltar' : 'agora'} · ${esc(v.quando)}</small></li>`).join('') : '<li class="at"><span>Ainda não há outras versões</span></li>'}</ul></span>
     ${ref ? `<span class="aj-rasc gira"><i></i>Refazendo com as suas mudanças · ${esc(AJ.previsto || "uns minutos")} · pode continuar olhando</span>`
       : AJ.estado === 'erro' ? `<span class="aj-rasc"><i style="background:var(--vermelho)"></i>Não consegui refazer — avisei o Claude</span>`
-      : n ? `<span class="aj-rasc" title="Você mudou ${n > 1 ? n + ' coisas' : '1 coisa'} na linha do tempo. Pra ${n > 1 ? 'elas aparecerem' : 'ela aparecer'} no vídeo, clique em Salvar e refazer."><i></i><em class="tx">${AJmsg = `Falta salvar ${n} mudança${n > 1 ? 's' : ''}`}</em></span>`
+      : n || notasPend() ? `<span class="aj-rasc" title="As mudanças da linha do tempo e os comentários pro Claude entram no vídeo juntos: clique em Salvar e refazer."><i></i><em class="tx">${AJmsg = ajFaltaTexto(n, notasPend())}</em></span>`
       : `<span class="aj-rasc limpo"><i></i><em class="tx">${vs.length ? 'Tudo salvo no vídeo' : 'Nada mudado ainda'}</em></span>`}
     ${ref ? '' : `<span class="esp"></span>${ccLendo ? '<span class="aj-rasc gira"><i></i>esperando o projeto do CapCut ficar pronto</span>' : ''}
     ${ajBotoesUD()}
     <button class="aj-b2" onclick="ajDescartar()" ${n ? '' : 'disabled'}>Descartar mudanças</button>
-    <button class="aj-b1" onclick="ajRefazer()" ${n && !ccLendo ? '' : 'disabled'}>Salvar e refazer</button>`}`;   // trava: o CapCut está lendo o vídeo   // refazendo: a frase usa a faixa toda, nunca cortada (Amanda, 2026-11-12)
+    <button class="aj-b1" onclick="ajRefazer()" ${(n || notasPend()) && !ccLendo ? '' : 'disabled'}>Salvar e refazer</button>`}`;   // trava: o CapCut está lendo o vídeo   // refazendo: a frase usa a faixa toda, nunca cortada (Amanda, 2026-11-12)
   document.getElementById('aj-ud').innerHTML = '';
   ajCompactar();   // Desfazer/Refazer foram pra barra de cima, à esquerda de Descartar (Amanda, 2026-11-18)
   // avisos: o que a conferência achou + o que o motor não conseguiu fazer sozinho
@@ -4270,7 +4519,7 @@ function ajTiradas() {
 // a prévia dele.
 const AJ_NA_HORA = ['midia', 'midia_sua', 'jeito', 'caixa', 'tempo', 'video_tirar', 'video_mover', 'inteira', 'zoom', 'momento_novo',
   'legenda', 'grande', 'negativo', 'titulo', 'legenda_tempo', 'titulo_tempo', 'legenda_tirar', 'legenda_unir'];
-const AJ_SO_NO_SALVAR = ['mov_foto', 'som_midia', 'sons', 'musica', 'som_mover', 'video_devolver', 'inserto', 'som_tirar'];     // o som (ficou pra depois: Amanda, 2026-11-18)
+const AJ_SO_NO_SALVAR = ['video_duplicar', 'mov_foto', 'som_midia', 'sons', 'musica', 'som_mover', 'video_devolver', 'inserto', 'som_tirar'];     // o som (ficou pra depois: Amanda, 2026-11-18); duplicar já salva (2026-12-01)     // o som (ficou pra depois: Amanda, 2026-11-18)
 let AJord = null, AJordK = '';
 function ajOrdem() {
   const D = AJdur || 0, mv = ajMovidos(), k = D + '|' + JSON.stringify(mv);
@@ -4423,6 +4672,20 @@ function ajTirarVideo(a, b) {
   AJsel = {k: 'vsai', de: ps[0][0], ate: ps[0][1]};
   ps.forEach(([c, d]) => ajPor({tipo: 'video_tirar', de: +c.toFixed(3), ate: +d.toFixed(3)}));
 }
+// DUPLICAR (Amanda, 2026-12-01: "incluir a opção de 'duplicar' trecho do vídeo, levando todos os elementos que ele tem"
+// → "Duplicar já salva"): o pedaço entra de novo logo depois dele, com tudo o que é dele; o clique já vira o Salvar e
+// refazer (com as outras mudanças que ainda não estão no vídeo), e depois a cópia é independente
+async function ajDuplicar(a, b) {
+  if (b - a < .4) { avisar('Pedaço curto demais', {texto: 'Marque um pedaço de pelo menos meio segundo pra duplicar.'}); return; }
+  if (ajIns(a, b)) { avisar('Este pedaço tem uma mídia que pausa o vídeo', {texto: 'Ela ainda não pode ser duplicada. Marque o pedaço sem ela (arraste em cima da faixa Vídeo) e duplique de novo.'}); return; }
+  if (ajPedidoAberto()) { toast('espere o Salvar e refazer que já está esperando'); return; }
+  const n = ajFaltaSalvar(), k = notasPend();
+  const junto = n || k ? ` ${ajFaltaTexto(n, k).replace('Falta salvar', 'As')} que ainda não estão no vídeo entram junto.` : '';
+  if (!(await confirmar('Duplicar este pedaço?', {texto: `Ele entra de novo logo depois dele (${ajSeg(b - a)}), com a fala, a legenda, as imagens, os zooms e os sons. O vídeo é refeito agora, como no Salvar e refazer, e depois a cópia fica independente: dá pra mudar só ela ou levar pra outro lugar com o mover.${junto}`, ok: 'Duplicar e refazer'}))) return;
+  if (!(await ajPodeMexer()) || ajPedidoAberto()) return;      // dois cliques: a 2ª janela não duplica de novo
+  AJ.rascunho = [...(AJ.rascunho || []), {tipo: 'video_duplicar', de: +a.toFixed(3), ate: +b.toFixed(3)}];
+  await ajGravar(); ajDesenhar(); await ajRefazer();
+}
 // "só a mídia" (insert): o pedaço do vídeo onde ele está, ou nada
 const ajIns = (a, z) => ((AJ && AJ.video) || {}).insertos ? AJ.video.insertos.find(x => x.de < z - .01 && x.ate > a + .01) : null;
 async function ajDevolver(a, b) {
@@ -4510,7 +4773,7 @@ function ajCaixaSel() {
   const vh = ig ? r.height : Math.min(r.height, r.width * 16 / 9), vw = vh * 9 / 16, ox = (r.width - vw) / 2, oy = (r.height - vh) / 2;
   // mídia ou jeito trocados no rascunho (Amanda, 2026-11-12): a caixa é a da prévia e já pode ser arrastada/redimensionada
   const rJ = tr && ajUlt('jeito', {i: tr.i}), rasc = tr && !tr.grupo && (ajUlt('midia', {i: tr.i}) || ajUlt('midia_sua', {i: tr.i}) || rJ);
-  const pim = rasc && (ajPrevBox() || document).querySelector('.aj-prev-img');
+  const pim0 = () => (ajPrevBox() || document).querySelector('.aj-prev-img'), pim = rasc && pim0();   // a foto já desenhada na prévia: a da caixa não repete
   const est = rasc && AJ.estilos.find(e => e.codigo === (rJ ? rJ.layout : tr.layout));
   const arr = rasc ? !!(est && est.previa && !est.previa.cheia && !est.previa.moldura_pct) : !!(tr && tr.arrastavel);
   let b = rC && rC.caixa ? rC.caixa.map(v => v / 100) : null;
@@ -4522,7 +4785,7 @@ function ajCaixaSel() {
   if (!b) { el.style.display = 'none'; return; }
   el.classList.toggle('arr', arr);
   el.dataset.i = tr.i;
-  const pv = el.querySelector(':scope > img'); if (pv) { pv.style.display = rC && rC.caixa && !rasc && !tr.grupo ? 'block' : 'none'; if (rC && rC.caixa && !rasc && tr.midias[0] && !tr.midias[0].video) pv.src = tr.midias[0].url; }
+  const pv = el.querySelector(':scope > img'); if (pv) { pv.style.display = rC && rC.caixa && !rasc && !tr.grupo && !pim0() ? 'block' : 'none'; if (rC && rC.caixa && !rasc && tr.midias[0] && !tr.midias[0].video) pv.src = tr.midias[0].url; }
   ajBlocoPrevia(el, tr, tl, b, rC);
   Object.assign(el.style, {display: 'block', left: ox + b[0] * vw + 'px', top: oy + b[1] * vh + 'px', width: (b[2] - b[0]) * vw + 'px', height: (b[3] - b[1]) * vh + 'px'});
   el.querySelector('span').textContent = arr ? (rC && rC.caixa || rasc ? 'mudança sua · arraste ou puxe o canto' : tr.grupo ? 'animação inteira · arraste ou puxe o canto' : 'arraste pra mover · puxe o canto pra mudar o tamanho') : 'Imagem selecionada';
@@ -4557,11 +4820,15 @@ function ajCaixaArrastar(ev) {
   const L0 = el.offsetLeft, T0 = el.offsetTop, W0 = el.offsetWidth, H0 = el.offsetHeight, x0 = ev.clientX, y0 = ev.clientY;
   window.__ajArrastandoCaixa = true; let mexeu = false;
   { const _tr = AJ.trechos.find(x => x.i === +el.dataset.i), _tl = ajTelaAgora();    // animação: as fotos juntas acompanham
-    if (_tr && _tr.grupo && _tl) { const _rc = ajUlt('caixa', {i: _tr.i}); ajBlocoPrevia(el, _tr, _tl, _rc && _rc.caixa ? _rc.caixa.map(v => v / 100) : _tl.midias[0], null); } }
+    if (_tr && _tr.grupo && _tl) { const _rc = ajUlt('caixa', {i: _tr.i}); ajBlocoPrevia(el, _tr, _tl, _rc && _rc.caixa ? _rc.caixa.map(v => v / 100) : _tl.midias[0], null); }
+    // foto sozinha: já no arrastar a prévia cobre a do lugar antigo (nunca duas fotos, nem enquanto ela arrasta; 2026-11-30)
+    else if (_tr && !(ajPrevBox() || document).querySelector('.aj-prev-img')) {
+      window.__ajArrastaFoto = {i: _tr.i, b: [(L0 - ox) / vw, (T0 - oy) / vh, (L0 + W0 - ox) / vw, (T0 + H0 - oy) / vh]}; ajPrevia(); } }
   const mv = e => {
     const dx = e.clientX - x0, dy = e.clientY - y0; if (Math.abs(dx) + Math.abs(dy) > 3) mexeu = true;
     if (canto) { const k = Math.max(.15, (W0 + dx) / W0); el.style.width = W0 * k + 'px'; el.style.height = H0 * k + 'px'; }
     else { el.style.left = L0 + dx + 'px'; el.style.top = T0 + dy + 'px'; }
+    if (window.__ajArrastaFoto) window.__ajArrastaFoto.b = [(el.offsetLeft - ox) / vw, (el.offsetTop - oy) / vh, (el.offsetLeft + el.offsetWidth - ox) / vw, (el.offsetTop + el.offsetHeight - oy) / vh];
     const pv = el.querySelector('img'), tr = AJ.trechos.find(x => x.i === +el.dataset.i);
     const pim = (ajPrevBox() || document).querySelector('.aj-prev-img');
     if (pim && pim.style.opacity === '1') Object.assign(pim.style, {left: el.style.left, top: el.style.top, width: el.offsetWidth + 'px', height: el.offsetHeight + 'px'});
@@ -4569,7 +4836,8 @@ function ajCaixaArrastar(ev) {
   };
   const up = () => {
     removeEventListener('pointermove', mv); removeEventListener('pointerup', up); window.__ajArrastandoCaixa = false;
-    if (!mexeu) return;
+    const af = window.__ajArrastaFoto; window.__ajArrastaFoto = null;
+    if (!mexeu) { if (af) { const bx = ajPrevBox() || document.getElementById('aj-prev'); if (bx) bx.dataset.k = ''; ajPrevia(); } return; }
     const pc = (v, o, t) => Math.round((v - o) / t * 1000) / 10;
     ajPor({tipo: 'caixa', i: +el.dataset.i, caixa: [pc(el.offsetLeft, ox, vw), pc(el.offsetTop, oy, vh), pc(el.offsetLeft + el.offsetWidth, ox, vw), pc(el.offsetTop + el.offsetHeight, oy, vh)]});
   };
@@ -4663,7 +4931,9 @@ function ajPrevia() {
   let rM = tr && ajUlt('midia', {i: tr.i}), rS = tr && ajUlt('midia_sua', {i: tr.i}), rJ = foraDoNovo ? {layout: 'B1'} : tr && ajUlt('jeito', {i: tr.i});
   let rI = tr && !foraDoNovo && ajUlt('inteira', {i: tr.i});
   const mnA = ajPrevNovo(); if (mnA) ({tr, foraDoNovo, cresceu, rI, rJ, rM, rS} = mnA);   // o espaço com mídia nova (2026-11-23)     // "mostrar inteira" na hora (Amanda, 2026-11-18)
-  if (!tr || !(rM || rS || rJ || rI || cresceu)) { el.style.display = 'none'; el.dataset.k = ''; elP.style.display = 'none'; return; }
+  // foto arrastada (2026-11-30): a prévia cobre a antiga
+  const rCx = tr && !tr.grupo && ajUlt('caixa', {i: tr.i}), AF = window.__ajArrastaFoto, af = AF && tr && AF.i === tr.i;
+  if (!tr || !(rM || rS || rJ || rI || cresceu || (rCx && rCx.caixa) || af)) { el.style.display = 'none'; el.dataset.k = ''; elP.style.display = 'none'; return; }
   // animação (2026-11-17: "parece que está mexendo só a imagem, não o bloco"): a prévia de uma foto só não vale; a animação
   // continua como está até o Salvar e refazer (menos "só você falando", que tira a imagem)
   if (tr.grupo && !(rJ && /^B/.test(rJ.layout)) && !cresceu) { el.style.display = 'none'; el.dataset.k = ''; elP.style.display = 'none'; return; }
@@ -4727,7 +4997,7 @@ function ajPrevia() {
   if (im) {
     const pos = () => {
       const asp = im.tagName === 'VIDEO' ? (im.videoWidth / im.videoHeight || (vT && vT.vertical ? 9 / 16 : 16 / 9)) : (im.naturalWidth / im.naturalHeight || 1);
-      const tl = ajTelaAgora(), b = rC && rC.caixa ? rC.caixa.map(v => v / 100) : ajCaixaPrevia(pv, asp, tl && tl.rosto);
+      const tl = ajTelaAgora(), b = rC && rC.caixa ? rC.caixa.map(v => v / 100) : af ? AF.b : ajCaixaPrevia(pv, asp, tl && tl.rosto);
       const r = (pv.raio_pct || 0) / 100 * vw, m = (pv.moldura_pct || 0) / 100 * vw;
       Object.assign(im.style, {left: ox + b[0] * vw + 'px', top: oy + b[1] * vh + 'px', width: (b[2] - b[0]) * vw + 'px', height: (b[3] - b[1]) * vh + 'px',
         objectFit: pv.ajuste !== 'conter' && (pv.cheia || !pv.fila) ? 'cover' : 'contain', borderRadius: r + 'px', opacity: 1,
@@ -5020,7 +5290,7 @@ function ajInspetor() {
         <button class="aj-tirar" style="color:var(--tinta)" onclick="ajDevolver(${S.de},${S.ate})">Devolver este trecho</button>`
       : `<div class="rot">Vídeo · ${fmt(ajVis(S.de))} – ${fmt(ajVis(S.de) + S.ate - S.de)}${S.parte ? ' · o pedaço que você marcou' : ''}</div><div class="tt">${ws ? '“' + esc(ws) + '”' : 'Pausa, sem fala'}</div>
         <p class="tm">${ajSeg(S.ate - S.de)}</p>
-        <div class="aj-vbts"><button class="aj-b1" onclick="ajTirarVideo(${S.de},${S.ate})">Tirar este trecho</button><button class="btn sec" onclick="ajOuvir(${S.de},${S.ate})">Ouvir</button>${dentro ? '<button class="btn sec" onclick="ajDividir()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>Cortar</button>' : ''}</div>
+        <div class="aj-vbts"><button class="aj-b1" onclick="ajTirarVideo(${S.de},${S.ate})">Tirar este trecho</button><button class="btn sec" onclick="ajDuplicar(${S.de},${S.ate})" data-dica="Põe este pedaço de novo logo depois dele, com a fala, a legenda, as imagens, os zooms e os sons">Duplicar</button><button class="btn sec" onclick="ajOuvir(${S.de},${S.ate})">Ouvir</button>${dentro ? '<button class="btn sec" onclick="ajDividir()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>Cortar</button>' : ''}</div>
         ${ajZoomDoPedaco(S)}
         ${(() => { const mv = ajMovidos().find(m => Math.abs(m.de - S.de) < .01); return mv ? `<div class="aj-vbts" style="margin-top:10px"><span class="tm aj-mvtx">${ICO_MOVER} Você mudou este pedaço de lugar. Ele já toca aqui; no vídeo final entra quando você clicar em Salvar e refazer.</span><button class="btn sec" onclick="ajDesmover(${mv.de})">Deixar onde está</button></div>` : ''; })()}
         <p class="tm" style="margin-top:10px">Pra mudar de lugar, arraste o <b>mover</b> que aparece em cima do bloco escolhido até a emenda entre outros dois pedaços: a legenda, as imagens, os zooms e os sons desse pedaço vão junto. Puxe as pontas do bloco pra aparar o começo ou o fim. Pra tirar ou mover só um pedaço, arraste em cima do bloco ou corte na agulha com <b>Cortar</b>. Tudo se ajusta sozinho no Salvar e refazer.</p>`;
@@ -5165,12 +5435,25 @@ async function addNota() {
   const tx = document.getElementById('pnota').value.trim(); if (!tx) return;
   const P = V.painel.preview = V.painel.preview || {notas: []}; P.notas = P.notas || [];
   P.notas.push({t: Math.round(((pvVideo() || {}).currentTime || 0) * 10) / 10, texto: tx}); P.aprovado = null;
-  document.getElementById('pnota').value = ''; await salvar({preview: P}); redesenharPV();
+  document.getElementById('pnota').value = ''; await salvar({preview: P}); redesenharPV(); ajBarraNotas();
 }
-async function tirarNota(i) { const P = V.painel.preview; P.notas.splice(i, 1); await salvar({preview: P}); redesenharPV(); }
+async function tirarNota(i) { const P = V.painel.preview; P.notas.splice(i, 1); await salvar({preview: P}); redesenharPV(); ajBarraNotas(); }
+// o comentário conta no "Falta salvar" e no Salvar e refazer de cima (um botão só, 2026-12-01)
+function ajBarraNotas() { if (aba === 'preview' && typeof AJ !== 'undefined' && AJ && document.getElementById('aj-barra')) ajDesenhar(); }
+// mudanças do Ajuste fino que ainda não estão no vídeo (o que a linha do tempo mostra agora: "Falta salvar N")
+function ajFaltaTexto(n, k) {      // "Falta salvar 2 mudanças e 1 comentário"
+  const m = n ? `${n} mudança${n > 1 ? 's' : ''}` : '', c = k ? `${k} comentário${k > 1 ? 's' : ''}` : '';
+  return 'Falta salvar ' + [m, c].filter(Boolean).join(' e ');
+}
+function ajPedidoAberto() { return ((V.painel || {}).pedidos || []).some(p => ['refazer', 'voltar'].includes(p.tipo) && ['esperando', 'em_andamento', 'descartando'].includes(p.estado)); }
+function ajFaltaSalvar() { return ((AJ && AJ.rascunho) || ((V.painel || {}).ajuste || {}).rascunho || []).length; }
 async function aprovarPV() {
   const P = V.painel.preview = V.painel.preview || {notas: []}; const d = new Date();
   const pend = notasPend();
+  // aprovar o vídeo com mudança ainda não salva fazia o vídeo final sair sem ela (Amanda, 2026-11-30, cliente Thomaz:
+  // "VOCE NAO FEZ AS ALTERACOES QUE EU MANDEI"): primeiro o Salvar e refazer
+  const fs = ajFaltaSalvar();
+  if (!pend && fs) { avisar(`Falta salvar ${fs > 1 ? fs + ' mudanças' : '1 mudança'}`, {texto: `Clique em Salvar e refazer pra ${fs > 1 ? 'elas entrarem' : 'ela entrar'} no vídeo. Depois é só aprovar.`}); return; }
   P.aprovado = (pend ? 'com comentários · ' : '') + d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'});
   await salvar({preview: P}); redesenharPV();
   depoisDeEnviar(pend ? 'comentar_preview' : 'aprovar_preview', pend ? null : 'entrega', pend ? 'comentários enviados'

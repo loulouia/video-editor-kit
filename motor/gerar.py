@@ -142,6 +142,7 @@ FACE = json.load(open(_rf, encoding="utf-8"))["rostos"]
 SHIFT = json.load(open(P.path("cache/camadas.json"), encoding="utf-8")) if os.path.exists(P.path("cache/camadas.json")) else {"janelas": [], "deslocamentos_px": []}
 ZS, ZO = ZOOM["escala"], float(ZOOM["origem"].split()[1].rstrip("%")) / 100
 SAFE_TOP, SAFE_BOTTOM, GAP = TELA["seguro_topo"], TELA["seguro_base"], TELA["folga_rosto"]
+BASE_LEG = SAFE_BOTTOM - TELA.get("folga_base_texto", 0)     # o pé da legenda nunca passa daqui (o mesmo BASE_TXT do basico)
 SEG_L, SEG_R = TELA["seguro_esquerda"] * 100, (1 - TELA["seguro_direita"]) * 100
 SEG_W = 100 - SEG_L - SEG_R
 import regras
@@ -180,6 +181,21 @@ def topo_desliza(a, b, h):
     """topo da legenda num momento Topo/Embaixo maior (o da montagem), ou None."""
     lt = next((lt for d0, d1, _, lt in DESL if lt is not None and a < d1 and b > d0), None)
     return None if lt is None else round(min(lt, SAFE_BOTTOM - h), 4)
+
+
+# lugar da legenda e deslocamento que ela escolheu nas Escolhas (Amanda, 2026-12-01): porta única config.lugar_legenda
+from config import lugar_legenda as _lugar_leg
+LUG_LEG = (P.p.get("legenda_lugar"), P.p.get("legenda_desloca") or 0)
+
+def lugar_cap(a, b, h, top, dir_bloco):
+    """o bloco de legenda JÁ MONTADO (no lugar do estilo, com a largura até `dir_bloco`) movido inteiro pro lugar e o
+    deslocamento escolhidos; sem escolha, onde o estilo o pôs. Nunca entra na coluna de ícones do Reels sendo largo
+    demais pra ela (a largura do bloco não muda)."""
+    if not LUG_LEG[0] and not LUG_LEG[1]:
+        return top
+    ftop, chin = face_span(a, b)
+    return _lugar_leg(top, h, ftop, chin, LUG_LEG[0], LUG_LEG[1], SAFE_TOP, BASE_LEG, GAP,
+                      livre=lambda y: alto(y + h)[2] >= dir_bloco - 1e-6)
 
 
 def place(a, b, height, default_top, below_only=False):
@@ -237,7 +253,8 @@ caps = [(a, b, txt, up, overlaps(a, b, topo_win)) for a, b, txt, up in caps]
 # ---------- legenda palavra por palavra (padrão basico — PLAYBOOK basico §0 e §3) ----------
 # Linhas explícitas (legendas_blocos.py), destaques maiores, linha larga demais → o destaque diminui ou a linha quebra,
 # bloco que não cabe entre o queixo e a margem de baixo → sobreposição leve do queixo, depois menos linhas, e a última
-# palavra do bloco fica pelo menos `ultima_palavra_min_s` na tela. Margens: as do editor (config.AREA_SEGURA).
+# palavra do bloco fica até `ultima_palavra_min_s` na tela, sem empurrar o bloco seguinte mais que
+# `config.legenda_atraso_max` (a legenda nunca atrasa a fala). Margens: as do editor (config.AREA_SEGURA).
 if PP is not None:
     from PIL import ImageFont
     DS = CAP.get("destaque") or {}
@@ -619,6 +636,8 @@ for n, (a, b, (txt, neg), up, low) in enumerate(caps):
             hc *= k
         _d = alto(top + hc)[2]
         extra += f"left:{TXT_L*100:.2f}%;width:{(_d - TXT_L)*100:.2f}%;"
+        if ht is None and not any(x <= a and b <= y for x, y in TC):   # o bloco pronto, movido inteiro (lugar da legenda)
+            top = lugar_cap(a, b, hc, top, _d)
         CAP_TOPO.append(top)
         add(f'<div id="cap{n}" class="clip cap{" cap-neg" if neg else ""}" data-start="{a}" data-duration="{r3(b-a)}" data-track-index="6">'
             f'<div class="cap-txt cap-pp" style="top:{(top + hc / 2)*100:.2f}%;{extra}">{inner}</div></div>')
@@ -626,6 +645,9 @@ for n, (a, b, (txt, neg), up, low) in enumerate(caps):
         continue
     ht = header_top(a, b)
     top = ht if ht is not None else place(a, b, CAP_H, (CAP["posicao_fundo_mesclado"] if low else CAP["posicao"]) - CAP_H / 2)
+    _pd, _lw, _dd = alto(top + CAP_H)                 # a largura do bloco no lugar do estilo (não muda ao mover)
+    if ht is None:
+        top = lugar_cap(a, b, CAP_H, top, _dd)        # o bloco pronto, movido inteiro (lugar da legenda)
     CAP_TOPO.append(top)
     corpo, mv = cap_html(txt), ""
     if MOV:      # cada palavra marcada com o tempo em que é falada (se a legenda bate com a fala)
@@ -633,7 +655,6 @@ for n, (a, b, (txt, neg), up, low) in enumerate(caps):
         tw = CAPW[n] if len(CAPW[n]) == len(toks) else None
         corpo = " ".join(mv_palavra(w, tw[k][0] if tw else None, (tw[k][1] - tw[k][0]) if tw else 0.3) for k, w in enumerate(toks))
         mv = f' data-mv-bloco data-a="{a}" data-b="{b}" data-fala="{1 if tw else 0}"'
-    _pd, _lw, _ = alto(top + CAP_H)
     add(f'<div id="cap{n}" class="clip cap{" cap-neg" if neg else ""}" data-start="{a}" data-duration="{r3(b-a)}" data-track-index="6"{mv}'
         + (f' style="{_pd}"' if _pd else '') + '>'
         f'<div class="cap-txt" style="top:{(top + CAP_H / 2)*100:.2f}%;{f"width:min({CAP_LARG}, {_lw:.2f}%);" if _pd else ""}">{corpo}</div></div>')

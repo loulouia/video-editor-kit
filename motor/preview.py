@@ -35,6 +35,16 @@ if not sb.get("aprovado"):
 if sb.get("notas") and str(sb["aprovado"]).startswith("com comentários"):
     sys.exit("PARADO: ela mandou comentários no storyboard. Ajustar cada um, rodar o storyboard de novo e esperar "
              "a aprovação da versão nova.")
+# aprovou com escolhas nos quadros (zoom, som, foto, unir, efeito) e sem comentário escrito: as escolhas entram agora, no
+# storyboard refeito sem tirar a aprovação, e o preview segue (Amanda, 2026-11-30: "Sim, aprova direto")
+if any(sb.get(k) for k in ("zooms", "sons", "trocas", "unir", "separar", "efeitos")):
+    print("aplicando as escolhas dela no storyboard (a aprovação continua)", flush=True)
+    _r = subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "storyboard.py"), P.dir,
+                         "--manter-aprovacao"], capture_output=True, text=True)
+    if _r.returncode:
+        sys.exit((_r.stdout + _r.stderr).strip()[-1500:] or "PARADO: o storyboard com as escolhas dela não saiu")
+    painel = json.load(open(pj, encoding="utf-8"))
+    sb = painel.get("storyboard") or {}
 
 # conferência automática antes de gerar (Amanda, 2026-11-12): o que a máquina sabe achar não chega até ela;
 # respiro que sobrou é cortado e remontado sozinho; o resto vira lista em cache/conferencia.json
@@ -118,7 +128,7 @@ else:
     _leve = [] if FINAL or not os.path.exists(os.path.join(comp, "index_leve.html")) else ["-c", "index_leve.html", "--quality", "draft"]
     try:
         for extra in (["--gpu"], ["--gpu", "--workers", "1"]):     # chip de vídeo, como a entrega (2026-11-19)
-            _pr = subprocess.Popen([*hyperframes(), "render", ".", "-o", saida] + _leve + extra, cwd=comp, env=render_env(),
+            _pr = subprocess.Popen([*hyperframes(), "render", ".", "--sdr", "-o", saida] + _leve + extra, cwd=comp, env=render_env(),   # sempre SDR (2026-11-30)
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
             _cauda = []
             for _ln in _pr.stdout:

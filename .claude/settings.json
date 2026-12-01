@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && { ~/.video-skill/bin/python -I motor/inicio.py 2>/dev/null || python3 motor/inicio.py 2>/dev/null || echo '{\"hookSpecificOutput\":{\"hookEventName\":\"SessionStart\",\"additionalContext\":\"Setup incompleto: o ambiente Python do editor não foi encontrado. Rodar você mesmo o fluxo do /video-editor-configurar.\"}}'; }",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && { sh motor/python.sh -I motor/inicio.py 2>/dev/null || sh motor/sem_python.sh inicio; }",
             "timeout": 45
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && ~/.video-skill/bin/python -I motor/lembrar_regras.py --zerar 2>/dev/null || true",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && { sh motor/python.sh -I motor/lembrar_regras.py --zerar 2>/dev/null || true; }",
             "timeout": 10
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && { [ ! -f .autora ] || ~/.video-skill/bin/python -I motor/testar.py --hook --se-mudou >/dev/null; }",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && { [ ! -f .autora ] || sh motor/python.sh -I motor/testar.py --hook --se-mudou >/dev/null; }",
             "timeout": 60
           }
         ]
@@ -39,12 +39,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && ~/.video-skill/bin/python -I motor/conferir_regras.py --hook",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && sh motor/python.sh -I motor/conferir_regras.py --hook",
             "timeout": 30
           },
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && ~/.video-skill/bin/python -I motor/legenda_livre.py conferir --hook",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && sh motor/python.sh -I motor/legenda_livre.py conferir --hook",
             "timeout": 30
           }
         ]
@@ -55,7 +55,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && { [ -f .autora ] || [ ! -f motor/atualizar.py ] || ~/.video-skill/bin/python -I motor/atualizar.py hook-mensagem 2>/dev/null || python3 motor/atualizar.py hook-mensagem 2>/dev/null || true; }",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && { [ -f .autora ] || [ ! -f motor/atualizar.py ] || sh motor/python.sh -I motor/atualizar.py hook-mensagem 2>/dev/null || true; }",
             "timeout": 20
           }
         ]
@@ -67,7 +67,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && ~/.video-skill/bin/python -I motor/lembrar_regras.py 2>/dev/null || true",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && { sh motor/python.sh -I motor/lembrar_regras.py 2>/dev/null || sh motor/sem_python.sh regras; }",
             "timeout": 10
           }
         ]

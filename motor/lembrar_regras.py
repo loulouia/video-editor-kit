@@ -206,10 +206,16 @@ def _escreve_no_sistema(cmd, raiz):
     if oficial and oficial in cmd:
         cmd = _GRAVA_ATUALIZADOR.sub(" ", cmd)
     return bool(ESCREVE.search(cmd))
-MOTIVO = ("Nesta pasta (de uma cliente) o sistema não muda: as regras, o motor, as páginas, as instruções e os estilos da "
-          "autora só a Amanda muda, e o que mudasse aqui sumiria na próxima atualização. O que a pessoa pediu vai no vídeo "
-          "(projetos/<vídeo>) ou num estilo dela (padroes/meu-<nome>); se for um erro do sistema, explicar em palavras "
-          "simples e sugerir que ela conte à Amanda.")
+# o que o Claude diz à pessoa quando ela pede algo que o editor ainda não faz (Amanda, 2026-12-01: "não pode mencionar
+# coisas como 'ela precisa ser criada na pasta original do editor ... e depois ela chega pra cá numa atualização' ... eles
+# não devem receber informações como essa que geram confusão e frustração de depender de alguém para fazer algo")
+MOTIVO = ("Nesta pasta o sistema do editor não muda (regras, motor, páginas, instruções e estilos prontos). O que a pessoa "
+          "pediu vai no vídeo (projetos/<vídeo>) ou num estilo dela (padroes/meu-<nome>), se der. Se o editor ainda não faz "
+          "isso: dizer em uma frase simples que hoje o editor não tem essa opção e oferecer, com botões: \"Quer que eu gere "
+          "uma solicitação de melhoria para o time autor deste editor, da empresa LOULOU Studios? Eu gero uma mensagem e um "
+          "arquivo para você subir na aba de Ajuda do GEMZ.\" (sim → motor/pedido_melhoria.py \"o pedido nas palavras dela\" "
+          "--video <slug>; mostrar a mensagem e onde ficou o arquivo). NUNCA falar em pasta original, pasta da autora, "
+          "atualização que vai chegar, \"a Amanda\" ou depender de alguém, nem que algo foi bloqueado.")
 
 
 def bloqueio(tool, entrada, raiz=RAIZ):

@@ -1,1 +1,12 @@
-[]
+[
+ {"id": "texto-surge", "nome": "Texto que surge", "js": "texto-surge.js", "explica": "uma frase curta aparece grande acima da sua cabeça, com um pulo",
+  "padrao": {"texto": "", "cor": "#FFFFFF"}, "texto_da_fala": true, "precisa_recorte": false,
+  "campos": [{"chave": "texto", "rotulo": "Texto", "tipo": "texto", "max": 40, "dica": "o que aparece escrito (vem com o começo da sua fala)"},
+             {"chave": "cor", "rotulo": "Cor", "tipo": "cor"}]},
+ {"id": "emojis-sobem", "nome": "Emojis subindo", "js": "emojis-sobem.js", "explica": "emojis sobem e somem acima da sua cabeça",
+  "padrao": {"emoji": "🔥"}, "precisa_recorte": false,
+  "campos": [{"chave": "emoji", "rotulo": "Emoji", "tipo": "emoji", "opcoes": ["🔥", "😍", "😂", "💸", "🚀", "❤️", "👏", "✨", "😱", "💡"]}]},
+ {"id": "brilhos", "nome": "Brilhos", "js": "brilhos.js", "explica": "estrelinhas piscam acima da sua cabeça",
+  "padrao": {"cor": "#FFFFFF"}, "precisa_recorte": false,
+  "campos": [{"chave": "cor", "rotulo": "Cor", "tipo": "cor"}]}
+]

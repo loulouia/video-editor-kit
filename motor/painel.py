@@ -9,7 +9,7 @@ painel.json = {"etapa": "plano|midias|storyboard|preview|entrega", "aviso": "tex
                          "posicoes": {"<nº do trecho>": "base-direita"}, "aprovado": "data" | null, "automatico": bool}
                         (perguntas e respostas: motor/plano.py),
                "storyboard": {"notas": {"<n>": "comentário"}, "zooms": {"<n>": {"corte": "medio", "animado": "in"}},
-                              "sons": {"<n>": ["whoosh"]},
+                              "sons": {"<n>": ["whoosh"]}, "efeitos": {"<n>": {"id": "<id do efeito>", "params": {campos}} | "nenhum"},
                               "unir": [{"de", "ate", "zoom": {"corte"}}], "separar": [{"de", "ate"}],  (quadros sem mídia unidos)
                               "trocas": {"<n>": {"midias": {"M4": {"tipo": "midia", "lugar": "M4", "opcao": 2, "titulo"}},
                                        "layout": {"tipo": "layout", "layout": "L09", "nome"}}},  ("outras opções" do quadro)
@@ -62,6 +62,10 @@ def visual_do_plano(plano):
             "glow": True if "glow" in _opcionais(pl) else None,
             # divisão da legenda (Estilo da legenda, 2026-11-19: agora também no Amanda 2 e no Shelby Sapp) -> "legenda_estilo"
             "legenda_estilo": _resposta(pl, "legenda_estilo"),
+            # lugar e deslocamento da legenda (Amanda, 2026-12-01; config.lugar_legenda): "acima" (sem = embaixo do queixo)
+            # e a fração da altura (negativo = pra cima). Valem só nos estilos que deixam (config.tem_lugar_legenda)
+            "legenda_lugar": "acima" if pl.get("legenda_lugar") == "acima" else None,
+            "legenda_desloca": __import__("config").desloca_legenda(pl.get("legenda_desloca")) or None,
             # cartão Zooms (2026-11-19; "Sem zoom" em todo estilo, 2026-11-29): plano.zooms_din = {estilo: true (dinâmicos) |
             # false (o do estilo) | "sem"} -> "zooms_dinamicos" / "sem_zoom" (motor/zooms_dinamicos.py aplica os dois)
             "zooms_dinamicos": True if _zoom(pl) is True else None,
@@ -144,7 +148,7 @@ def _gravar(f, d):
     os.replace(tmp, f)
 
 
-def marcar(projeto_dir, etapa, aviso="", conferir=None):
+def marcar(projeto_dir, etapa, aviso="", conferir=None, manter_aprovacao=False):
     """conferir="o que falta conferir": publica a etapa mas a aba continua no cartão de espera ("Claude está conferindo…")
     até o Claude rodar `painel.py <pj> pronto` — logo antes de mandar no chat a mensagem com o que ela deve fazer
     (Amanda, 2026-11-11: nada liberado na página antes de estar pronto e com a mensagem no chat)."""
@@ -152,16 +156,21 @@ def marcar(projeto_dir, etapa, aviso="", conferir=None):
         raise SystemExit(f"etapa desconhecida: {etapa} (use {', '.join(ETAPAS)})")
     f = os.path.join(projeto_dir, "painel.json")
     with _editar(f) as d:   # sob a trava entre programas; grava só se mudou (revisão de 2026-11-21)
-        d.update({"etapa": etapa, "aviso": aviso, "quando": time.strftime("%d/%m %H:%M")})
+        # manter_aprovacao (o preview.py aplicando as escolhas que ela aprovou): só registra as escolhas; a etapa, o aviso
+        # e a espera da página continuam os do preview que está sendo montado (2026-11-30)
+        if not manter_aprovacao:
+            d.update({"etapa": etapa, "aviso": aviso, "quando": time.strftime("%d/%m %H:%M")})
         # a lista de vídeos (registro.json) acompanha a etapa sozinha — nunca fica "plano" com o vídeo já no preview
-        if etapa in ("plano", "midias", "storyboard", "preview"):
+        if etapa in ("plano", "midias", "storyboard", "preview") and not manter_aprovacao:
             try:
                 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
                 import registro
                 registro.etapa(os.path.basename(os.path.abspath(projeto_dir)), etapa)
             except Exception:
                 pass
-        if conferir:   # pronta, mas o Claude ainda confere: a aba segue em espera até o "pronto"
+        if manter_aprovacao:
+            pass
+        elif conferir:   # pronta, mas o Claude ainda confere: a aba segue em espera até o "pronto"
             # já montou: os passos aparecem feitos e o atual é o último (conferir), nunca de volta no primeiro
             # (2026-11-17: a aba mostrava "Baixando as fotos" com o storyboard já pronto)
             d["trabalhando"] = {"aba": etapa, "texto": conferir, "tempo": "uns minutos", "desde": time.strftime("%H:%M"),
@@ -202,6 +211,10 @@ def marcar(projeto_dir, etapa, aviso="", conferir=None):
             d.setdefault("historico", []).append({"etapa": "storyboard-zoom", "quando": time.strftime("%d/%m %H:%M"),
                                                   "notas": d["storyboard"]["zooms"]})
             d["storyboard"]["zooms"] = {}
+        if etapa == "storyboard" and (d.get("storyboard") or {}).get("efeitos"):  # efeito escolhido na fileira: já aplicado
+            d.setdefault("historico", []).append({"etapa": "storyboard-efeitos", "quando": time.strftime("%d/%m %H:%M"),
+                                                  "notas": d["storyboard"]["efeitos"]})
+            d["storyboard"]["efeitos"] = {}
         for k in ("storyboard", "preview"):
             if etapa == k:
                 e = d.setdefault(k, {})
@@ -209,12 +222,14 @@ def marcar(projeto_dir, etapa, aviso="", conferir=None):
                 if notas:
                     d.setdefault("historico", []).append({"etapa": k, "quando": time.strftime("%d/%m %H:%M"), "notas": notas})
                 e["notas"] = {} if k == "storyboard" else []
-                e["aprovado"] = None
+                if not (manter_aprovacao and k == "storyboard"):   # escolhas aplicadas com a aprovação dela (2026-11-30)
+                    e["aprovado"] = None
     # a etapa foi publicada: o pedido confirmado no chat que levou até ela está atendido (motor/pedidos.py). Sem isso a
     # entrega (que publica pelo marcar, sem o "pronto") deixava a aba Preview parada em "O Claude começou" (2026-11-22)
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import pedidos
-    pedidos.atender_etapa(projeto_dir, etapa)
+    if not manter_aprovacao:
+        pedidos.atender_etapa(projeto_dir, etapa)
     return d
 
 
@@ -228,13 +243,50 @@ def responder(projeto_dir, n, texto):
 def painel_responde(projeto_dir, porta=8787):
     """a página só mostra o que o chat diz se o painel (motor/servidor.py) estiver rodando (Amanda, 2026-11-29:
     "Novamente falta de sincronia entre o chat do Claude e a página..." — o painel tinha parado e a aba ficou em
-    "Conferindo o vídeo" com o chat dizendo pronto)."""
+    "Conferindo o vídeo" com o chat dizendo pronto). Desde 2026-12-01, também o painel ser DESTA pasta."""
+    return pagina_no_ar(projeto_dir, porta=porta) is None
+
+
+def pagina_no_ar(projeto_dir, aba=None, porta=8787):
+    """None = a página dela mostra mesmo este vídeo (e a aba, se dada); senão, o problema em uma frase.
+    Amanda, 2026-12-01: "você falou que a aba Escolhas já está aberta, mas não estava. Corrija isso nas suas regras do
+    editor." — o painel na porta 8787 era o de OUTRA pasta do editor, e a página do vídeo saía em branco. Confere:
+    (1) o painel responde; (2) é o desta pasta (/api/pasta); (3) o vídeo existe nele; (4) a aba já foi publicada."""
     import urllib.request
+    raiz = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    slug = os.path.basename(os.path.abspath(projeto_dir))
+    base = f"http://localhost:{porta}"
     try:
-        urllib.request.urlopen(f"http://localhost:{porta}/api/video/{os.path.basename(os.path.abspath(projeto_dir))}/mudou", timeout=3)
-        return True
+        pasta = json.loads(urllib.request.urlopen(base + "/api/pasta", timeout=3).read().decode("utf-8")).get("pasta")
+    except urllib.error.HTTPError:
+        pasta = "um painel que não diz a pasta"
     except Exception:
-        return False
+        return (f"o painel não está rodando na porta {porta}: subir `~/.video-skill/bin/python -I motor/servidor.py` "
+                "em segundo plano, de dentro da pasta do editor, e conferir de novo")
+    if not pasta or os.path.realpath(pasta) != raiz:
+        return (f"o painel na porta {porta} é de outra pasta do editor ou antigo: {pasta}, por isso a página sai em branco: parar "
+                f"ele (`lsof -ti tcp:{porta} -sTCP:LISTEN | xargs kill`), subir o desta pasta e conferir de novo")
+    try:
+        urllib.request.urlopen(f"{base}/api/video/{slug}/mudou", timeout=3)
+    except Exception:
+        return f"o painel desta pasta não acha o vídeo {slug} (a pasta projetos/{slug} existe?)"
+    if aba:
+        aba = {"escolhas": "plano", "mídias": "midias"}.get(aba.lower(), aba.lower())
+        if aba not in ETAPAS:
+            return f"aba desconhecida: {aba} (use escolhas, {', '.join(ETAPAS[1:])})"
+        try:
+            d = json.load(open(os.path.join(projeto_dir, "painel.json"), encoding="utf-8"))
+        except Exception:
+            d = {}
+        if d.get("etapa") not in ETAPAS or ETAPAS.index(d["etapa"]) < ETAPAS.index(aba):
+            return f"a aba {aba} ainda não foi publicada (a página está em {d.get('etapa') or 'nenhuma etapa'})"
+        # pedido começado que ficou aberto: a página continua em "O Claude começou" por cima da aba pronta
+        # (Amanda, 2026-12-01: "de novo descompasso entre o que o claude está falando no chat e o que aparece na página")
+        presos = [p for p in d.get("pedidos") or [] if p.get("estado") == "em_andamento" and p.get("tipo") != "desistir"]
+        if presos:
+            return ("a página continua em \"O Claude começou\" (pedido " + ", ".join(f"{p.get('id')}: {p.get('tipo')}" for p in presos)
+                    + " aberto): fechar com `pedidos.py <pj> atender <id>` e conferir de novo")
+    return None
 
 
 def trabalhando(projeto_dir, aba, texto, tempo="", passos=None, extra=None):
@@ -416,6 +468,13 @@ if __name__ == "__main__":
     if sys.argv[2] == "estilo-novo":  # python motor/painel.py projetos/<slug> estilo-novo "criando o seu estilo"  ("" = pronto)
         estilo_novo(os.path.abspath(sys.argv[1]), sys.argv[3] if len(sys.argv) > 3 else "")
         print("página do vídeo:", ("Claude " + sys.argv[3] + " · siga no chat") if len(sys.argv) > 3 and sys.argv[3] else "aviso do estilo novo tirado"); sys.exit(0)
+    if sys.argv[2] == "conferir-pagina":   # python motor/painel.py projetos/<slug> conferir-pagina [aba]
+        # ANTES de dizer a ela que uma aba está aberta, atualizada ou pronta (Amanda, 2026-12-01)
+        _pb = pagina_no_ar(os.path.abspath(sys.argv[1]), sys.argv[3] if len(sys.argv) > 3 else None)
+        if _pb:
+            sys.exit("PARADO: " + _pb + ". Não dizer a ela que a página está aberta antes de resolver.")
+        print(f"OK: a página http://localhost:8787/video/{os.path.basename(os.path.abspath(sys.argv[1]))} é desta pasta e mostra"
+              + (f" a aba {sys.argv[3]}" if len(sys.argv) > 3 else " o vídeo")); sys.exit(0)
     if sys.argv[2] == "passo":        # python motor/painel.py projetos/<slug> passo <n>  (0 = o primeiro)
         passo(os.path.abspath(sys.argv[1]), int(sys.argv[3])); sys.exit(0)
     if sys.argv[2] == "pronto":
@@ -443,14 +502,17 @@ if __name__ == "__main__":
         _era = (_d.get("trabalhando") or {}).get("aba")
         trabalhando(os.path.abspath(sys.argv[1]), "", ""); print("página do vídeo: sem aviso de trabalho")
         if not painel_responde(sys.argv[1]):
-            print("ATENÇÃO: o painel não está respondendo (a página dela não mostra isto). Antes da mensagem: subir de novo "
-                  "`~/.video-skill/bin/python -I motor/servidor.py` em segundo plano, de dentro da pasta do editor, e conferir "
-                  "que a página abre; só então dizer que está pronto.")
+            print("ATENÇÃO: o painel não está respondendo (a página dela não mostra isto): "
+                  + (pagina_no_ar(os.path.abspath(sys.argv[1])) or "") + ". Antes da mensagem: resolver, rodar "
+                  "`painel.py <pj> conferir-pagina <aba>` até dar OK; só então dizer que está pronto.")
         # a etapa ficou pronta: o pedido confirmado no chat que levou até ela está atendido (motor/pedidos.py)
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import pedidos
         for _ab in {_era, _d.get("etapa")} - {None}:
             pedidos.atender_etapa(os.path.abspath(sys.argv[1]), _ab)
+        _pb = _d.get("etapa") and pagina_no_ar(os.path.abspath(sys.argv[1]), _d["etapa"])
+        if _pb and painel_responde(sys.argv[1]):   # a mesma conferência do conferir-pagina, já com a etapa (2026-12-01)
+            print("ATENÇÃO: " + _pb + ". Não dizer a ela que está pronto antes de resolver.")
         if _era:   # um trabalho terminou e a etapa foi liberada: aviso do computador (Amanda, 2026-11-12)
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
             import avisar

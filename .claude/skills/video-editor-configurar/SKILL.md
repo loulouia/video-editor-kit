@@ -134,6 +134,12 @@ Dar os cliques numa mensagem só, por exemplo:
 
 ### 4. A transcrição e o reconhecimento de rosto (ambiente Python)
 
+**Primeiro, um Python que funcione.** É também o passo que o aviso automático manda fazer quando diz "o Python do editor não abre" (`motor/sem_python.sh`): sem ele as regras de cada etapa e a trava do editor não rodam, então vem antes de qualquer outra coisa. Eu conserto; ela só faz o que é dela (clicar em Instalar numa janela do sistema, a senha do computador), e eu digo antes, em uma frase, o que ela vai ver. Nunca parar esperando um diagnóstico nem deixar ela sem o próximo passo.
+- **O Python do editor existe mas não abre** (`~/.video-skill/bin/python -c ""` falha; no Windows, `%USERPROFILE%\.video-skill\Scripts\python.exe`): em geral o Python do computador em que ele foi feito foi atualizado ou apagado. Refazer por cima, sem apagar nada dela: `python3 -m venv --clear ~/.video-skill` e instalar de novo a lista abaixo.
+- **Mac sem as ferramentas de desenvolvedor da Apple** (`xcode-select -p` falha; o `python3` do Mac só abre com elas): rodar `xcode-select --install`. Abre uma janela da Apple: ela clica em **Instalar** e aceita; leva de 5 a 15 min. Esperar em segundo plano até `xcode-select -p` responder, com o aviso de espera 🖤, e seguir sozinho.
+- **Windows sem Python:** `winget install -e --id Python.Python.3.12` (pode aparecer a janela do Windows pedindo permissão: ela clica em Sim). Sem o winget: o instalador do python.org, marcando "Add python.exe to PATH". O ambiente do editor no Windows é `py -3.12 -m venv %USERPROFILE%\.video-skill` e o pip fica em `%USERPROFILE%\.video-skill\Scripts\pip.exe`.
+- Depois: conferir de novo (abaixo) e dizer em uma linha que as ferramentas estão prontas.
+
 Conferir conforme a plataforma:
 - **Mac/Linux:** `~/.video-skill/bin/python -c "import cv2, numpy, matplotlib, fontTools"` (Mac: também `import Vision`)
 - **Windows:** `%USERPROFILE%\.video-skill\Scripts\python.exe -c "import cv2, numpy, matplotlib, fontTools"`
@@ -154,8 +160,8 @@ python3 -m venv ~/.video-skill
 
 **Windows:**
 ```bash
-python3 -m venv ~/.video-skill
-~/.video-skill/bin/pip install faster-whisper opencv-python numpy matplotlib fonttools
+py -3.12 -m venv ~/.video-skill
+~/.video-skill/Scripts/pip.exe install faster-whisper opencv-python numpy matplotlib fonttools
 ```
 
 No Mac, `pyobjc-framework-Vision` dá o Apple Vision pro mapa do rosto (`motor/rosto.py`) e pro mapa de legendas de referências; `yt-dlp` baixa os vídeos escolhidos das redes sociais. Se faltar num Mac já configurado, instalar só o que falta: `~/.video-skill/bin/pip install pyobjc-framework-Vision yt-dlp`. Se não instalar mesmo tentando de novo, o editor funciona assim mesmo (rosto pelo método da cor da pele; vídeos da internet ela coloca na pasta de inserções) — dizer isso em uma frase e seguir. No Mac Intel, avisar com carinho que funciona, só um pouco mais devagar.

@@ -122,6 +122,9 @@ elif cmd == "ler":
         print(f"- Fonte: {vis['fonte_marca'] or 'do padrão'}")
         print(f"- Movimento do texto: {({'nenhum': 'Sem movimento', 'suave': 'Suave', 'palavra': 'Palavra a palavra', 'maquina': 'Máquina de escrever'}).get(vis['movimento'], vis['movimento'])}")
         print(f"- Tamanho da legenda: {round((vis['legenda_escala'] or 1) * 100)}% do padrão")
+        _dl = vis.get("legenda_desloca") or 0
+        print(f"- Lugar da legenda: {'acima da cabeça' if vis.get('legenda_lugar') == 'acima' else 'embaixo do queixo'}"
+              + (f" · {abs(round(_dl * 100))}% mais pra {'cima' if _dl < 0 else 'baixo'}" if _dl else ""))
         print(f"- Grossura da fonte: {'do padrão' if not vis['fonte_peso_delta'] else str(vis['fonte_peso_delta']) + ' a partir do padrão'}"
               f" · itálico: {'como o padrão' if vis['fonte_italico'] is None else 'sim' if vis['fonte_italico'] else 'não'}"
               f" · letras: {dict(normal='Abc', maiusculas='ABC', minusculas='abc').get(vis['fonte_caixa'], 'como o padrão')}")
@@ -133,8 +136,23 @@ elif cmd == "ler":
             print(f"- SEM ESTILO (item por item; a legenda e o resto são os do sistema, {_se.BASE}, com as variáveis acima):"
                   f" zooms {'sim' if _L.get('zooms') is True else 'não' if _L.get('zooms') is False else '— falta'}"
                   f" · layout {_nj.get(_L.get('layout'), '— falta')}")
+        # zooms e velocidade também aparecem (Amanda, 2026-12-01: ela trocou pra Zooms dinâmicos, o resumo não mostrava os
+        # zooms, o Claude achou que nada tinha mudado e cancelou a aprovação dela)
+        _z = vis.get("zooms_dinamicos") and "Zooms dinâmicos" or vis.get("sem_zoom") and "Sem zoom" or "o do estilo"
+        print(f"- Zooms: {_z}")
+        _vel = (pl.get("velocidade") or {}).get(escolhido) if isinstance(pl.get("velocidade"), dict) else None
+        print(f"- Velocidade da fala: {str(_vel) + '×' if _vel else 'a do estilo'}")
         if not visual_igual(vis, pjd):
-            print(f"⚠️  CORES/FONTE/MOVIMENTO NOVOS: rodar `motor/plano.py {sys.argv[1]} visual` (grava no projeto; o storyboard recusa sem isso).")
+            _nomes = {"cores": "cores", "fonte_marca": "fonte", "movimento": "movimento do texto", "legenda_escala": "tamanho da legenda",
+                      "fonte_peso_delta": "grossura da fonte", "fonte_italico": "itálico", "fonte_caixa": "maiúsculas e minúsculas",
+                      "bordas": "cantos das fotos", "sem_estilo": "sem estilo", "glow": "glow", "legenda_estilo": "estilo da legenda",
+                      "zooms_dinamicos": "zooms", "sem_zoom": "zooms",
+                      "legenda_lugar": "lugar da legenda", "legenda_desloca": "lugar da legenda"}
+            _vz = lambda x: None if x is None or x == "" or x == {} or (type(x) in (int, float) and x == 0) else x
+            _mud = sorted({_nomes.get(k, k) for k, v in vis.items() if _vz(v) != _vz(pjd.get(k))})
+            print(f"⚠️  ESCOLHAS NOVAS desde a última montagem: {', '.join(_mud)} (CORES/FONTE/MOVIMENTO NOVOS). Rodar "
+                  f"`motor/plano.py {sys.argv[1]} visual` (grava no projeto; o storyboard recusa sem isso) e refazer o que ele mandar. "
+                  "Ela mudou algo: a aprovação dela vale, nunca cancelar.")
     for q in valendo:
         op = {o["id"]: o["texto"] for o in q.get("opcoes", [])}
         r = q.get("resposta")

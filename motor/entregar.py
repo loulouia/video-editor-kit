@@ -123,7 +123,9 @@ def _render(extra=_extra, modo="w"):
     # No "standard" a volta é o x264 "medium" (~2x mais rápido); com o chip, ~10 Mbps (o Instagram recomprime pra ~4).
     # (não dá pra saber de fora se o chip falhou: o aviso de teste do HyperFrames aparece mesmo quando ele acaba usando o
     # chip; o "quanto falta" se corrige sozinho na codificação, pela velocidade medida)
-    pr = subprocess.Popen([*hyperframes(), "render", "-q", "standard", "-o", _tmp] + extra, cwd=comp,
+    # sempre o vídeo comum (SDR), o do Instagram: gravação em HDR do iPhone fazia o montador sair em HDR e o branco da
+    # legenda virar cinza (Amanda, 2026-11-30, vídeo de uma cliente: "ELA PRECISA SAIR BRANCA ...")
+    pr = subprocess.Popen([*hyperframes(), "render", "-q", "standard", "--sdr", "-o", _tmp] + extra, cwd=comp,
                           env=render_env(dict(os.environ, HYPERFRAMES_DEBUG_GPU_PROBE="1")),   # o teste do chip vai pro render.log
                           **({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}),
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
@@ -222,6 +224,7 @@ if _rc != 0 and regras.falta_disco_render(_cauda):
           "tentando de novo com 1 worker (mais lento)", flush=True)
     _um = True
     _rc, _cauda, _seg = _render(["--gpu", "--workers", "1"], "a")
+
 if _rc != 0:      # mostra o motivo (antes ficava escondido: C0290, 2026-11-12); o _fim tira a espera da página
     print("❌ o render final falhou:\n" + "\n".join(_cauda[-25:]))
     print(f"disco livre: {shutil.disk_usage(tempfile.gettempdir()).free / 1e9:.1f} GB")

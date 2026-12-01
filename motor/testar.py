@@ -37,6 +37,16 @@ if "--se-mudou" in sys.argv:
 FALHAS = []
 
 
+def corpo(src, inicio):
+    """o texto de UMA função inteira (do `inicio`, ex. "function ajPrevia(" ou "def marcar(", até a próxima função do
+    mesmo nível): o teste olha a função toda, nunca uma janela de N letras que código novo no meio empurra pra fora
+    (2026-11-30: três testes caíram assim)."""
+    i = src.index(inicio)
+    fim = [j for j in (src.find(m, i + len(inicio)) for m in ("\nfunction ", "\nasync function ", "\ndef ", "\nclass "))
+           if j != -1]
+    return src[i:min(fim) if fim else len(src)]
+
+
 def teste(nome):
     def deco(f):
         try:
@@ -2272,7 +2282,7 @@ def _():
     vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
     assert ".aj-topo .aj-rasc:not(.gira){white-space:nowrap;font-size:11.5px;flex:none}" in vh, "a mensagem cabe numa linha e nunca encolhe"
     assert _r.search(r"\.aj-rasc i\{width:8px;height:8px", vh), "a bolinha da esquerda não muda de tamanho"
-    assert "Falta salvar ${n} mudança" in vh and "clique em Salvar e refazer.\"><i></i>" in vh, "frase curta e que faz sentido, com a explicação no balão"
+    assert "return 'Falta salvar ' + [m, c]" in vh and "clique em Salvar e refazer.\"><i></i>" in vh, "frase curta e que faz sentido, com a explicação no balão"
     assert "entra no Salvar" not in vh and "entram no Salvar" not in vh, "'entra no Salvar e refazer' não faz sentido pra ela"
     sv = open(os.path.join(AQUI, "servidor.py"), encoding="utf-8").read()
     for m in _r.findall(r'"error":\s*"([^"]*)"', sv):
@@ -2641,7 +2651,7 @@ def _():
 @teste("duração nova de uma imagem aparece na hora no vídeo do Ajuste fino (Amanda, 2026-11-18)")
 def _():
     vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
-    i = vh.index("function ajPrevia()"); c = vh[i:i + 8000]
+    c = corpo(vh, "function ajPrevia()")
     assert "ajTempos()" in c and "foraDoNovo" in c and "cresceu" in c, "a prévia do vídeo não usa a duração nova das imagens"
     assert "clipPath = `inset(" in c, "no tempo a menos o vídeo dela cobre a tela toda (a legenda some)"
     assert "(ajPrevBox() || document).querySelector('video.aj-prev-voce')" in vh, "o vídeo de uma mídia na prévia seria acertado no relógio do vídeo dela"
@@ -2868,8 +2878,8 @@ def _():
         assert _t in vh, f"sem estilo na aba Escolhas: falta {_t}"
     # sem estilo: as variáveis da legenda à vista, logo abaixo do Estilo da legenda (Amanda, 2026-11-19: "eu NUNCA te pedi
     # para remover as variáveis de legendas: fontes, efeitos de legenda, tamanho da fonte, grossura da fonte")
-    for _t in ("const LEG_VARS = ['fonte', 'v_fonte', 'v_peso', 'legenda_estilo', 'v_tamanho', 'v_efeitos', 'v_cores', 'v_movimento'];",
-               ".concat(livrePL(P) ? LEG_VARS : [])", "const ORDEM_LIVRE = ['padrao', 'fonte', 'v_fonte', 'v_peso', 'legenda_estilo', 'v_tamanho', 'v_efeitos', 'v_cores', 'v_movimento', 'l_zooms', 'l_layout',",
+    for _t in ("const LEG_VARS = ['fonte', 'v_fonte', 'v_peso', 'legenda_estilo', 'v_tamanho', 'v_lugar', 'v_efeitos', 'v_cores', 'v_movimento'];",
+               ".concat(livrePL(P) ? LEG_VARS : [])", "const ORDEM_LIVRE = ['padrao', 'fonte', 'v_fonte', 'v_peso', 'legenda_estilo', 'v_tamanho', 'v_lugar', 'v_efeitos', 'v_cores', 'v_movimento', 'l_zooms', 'l_layout',",
                "itens.sort((a, b) => ordemEsc(a[0], P) - ordemEsc(b[0], P))", "const LIVRE_ITENS = ['zooms', 'layout'];"):
         assert _t in vh, f"variáveis da legenda no sem estilo: falta {_t}"
     assert "data-litem=\"${k}\"" in vh and "LIVRE_TIT = {zooms: 'Zooms dinâmicos', layout: 'Layout'}" in vh, "sem estilo: só zooms e layout (o bloco Estilo da legenda saiu)"
@@ -4823,9 +4833,9 @@ def _():
     i = v.index("function ajPrevBox()"); c = v[i:v.index("function ajPrevia()", i)]
     assert "doc.getElementById('cam')" in c and "cam.parentNode.insertBefore(box, cam.nextSibling)" in c, "a prévia saiu de dentro do vídeo (cobre a legenda)"
     assert "scale(${1080 / vw}) translate(${-ox}px, ${-oy}px)" in c, "a camada de dentro perdeu as medidas da página"
-    p = v[v.index("function ajPrevia()"):][:9000]
+    p = corpo(v, "function ajPrevia()")
     assert "const el = ajPrevBox() || elP, fora = el !== elP;" in p and "if (fora) { el.innerHTML = h; elP.innerHTML = tag; }" in p
-    assert v.count("(ajPrevBox() || document).querySelector('.aj-prev-img')") == 2 and "#aj-prev .aj-prev-img" not in v, \
+    assert v.count("(ajPrevBox() || document).querySelector('.aj-prev-img')") == 3 and "#aj-prev .aj-prev-img" not in v, \
         "a caixa de seleção ou o arrastar procuram a imagem no lugar antigo"
 
 @teste("Ajuste fino: o espaço que sobrou de uma imagem encurtada ganha jeito e mídia na hora (Amanda, 2026-11-23: 'Sim, escolher na hora')")
@@ -4908,7 +4918,7 @@ def _():
     assert "precisa_recorte(P) and not usa_tela_verde(P)" in rs, "o restaurar.py voltou a recortar o vídeo inteiro na tela verde"
     cv = (raiz / "cortar_video.py").read_text(encoding="utf-8")
     assert 'shutil.rmtree(P.path("cache", "recortes")' not in cv, "tirar/devolver/mover voltaram a apagar todos os recortes"
-    assert cv.count("manter_recortes(P,") == 3, "tirar/devolver e mover guardam os recortes"
+    assert cv.count("manter_recortes(P,") == 4, "tirar/devolver, mover e duplicar guardam os recortes"
     with tempfile.TemporaryDirectory() as d:
         os.makedirs(os.path.join(d, "cache", "recortes"))
         for n in ("8.933_4.000.webm", "38.033_2.633.webm", "45.000_3.000.webm", "63.300_3.067.webm", "lixo.mp4"):
@@ -4993,7 +5003,7 @@ def _():
     import cortar_video as CV, trava
     raiz = Path(__file__).parent
     co = (raiz / "cortes.py").read_text(encoding="utf-8")
-    assert "REAL, _ID = dur, {}" in co and "x < k[0] < REAL" in co and co.count("_entrada(f)") == 3, "o insert é um pedaço do corte"
+    assert "REAL, _ID = dur, {}" in co and "x < k[0] < REAL" in co and co.count("_entrada(f)") == 4, "o insert é um pedaço do corte (toda entrada pelo _entrada, também a do pedaço repetido do Duplicar)"
     assert 'if _ins_tl:\n    _TL["insertos"] = _ins_tl' in co, "sem insert, o timeline.json fica igual ao de antes"
     tl = {"insertos": [{"id": "S1", "de": 10.0, "ate": 12.0}]}
     assert CV._sem_insertos([(9.0, 13.0)], tl) == [(9.0, 10.0), (12.0, 13.0)] and CV._sem_insertos([(10.5, 11.5)], tl) == []
@@ -5028,7 +5038,7 @@ def _():
     assert "(D.pontos_insert || []).includes(l.id)" in mh and 'b["id"] for a, b in zip(Ls, Ls[1:])' in mq, "os pontos do + vão pelo momento, não pelo tempo"
     assert 'key=lambda l: (l["de"], not l.get("so_midia")))' in mq, "o insert ainda não aplicado vem antes do momento que começa no ponto dele"
     cvx = (raiz / "cortar_video.py").read_text(encoding="utf-8")
-    assert 'for k in ("zooms", "sons", "trocas", "unir", "separar")' in cvx, "o insert espera as escolhas do storyboard por número do quadro"
+    assert 'for k in ("zooms", "sons", "trocas", "unir", "separar", "efeitos")' in cvx, "o insert espera as escolhas do storyboard por número do quadro"
     assert 'n_["t"] = round(m(n_["t"]), 1)' in cvx, "os comentários do preview andam com o tempo"
     assert "function juntaAntes(" in mh and "Sugestão: unir" in mh and "const u = juntaAntes(l, i)" in mh, "o Unir continua como era, ao lado do +"
     _ib = mh.split(".ins-bt{")[1][:400]
@@ -5401,6 +5411,121 @@ def _():
     vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
     assert "function ajDesce(pv, lay, tr)" in vh and "if (lay === tr.layout) return [true, 0];" in vh
     assert "const [mesmo, dy] = ajDesce(pv, lay, tr);" in vh and "top:${oy + dy * vh}px" in vh, "a prévia voltou a pôr o vídeo dela sem descer"
+
+@teste("servidor: nenhuma leitura de hora de arquivo dá erro se o arquivo sumir no meio (regra de sistema, 2026-11-30)")
+def _():
+    sv = open(os.path.join(AQUI, "servidor.py"), encoding="utf-8").read()
+    assert sv.count('"pagina": _hora_da_pagina()') == 2, "uma pergunta da página voltou a ler a hora do video.html sem proteção"
+    # toda os.path.getmtime fica dentro do hora_do_arquivo ou de um try (as duas chaves das prévias e o vigia já têm o seu)
+    linhas = sv.splitlines()
+    for n, l in enumerate(linhas):
+        if "os.path.getmtime(" in l:
+            antes = "\n".join(linhas[max(0, n - 4):n])
+            assert "def hora_do_arquivo(" in antes or "try:" in antes, f"leitura de hora de arquivo sem proteção na linha {n + 1}: {l.strip()[:90]}"
+    import tempfile as _tf
+    sys.path.insert(0, AQUI)
+    src = corpo(sv, "def hora_do_arquivo(")
+    ns = {"os": os}; exec(src, ns)
+    with _tf.TemporaryDirectory() as d:
+        assert ns["hora_do_arquivo"](os.path.join(d, "sumiu")) is None and ns["hora_do_arquivo"](os.path.join(d, "sumiu"), 0) == 0
+        assert ns["hora_do_arquivo"](d) > 0
+
+
+@teste("legenda: os comentários do motor dizem o que ele faz (a última palavra nunca empurra o bloco seguinte; 2026-11-30)")
+def _():
+    g = open(os.path.join(AQUI, "gerar.py"), encoding="utf-8").read()
+    c = open(os.path.join(AQUI, "config.py"), encoding="utf-8").read()
+    assert "fica pelo menos `ultima_palavra_min_s`" not in g and "`config.legenda_atraso_max` (a legenda nunca atrasa a fala)" in g, \
+        "o comentário do gerar.py voltou a dizer que a última palavra fica 'pelo menos' o tempo mínimo"
+    assert c.index("LEGENDA_ATRASO_MAX = 0.08") < c.index("# Efeitos da legenda (Amanda, 2026-11-19)") < c.index("GLOW_UNIVERSAL ="), \
+        "o bloco do atraso da legenda voltou pro meio do comentário dos Efeitos da legenda"
+
+
+@teste("storyboard: a página diz o que acontece depois do clique (comentário = storyboard de novo; escolha = entra ao aprovar) (2026-11-30)")
+def _():
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    r = vh[vh.index("function rodapeSB("):][:1600]
+    assert "o Claude ajusta antes do preview" not in r and "te mostra o storyboard de novo pra aprovar" in r, \
+        "com comentário, o rodapé do storyboard volta a dar a entender que o preview segue direto"
+    assert "✓ Ajustes enviados às" in r and "entram no vídeo quando você aprovar" in r, "o rodapé conta errado ou perdeu o aviso das escolhas"
+    import pedidos, tempfile
+    with tempfile.TemporaryDirectory() as pj:
+        json.dump({"pedidos": [{"id": "a", "tipo": "desistir", "etapa": "escolhas", "estado": "em_andamento"},
+                               {"id": "b", "tipo": "aprovar_escolhas", "etapa": "escolhas", "estado": "em_andamento"}]},
+                  open(os.path.join(pj, "painel.json"), "w", encoding="utf-8"))
+        pedidos.atender_etapa(pj, "storyboard")
+        ab = [p["id"] for p in pedidos.abertos(pj)]
+        assert ab == ["a"], f"uma etapa pronta fechou o 'Desistir das mudanças' em andamento (ou deixou o das Escolhas aberto): {ab}"
+
+
+@teste("registro lembra do que o Editor Reels tem próprio (CLAUDE.md, hook, configurar, atualizar) (2026-11-30)")
+def _():
+    import conferir_regras as cr
+    assert "modelo/CLAUDE.md" in cr.lembrete_comercial(["CLAUDE.md", "motor/gerar.py"]), "mudar o CLAUDE.md não lembra do CLAUDE.md próprio do Editor Reels"
+    assert "hook.sh" in cr.lembrete_comercial([".claude/settings.json"]) and cr.lembrete_comercial(["motor/gerar.py"]) == ""
+    for f in cr.PROPRIO_DO_COMERCIAL:
+        assert os.path.exists(os.path.join(os.path.dirname(AQUI), f)), f"a lista do que o Editor Reels tem próprio cita um arquivo que não existe: {f}"
+
+
+@teste("teste olha a função inteira, nunca uma janela de N letras (2026-11-30)")
+def _():
+    src = "function a() {\n  x\n}\nfunction b() {\n  y\n}\n"
+    assert corpo(src, "function a(") == "function a() {\n  x\n}" and "y" not in corpo(src, "function a(")
+    t = open(os.path.join(AQUI, "testar.py"), encoding="utf-8").read()
+    assert ('vh.index("function ajPrevia()"); c = ' + 'vh[i:i +') not in t, "os testes do ajPrevia voltaram a olhar uma janela de N letras"
+
+
+@teste("pacote de diagnóstico: só texto do vídeo, a lista, as conversas e o computador; nunca vídeo, foto, chave ou código (2026-12-01)")
+def _():
+    import zipfile, importlib
+    src = open(os.path.join(AQUI, "diagnostico.py"), encoding="utf-8").read()
+    for linha in src.splitlines():      # só o que vem com o Python: roda até sem o Python do editor
+        if linha.startswith("import "):
+            for m in linha[7:].split(","):
+                assert m.strip() in ("datetime", "json", "os", "platform", "re", "shutil", "subprocess", "sys", "time", "zipfile"), m
+    sys.path.insert(0, AQUI)
+    dg = importlib.import_module("diagnostico")
+    with tempfile.TemporaryDirectory() as raiz, tempfile.TemporaryDirectory() as fora:
+        v = os.path.join(raiz, "projetos", "meu-video")
+        os.makedirs(os.path.join(v, "entrega")); os.makedirs(os.path.join(v, "composicao", "assets"))
+        for f, c in (("painel.json", "{}"), ("entrega/render.log", "HDR auto-promotion"), ("composicao/assets/aroll.mp4", "x"),
+                     ("entrega/capa.jpg", "x"), ("chave-google.json", "{}"), ("cortes.json", "[]")):
+            open(os.path.join(v, f), "w", encoding="utf-8").write(c)
+        antes, dg.RAIZ = dg.RAIZ, raiz
+        try:
+            saida, vs, ng = dg.montar(None, 10, fora)
+        finally:
+            dg.RAIZ = antes
+        nomes = zipfile.ZipFile(saida).namelist()
+        assert vs == ["meu-video"] and os.path.dirname(saida) == fora
+        tem = lambda x: any(n.endswith(x) for n in nomes)
+        assert tem("projetos/meu-video/entrega/render.log") and tem("projetos/meu-video/painel.json") and tem("computador.txt") \
+            and tem("LEIA-ME.txt") and tem("lista-arquivos-meu-video.tsv"), nomes
+        assert not tem(".mp4") and not tem(".jpg") and not tem("chave-google.json"), "o pacote levou vídeo, foto ou chave"
+        lista = zipfile.ZipFile(saida).read("diagnostico-editor/projetos/lista-arquivos-meu-video.tsv").decode()
+        assert "composicao/assets/aroll.mp4" in lista, "a lista de arquivos tem que citar até o que não foi (sem o conteúdo)"
+        assert sorted(os.listdir(v)) == sorted(["painel.json", "entrega", "composicao", "chave-google.json", "cortes.json"]), "o pacote mexeu no vídeo"
+
+
+@teste("aviso de espera nunca termina com botão que só concorda em esperar ('Tudo bem, espero') (cliente, 2026-11-30)")
+def _():
+    raiz = os.path.dirname(AQUI)
+    sk = open(os.path.join(raiz, ".claude", "skills", "video-editor-editar", "SKILL.md"), encoding="utf-8").read()
+    cl = open(os.path.join(raiz, "CLAUDE.md"), encoding="utf-8").read()
+    assert 'por exemplo "Tudo bem, espero"' not in sk, "a skill voltou a dar 'Tudo bem, espero' como exemplo de botão"
+    assert "nunca pede que ela concorde em esperar" in sk and "Quer mudar algo enquanto isso?" in sk, "a skill não diz qual botão usar na espera"
+    assert 'nunca um botão que só concorda em esperar ("Tudo bem, espero")' in cl, "o CLAUDE.md não proíbe o botão 'Tudo bem, espero'"
+
+@teste("Ajuste fino: foto arrastada aparece uma vez só, nunca no lugar antigo e no novo (cliente, 2026-11-30)")
+def _():
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    c = corpo(vh, "function ajPrevia()")
+    assert "const rCx = tr && !tr.grupo && ajUlt('caixa', {i: tr.i})" in c and "(rCx && rCx.caixa) || af" in c, \
+        "só o lugar mudado da foto não abre a prévia: a foto antiga continua e a nova aparece por cima (duas fotos)"
+    assert "!tr.grupo && !pim0() ? 'block' : 'none'" in vh, "a caixa tracejada repete a foto em cima da prévia"
+    a = vh[vh.index("function ajCaixaArrastar("):][:4000]
+    assert "window.__ajArrastaFoto = {i: _tr.i" in a and "window.__ajArrastaFoto.b = [" in a and "window.__ajArrastaFoto = null;" in a, \
+        "enquanto ela arrasta, a foto antiga continua à vista junto da que se move"
 
 @teste("mídia cortada no meio, como a prévia; só anda até o rosto quando ele ficaria cortado (2026-11-26)")
 def _():
@@ -6018,7 +6143,7 @@ def _():
     s = open(os.path.join(AQUI, "servidor.py"), encoding="utf-8").read()
     f = s[s.index("    def _file(self, path):"):s.index("self.send_error(404)", s.index("    def _file(self, path):"))]
     assert 'path.endswith(".html")' in f and "time.sleep(0.2)" in f, "a página pedida no meio da troca dos arquivos voltou a dar 404 na hora"
-    assert 'if all(os.path.exists(f) for f in _pg) else None' in s, "o /api/pagina voltou a dizer que a página mudou com arquivo sumido"
+    assert '"pagina": None if None in _hs else max(_hs)' in s, "o /api/pagina voltou a dizer que a página mudou com arquivo sumido"
     v = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
     assert "if (p == null) return;" in v, "a página voltou a recarregar no meio da troca dos arquivos"
 
@@ -6035,6 +6160,478 @@ def _():
         assert [p["id"] for p in d["pedidos"]] == ["c1"], "o storyboard pronto deixou o pedido das Escolhas aberto (página travada em 'O Claude começou')"
         assert d["feitos"][-1]["id"] == "a1" and d["feitos"][-1]["estado"] == "atendido"
     assert "com Mídias pulada também" in open(os.path.join(AQUI, "regras", "pagina.md"), encoding="utf-8").read()
+
+
+@teste("fileira Efeitos nos quadros 'Só você falando', como o Jeito de mostrar da aba Mídias (Amanda, 2026-11-30)")
+def _():
+    import efeitos_visuais as EV, re as _re
+    raiz = Path(AQUI)
+    doc = (raiz / "regras" / "efeitos-visuais.md").read_text(encoding="utf-8")
+    vh, sb, pn = [(raiz / f).read_text(encoding="utf-8") for f in ("video.html", "storyboard.py", "painel.py")]
+    C = EV.catalogo()
+    assert len(C) >= 3, "os efeitos de exemplo sumiram do catálogo"
+    for i, e in C.items():       # cada efeito: o js existe, se registra com o próprio id e é determinístico
+        js = open(os.path.join(EV.PASTA, e["js"]), encoding="utf-8").read()
+        assert f'window.EFEITOS["{i}"] = function (el, p, inicio, duracao, tl)' in js, "efeito sem o registro: " + i
+        assert not _re.search(r"Math\.random|Date\.now|new Date|setTimeout|requestAnimationFrame", js), "efeito não determinístico: " + i
+        assert "clientHeight" not in js and "clientWidth" not in js and "parseFloat(el.style.height) / 100 * 1920" in js, \
+            "o efeito mede o espaço pelo navegador (no vídeo o clip está escondido e mede 0): " + i
+        assert e.get("nome") and e.get("explica") and "precisa_recorte" in e
+    assert EV.texto_padrao("Isso aqui, mudou / tudo pra mim") == "Isso aqui mudou"
+    it = EV.item("texto-surge", 1, 2.5, "olha só isso gente")
+    assert it == {"id": "texto-surge", "de": 1.0, "ate": 2.5, "escolhido": True, "params": {"texto": "olha só isso", "cor": "#FFFFFF"}}
+    assert all("js" in e and "campos" in e for e in EV.para_pagina())
+    # os campos que ela preenche vão exatamente pro vídeo, conferidos (2026-11-30: "funcione 100% correto")
+    for i, e in C.items():
+        assert e.get("campos"), "efeito sem campos: " + i
+        for c in e["campos"]:
+            assert c["tipo"] in ("texto", "cor", "emoji") and c["chave"] in (e.get("padrao") or {}), f"{i}: campo {c['chave']} sem padrão"
+    assert EV.limpar_params("texto-surge", {"texto": "  Isso   muda tudo ", "cor": "#FFE14D"}, "fala") == {"texto": "Isso muda tudo", "cor": "#FFE14D"}
+    assert EV.limpar_params("texto-surge", {"texto": "   ", "cor": "#123456"}, "a fala dela aqui") == {"texto": "a fala dela", "cor": "#FFFFFF"}
+    assert EV.limpar_params("texto-surge", {"texto": "x" * 90}, "")["texto"] == "x" * 40
+    assert EV.limpar_params("emojis-sobem", {"emoji": "💸"}) == {"emoji": "💸"} and EV.limpar_params("emojis-sobem", {"emoji": "🐸"}) == {"emoji": "🔥"}
+    assert EV.escolha({"id": "brilhos", "params": {"cor": "#141414"}}) == ("brilhos", {"cor": "#141414"}) and EV.escolha("nenhum") == ("nenhum", {})
+    assert EV.item("brilhos", 0, 1, "", {"cor": "#141414"})["params"] == {"cor": "#141414"}
+    assert '_EVm.item(_id, _m["de"], _m["ate"], _m.get("fala", ""), _pr)' in sb and '_d["efeito_params"]' in sb
+    # a página: a fileira, "agora", "você mudou · voltar ao de antes", conta como mudança, toca na hora
+    for nome in ("function efeitosBotoes(m, P)", "function escolherEfeito(n, id)", "function efPrevia(k)", "function camposEfeito(m, at)", "function efParams(m, id, params)",
+                 "O que vai aparecer", "▶ ver como fica", "efIgualVideo(m, id, params)", "function voltarEfeito(n)",
+                 "EFPREV = efPreviaDoTrecho(a);", "efeitosBotoes(m, P)}", "voltar ao de antes", "<i>agora</i>",
+                 "Object.keys(P.efeitos || {}).length;", "const mudouSB = (P, n) =>", "tocar(m.de, m.ate);"):
+        assert nome in vh, "a fileira Efeitos perdeu: " + nome
+    assert "if (!m.so_falando || !EF_DISP().length) return '';" in vh, "a fileira só nos quadros Só você falando"
+    assert "if (f.dataset.src !== src || !dIr()) dCarregar(src, 0);" in vh and "dlgTent = setTimeout(() => dCarregar(src, k + 1), 1500)" in vh, \
+        "o tocador do quadro voltou a ficar em 'carregando…' pra sempre quando o servidor se reinicia"
+    # o motor: aplica a escolha, manda a lista, o lugar e o texto pra prévia; arquiva o aplicado
+    assert '(_pn.get("storyboard") or {}).get("efeitos")' in sb and '_EVm.item(_id, _m["de"], _m["ate"]' in sb
+    assert '"efeitos_disponiveis": _EFD' in sb and '_d["caixa_efeito"]' in sb and '_d["ef_texto"]' in sb and '_d["efeito_id"]' in sb
+    assert '"etapa": "storyboard-efeitos"' in pn
+    assert '_COMP_H = hashlib.sha1(_EV._sem_efeitos(' in sb, "um efeito voltou a refazer todos os quadros do storyboard"
+    # quadro que ganhou foto depois do storyboard (vídeo mexido no Ajuste fino): o efeito escolhido não entra (2026-11-30)
+    assert "if _EVm.com_midia(E, _m[\"de\"], _m[\"ate\"]):" in sb.replace("'", '"') or 'if _EVm.com_midia(E, _m["de"], _m["ate"]):' in sb
+    assert EV.no_titulo({"gancho": {"de": 0, "ate": 4, "texto": "Oi"}}, 3, 6) and not EV.no_titulo({"gancho": {"de": 0, "ate": 4, "texto": "Oi"}}, 4, 6)
+    assert "if (m.ef_titulo || m.ef_sem_espaco)" in vh and '_d["ef_titulo"] = True' in sb and "_EVm.no_titulo(" in sb
+    assert '_d["ef_sem_espaco"] = True' in sb and "if _cx[3] - _cx[1] < _EV.ALTURA_MIN:" in sb, "quadro sem espaço pro efeito voltou a oferecer efeito"
+    # o efeito vai pro lado contrário de onde a legenda FICOU naquele quadro (2026-12-01): legenda acima da cabeça
+    # (Lugar da legenda, quando coube) = efeito embaixo do queixo; legenda embaixo = efeito acima da cabeça
+    class _Pc:
+        S, p = {}, {}
+        def path(self, *a): return "/nao/existe"
+    rs_ = [[1.0, 0.3, 0.25, 0.7, 0.45]]
+    cima = EV.caixa(_Pc(), 0.5, 1.5, rs_, [(0.4, 1.6, 0.68)])
+    baixo = EV.caixa(_Pc(), 0.5, 1.5, rs_, [(0.4, 1.6, 0.15)])
+    assert cima[3] <= 0.25 and baixo[1] >= 0.45 and baixo[3] - baixo[1] <= EV.ALTURA_ABAIXO + 1e-6 and baixo[2] < cima[2], \
+        "com a legenda acima da cabeça o efeito tem que ir pra baixo do queixo (e o contrário), com a margem dos ícones"
+    assert EV.caixa(_Pc(), 0.5, 1.5, rs_, [(3, 4, 0.15)]) == cima, "legenda de outro tempo não muda o lugar do efeito"
+    assert "rosto_tela" in open(EV.__file__, encoding="utf-8").read(), "o efeito tem que usar o rosto com o zoom do corte"
+    E_ = {"trechos": [{"de": 0, "ate": 2, "layout": "B1"}, {"de": 2, "ate": 4, "layout": "LTD"}]}
+    assert not EV.com_midia(E_, 0.5, 1.9) and EV.com_midia(E_, 1.5, 3) and not EV.com_midia({"cards": [{"de": 0, "ate": 2, "jeito": "B1", "arquivo": "x"}]}, 0, 2)
+    for nome in ("efeitosBotoes", "escolherEfeito", "storyboard.efeitos", "efeitos_disponiveis", "caixa_efeito", "ef_texto",
+                 "texto_padrao", "Nenhum", "texto-surge", "emojis-sobem", "brilhos", "camposEfeito", "limpar_params",
+                 "O que vai aparecer", "efeito_params"):
+        assert nome in doc, "o destilado não fala de " + nome
+
+
+@teste("o vídeo final sai sempre comum (SDR): gravação HDR do iPhone não deixa a legenda branca cinza (Amanda, 2026-11-30)")
+def _():
+    e = open(os.path.join(AQUI, "entregar.py"), encoding="utf-8").read()
+    assert '"render", "-q", "standard", "--sdr", "-o", _tmp]' in e, "a entrega voltou a deixar o montador fazer o vídeo final em HDR (legenda cinza)"
+    pv = open(os.path.join(AQUI, "preview.py"), encoding="utf-8").read()
+    assert '"render", ".", "--sdr", "-o", saida]' in pv, "o vídeo do preview voltou a poder sair em HDR"
+    assert not os.path.exists(os.path.join(AQUI, "legenda_final.py")) and "legenda_final" not in e, \
+        "a conferência da cor da legenda voltou (não resolvia: o vídeo refeito sairia em HDR de novo)"
+    assert "--sdr" in open(os.path.join(AQUI, "regras", "entrega.md"), encoding="utf-8").read()
+
+
+@teste("três travas do cliente: 1º corte sem velocidade, storyboard com momento sem foto, aprovar com mudança não salva (Amanda, 2026-11-30)")
+def _():
+    c = open(os.path.join(AQUI, "cortes.py"), encoding="utf-8").read()
+    assert 'SPEED = P.p["aceleracao"]' not in c and "velocidade.para_o_video(P.dir, _pl, P.p.get(\"padrao\")) or 1.0" in c, \
+        "o 1º corte voltou a travar sem a velocidade no projeto"
+    sb = open(os.path.join(AQUI, "storyboard.py"), encoding="utf-8").read()
+    i = sb.index('for c in E.get("cards", []):\n    if c.get("jeito") == "B1" or not c.get("arquivo"):')
+    j = sb.index('\nfor t in E.get("topo_mesclado"', i)
+    NOME_CARD, origens, mom = {"card": "Foto"}, {}, []
+    E = {"cards": [{"de": 73.4, "ate": 77.3, "tipo": "card", "jeito": "B1"}, {"de": 1, "ate": 2, "tipo": "card", "arquivo": "img/a.jpg"}]}
+    exec(sb[i:j], {"E": E, "NOME_CARD": NOME_CARD, "origens": origens, "mom": mom, "os": os})
+    assert mom == [(1, 2, "Foto", "a.jpg", "")], "o momento só você falando sem foto voltou a travar o storyboard"
+    v = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    a = v[v.index("async function aprovarPV() {"):v.index("depoisDeEnviar(", v.index("async function aprovarPV() {"))]
+    assert "if (!pend && fs) { avisar(" in a and "return; }" in a, "o Aprovar o vídeo voltou a aprovar com mudança não salva"
+    assert "faltaSalvar = ajFaltaSalvar();" in v and "function ajFaltaSalvar()" in v
+
+
+@teste("a trava e as regras de cada etapa rodam mesmo sem o Python do editor (Amanda, 2026-11-30)")
+def _():
+    import ast, re
+    ast.parse(open(os.path.join(AQUI, "lembrar_regras.py"), encoding="utf-8").read(), feature_version=(3, 9))
+    src = open(os.path.join(AQUI, "lembrar_regras.py"), encoding="utf-8").read()
+    for linha in src.splitlines():
+        if linha.startswith(("import ", "from ")):
+            for m in re.findall(r"[a-z_]+", linha.split("import", 1)[1] if linha.startswith("import ") else linha.split()[1]):
+                assert m in ("json", "os", "re", "sys", "tempfile", "glob", "hashlib", "time", "subprocess", "datetime", "as"), \
+                    f"o lembrar_regras.py passou a depender de {m} (no Python do Mac ele não abriria e a trava some)"
+    cfg = json.load(open(os.path.join(os.path.dirname(AQUI), ".claude", "settings.json"), encoding="utf-8"))
+    pre = [x["command"] for h in cfg["hooks"]["PreToolUse"] for x in h["hooks"] if "lembrar_regras.py" in x["command"]]
+    assert pre and all('sh motor/python.sh -I motor/lembrar_regras.py' in c and "|| sh motor/sem_python.sh regras" in c for c in pre), \
+        "a trava voltou a liberar tudo em silêncio quando o Python do editor não abre"
+    ini = [x["command"] for h in cfg["hooks"]["SessionStart"] for x in h["hooks"] if "motor/inicio.py" in x["command"]]
+    assert ini and all("|| sh motor/sem_python.sh inicio" in c for c in ini), \
+        "o começo da conversa voltou a não dizer o que falta quando o Python do editor não abre"
+    # todo aviso automático acha o Python pelo motor/python.sh (Mac, Windows, plano B; nunca o python3 da Apple sem as
+    # ferramentas), nunca por um caminho fixo (2026-11-30: no Windows o do editor fica em Scripts/)
+    todos = [x["command"] for L in cfg["hooks"].values() for h in L for x in h["hooks"]]
+    assert all("~/.video-skill/bin/python" not in c and "python3 motor/" not in c for c in todos), \
+        "um aviso automático voltou a procurar o Python num caminho fixo (no Windows ele não acharia)"
+    sh = open(os.path.join(AQUI, "python.sh"), encoding="utf-8").read()
+    assert '"$HOME/.video-skill/bin/python" "$HOME/.video-skill/Scripts/python.exe"' in sh and "xcode-select -p" in sh and "exit 127" in sh
+
+
+@teste("sem Python que abra, o Claude ouve o que falta e conserta na hora; na cliente o sistema não muda enquanto isso (Amanda, 2026-12-01)")
+def _():
+    import shutil, subprocess, tempfile
+    if os.name == "nt" or not shutil.which("sh"):
+        return
+    t = tempfile.mkdtemp(prefix="sem-python-")
+    try:
+        cli, aut, casa, fake = (os.path.join(t, x) for x in ("cli", "aut", "casa", "fake"))
+        for d in (cli + "/motor", aut + "/motor", casa, fake, t + "/tmp"):
+            os.makedirs(d, exist_ok=True)
+        for d in (cli, aut):
+            shutil.copy(os.path.join(AQUI, "sem_python.sh"), d + "/motor/")
+        open(aut + "/.autora", "w").close()
+        for nome, corpo_ in (("xcode-select", "exit 1"), ("python3", "exit 1"), ("uname", "echo Darwin")):
+            with open(os.path.join(fake, nome), "w") as f:
+                f.write("#!/bin/sh\n" + corpo_ + "\n")
+            os.chmod(os.path.join(fake, nome), 0o755)
+        amb = {"HOME": casa, "PATH": fake + ":/usr/bin:/bin", "TMPDIR": t + "/tmp", "EDITOR_TESTE_PY_APPLE": fake + "/python3"}
+
+        def roda(pasta, modo, entrada=None):
+            r = subprocess.run(["sh", "motor/sem_python.sh", modo], cwd=pasta, env=amb, capture_output=True, text=True,
+                               input=json.dumps(entrada) if entrada else "", timeout=20)
+            return json.loads(r.stdout)["hookSpecificOutput"] if r.stdout.strip() else {}
+        ed = lambda p: {"session_id": "s1", "tool_name": "Edit", "tool_input": {"file_path": p}}
+        o = roda(cli, "inicio")
+        assert "ferramentas de desenvolvedor da Apple" in o["additionalContext"] and "/video-editor-configurar" in o["additionalContext"], \
+            "o começo da conversa voltou a não dizer o que falta neste computador"
+        assert roda(cli, "regras", ed(cli + "/motor/ajuste.py")).get("permissionDecision") == "deny", \
+            "sem as regras rodando, a pasta de cliente voltou a deixar mexer no motor"
+        assert roda(cli, "regras", {"session_id": "s1", "tool_name": "Bash", "tool_input": {"command": "cp /tmp/a motor/x.py"}}).get("permissionDecision") == "deny"
+        assert "ATENÇÃO" in roda(cli, "regras", ed(cli + "/projetos/v/edicao.json")).get("additionalContext", "")
+        assert roda(cli, "regras", ed(cli + "/projetos/v/edicao.json")) == {}, "o aviso sem Python voltou a se repetir a cada passo"
+        assert roda(cli, "regras", ed(cli + "/padroes/meu-x/padrao.json")) == {}
+        assert "permissionDecision" not in roda(aut, "regras", ed(aut + "/motor/ajuste.py")), "a pasta da autora nunca é travada"
+    finally:
+        shutil.rmtree(t, ignore_errors=True)
+
+
+@teste("devolver fim e começo de palavra no mesmo Salvar e refazer, e os pontos juntos num argumento (Amanda, 2026-11-30)")
+def _():
+    a = open(os.path.join(AQUI, "ajuste.py"), encoding="utf-8").read()
+    assert "t = round(t + sum(s / sp for tf, s in fins if t > tf - 0.005), 3)" in a and 'sp = (_j(P.path("timeline.json"), {}) or {}).get("speed") or 1.0' in a and "fins = list(pts)" in a, \
+        "o começo devolvido no mesmo Salvar voltou a ser procurado no tempo de antes (nenhum corte termina…)"
+    assert 'for x in " ".join(sys.argv[3:]).split()]' in a and "except (ValueError, IndexError):" in a, \
+        "o devolver voltou a parar com erro do Python com os pontos juntos"
+
+
+@teste("storyboard: mudou zoom (ou som, foto, unir, efeito) e aprovou = aprovado, sem segunda aprovação (Amanda, 2026-11-30)")
+def _():
+    v = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    a = v[v.index("async function aprovarSB() {"):v.index("depoisDeEnviar(", v.index("async function aprovarSB() {"))]
+    assert "const comC = nNotasSB(p);" in a and "'com escolhas · '" in a, "escolha nos quadros voltou a virar comentário"
+    pv = open(os.path.join(AQUI, "preview.py"), encoding="utf-8").read()
+    assert '"--manter-aprovacao"]' in pv and 'for k in ("zooms", "sons", "trocas", "unir", "separar", "efeitos")' in pv
+    import tempfile, painel
+    with tempfile.TemporaryDirectory() as pj:
+        json.dump({"etapa": "preview", "trabalhando": {"aba": "preview", "texto": "x"},
+                   "storyboard": {"zooms": {"4": {"corte": "forte"}}, "notas": {}, "aprovado": "com escolhas · 30/11/2026 21:00"},
+                   "pedidos": [{"id": "s1", "tipo": "aprovar_storyboard", "etapa": "storyboard", "estado": "em_andamento"}]},
+                  open(os.path.join(pj, "painel.json"), "w", encoding="utf-8"))
+        painel.marcar(pj, "storyboard", "x", conferir="y", manter_aprovacao=True)
+        d = json.load(open(os.path.join(pj, "painel.json"), encoding="utf-8"))
+        assert d["storyboard"]["aprovado"].startswith("com escolhas"), "aplicar as escolhas tirou a aprovação dela"
+        assert d["etapa"] == "preview" and d["trabalhando"]["aba"] == "preview", "aplicar as escolhas mexeu na etapa ou na espera da página"
+        assert [p["id"] for p in d["pedidos"]] == ["s1"], "aplicar as escolhas fechou o pedido antes da prévia"
+
+@teste("nunca dizer que a aba está aberta sem conferir: o painel da 8787 tem que ser desta pasta (Amanda, 2026-12-01)")
+def _():
+    # "voce falou que a aba Escolhas já está aberta, mas não estava" — o painel na 8787 era o de outra pasta do editor
+    import painel, threading, http.server
+    raiz = os.path.realpath(os.path.join(AQUI, ".."))
+    resp = {"pasta": "/outra/pasta"}
+    class H(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def do_GET(self):
+            if self.path == "/api/pasta":
+                b = json.dumps(resp).encode(); self.send_response(200); self.end_headers(); self.wfile.write(b)
+            elif self.path.endswith("/mudou") and "zz-nao-existe" not in self.path:
+                self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
+            else:
+                self.send_response(404); self.end_headers()
+    sv = http.server.HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=sv.serve_forever, daemon=True).start()
+    p = sv.server_address[1]
+    try:
+        pj = os.path.join(raiz, "projetos", "zz-teste-pagina")
+        assert "outra pasta" in (painel.pagina_no_ar(pj, porta=p) or ""), "painel de outra pasta passou como desta"
+        assert painel.painel_responde(pj, porta=p) is False, "o pronto aceitou o painel de outra pasta"
+        resp["pasta"] = raiz
+        assert painel.pagina_no_ar(pj, porta=p) is None, "o painel desta pasta não passou"
+        assert "não acha o vídeo" in painel.pagina_no_ar(os.path.join(raiz, "projetos", "zz-nao-existe"), porta=p)
+        assert "ainda não foi publicada" in painel.pagina_no_ar(pj, "escolhas", porta=p), "aba sem painel.json passou como aberta"
+        # pedido começado que ficou aberto: a página fica em "O Claude começou" por cima da aba pronta (2026-12-01)
+        with tempfile.TemporaryDirectory() as td:
+            pj2 = os.path.join(raiz, "projetos", "zz-teste-pagina-presa")
+            os.makedirs(pj2, exist_ok=True)
+            try:
+                pd_ = {"etapa": "storyboard", "pedidos": [{"id": "f670", "tipo": "aprovar_escolhas", "etapa": "escolhas", "estado": "em_andamento"}]}
+                json.dump(pd_, open(os.path.join(pj2, "painel.json"), "w", encoding="utf-8"))
+                assert "O Claude começou" in (painel.pagina_no_ar(pj2, "storyboard", porta=p) or ""), "pedido preso passou como página pronta"
+                pd_["pedidos"][0]["estado"] = "atendido"
+                json.dump(pd_, open(os.path.join(pj2, "painel.json"), "w", encoding="utf-8"))
+                assert painel.pagina_no_ar(pj2, "storyboard", porta=p) is None
+            finally:
+                shutil.rmtree(pj2, ignore_errors=True)
+        assert "não está rodando" in painel.pagina_no_ar(pj, porta=1)
+    finally:
+        sv.shutdown()
+    s = open(os.path.join(AQUI, "servidor.py"), encoding="utf-8").read()
+    assert 'path == "/api/pasta"' in s and '"pasta": os.path.realpath(RAIZ)' in corpo(s, "    def do_GET("), "o painel não diz mais de qual pasta é"
+    pn = open(os.path.join(AQUI, "painel.py"), encoding="utf-8").read()
+    assert 'sys.argv[2] == "conferir-pagina"' in pn and "pagina_no_ar(" in corpo(pn, "def painel_responde(")
+    assert "pagina_no_ar(os.path.abspath(sys.argv[1]), _d[\"etapa\"])".replace('\\"', '"') in pn, "o pronto não confere mais a página com a etapa"
+    for arq, txt in (("regras/pagina.md", "conferir-pagina"), ("../CLAUDE.md", "conferir-pagina"),
+                     ("../.claude/skills/video-editor-editar/SKILL.md", "conferir-pagina escolhas"), ("LEIA-ME.md", "conferir-pagina")):
+        assert txt in open(os.path.join(AQUI, arq), encoding="utf-8").read(), f"a regra de conferir a página saiu de {arq}"
+
+
+@teste("o resumo das Escolhas mostra os zooms e o que mudou, e o Claude nunca cancela o clique dela sozinho (Amanda, 2026-12-01)")
+def _():
+    # ela trocou pra Zooms dinâmicos e aprovou; o resumo não mostrava os zooms, o Claude achou que nada mudou e cancelou
+    import subprocess as _sp
+    raiz = os.path.realpath(os.path.join(AQUI, ".."))
+    pj = os.path.join(raiz, "projetos", "zz-teste-zooms-ler")
+    shutil.rmtree(pj, ignore_errors=True); os.makedirs(pj)
+    try:
+        d = {"etapa": "storyboard", "pedidos": [], "plano": {"zooms_din": {"basico": True}, "perguntas": [
+            {"id": "padrao", "titulo": "Estilo de edição", "opcoes": [{"id": "basico", "texto": "Elegante"}], "resposta": "basico"}]}}
+        json.dump(d, open(os.path.join(pj, "painel.json"), "w", encoding="utf-8"), ensure_ascii=False)
+        json.dump({"padrao": "basico", "movimento": "suave"}, open(os.path.join(pj, "projeto.json"), "w", encoding="utf-8"))
+        r = _sp.run([sys.executable, "-I", os.path.join(AQUI, "plano.py"), pj, "ler"], capture_output=True, text=True, timeout=60)
+        assert "- Zooms: Zooms dinâmicos" in r.stdout, "o resumo das Escolhas não mostra os zooms: " + r.stdout[-300:]
+        assert "ESCOLHAS NOVAS" in r.stdout and "zooms" in r.stdout.split("ESCOLHAS NOVAS")[1].split("\n")[0], "o resumo não diz que os zooms mudaram"
+        assert "- Velocidade da fala:" in r.stdout
+        import pedidos
+        pid = pedidos.criar(pj, "aprovar_escolhas")["id"]
+        r = _sp.run([sys.executable, "-I", os.path.join(AQUI, "pedidos.py"), pj, "cancelar", pid], capture_output=True, text=True, timeout=60)
+        assert r.returncode != 0 and "--ela-pediu" in r.stderr, "o Claude conseguiu cancelar o clique dela sem ela pedir"
+        assert any(p["id"] == pid for p in pedidos.abertos(pj)), "o clique dela sumiu"
+        r = _sp.run([sys.executable, "-I", os.path.join(AQUI, "pedidos.py"), pj, "cancelar", pid, "--ela-pediu"], capture_output=True, text=True, timeout=60)
+        assert r.returncode == 0 and not pedidos.abertos(pj), "com o pedido dela, o cancelar não funcionou"
+    finally:
+        shutil.rmtree(pj, ignore_errors=True)
+    sk = open(os.path.join(raiz, ".claude", "skills", "video-editor-editar", "SKILL.md"), encoding="utf-8").read()
+    assert "nunca cancelar o clique dela por achar que nada mudou" in sk and sk.count("--ela-pediu") >= 2
+    assert "--ela-pediu" in open(os.path.join(AQUI, "regras", "pagina.md"), encoding="utf-8").read()
+
+
+@teste("Lugar da legenda em todo estilo: o bloco pronto só anda pra cima ou pra baixo, nada na montagem muda (Amanda, 2026-12-01)")
+def _():
+    # "subir a legenda para acima da cabeça" + "botão cima e baixo ... aos pouquinhos" + "quero que apareça em todos os
+    # estilos, inclusive quando o usuário não escolhe nenhum estilo" + "deslocando o bloco todo ... e não mudar NADA em como
+    # ela é construída"
+    import config as C, painel
+    assert C.LEGENDA_DESLOCA_PASSO == 0.01 and C.LEGENDA_DESLOCA_MAX == 0.15
+    assert C.desloca_legenda(-0.034) == -0.03 and C.desloca_legenda(0.9) == 0.15 and C.desloca_legenda(None) == 0.0
+    L = lambda top, lugar, d, **k: C.lugar_legenda(top, 0.1, 0.44, 0.62, lugar, d, 0.12, 0.882, 0.02, **k)
+    assert L(0.70, None, 0) == 0.70 and L(0.70, "acima", 0) == 0.32, "acima da cabeça: o pé do bloco a uma folga da cabeça"
+    assert L(0.70, "acima", -0.03) == 0.29 and L(0.70, "acima", 0.05) == 0.32, "acima: Cima sobe, Baixo nunca entra no rosto"
+    assert C.lugar_legenda(0.70, 0.1, 0.30, 0.55, "acima", -0.15, 0.12, 0.882, 0.02) == 0.12, "nunca acima da área segura"
+    assert C.lugar_legenda(0.70, 0.3, 0.30, 0.55, "acima", 0, 0.12, 0.882, 0.02) == 0.70, "não cabe acima: fica onde o estilo pôs"
+    assert L(0.70, None, -0.05) == 0.65 and L(0.70, None, -0.15) == 0.64 and L(0.70, None, 0.15) == 0.782, "embaixo: até o queixo e a margem"
+    assert L(0.60, None, -0.05) == 0.60 and L(0.60, None, 0.05) == 0.65, "encostando de leve no queixo: só se afasta do rosto"
+    assert L(0.70, None, 0.15, livre=lambda y: y + 0.1 <= 0.83) == 0.73, "para antes do que não está livre (imagem, ícones)"
+    assert C.lugar_legenda(0.45, 0.05, None, None, None, -0.05, 0.12, 0.882, 0.02) == 0.40, "sem rosto (narrado): só anda"
+    for e, v in (("basico", "completo"), ("amanda", "completo"), ("topo-livre", "completo"), ("amanda-dinamico", "completo"), ("produzido", "desloca")):
+        f = os.path.join(RAIZ, "padroes", e, "padrao.json")
+        if os.path.exists(f):
+            assert C.tem_lugar_legenda(json.load(open(f, encoding="utf-8"))) == v, e + ": o Lugar da legenda vale em todo estilo"
+    v = painel.visual_do_plano({"legenda_lugar": "acima", "legenda_desloca": -0.034})
+    assert v["legenda_lugar"] == "acima" and v["legenda_desloca"] == -0.03
+    assert painel.visual_do_plano({})["legenda_lugar"] is None and painel.visual_do_plano({})["legenda_desloca"] is None
+    # nada da montagem muda: cada motor monta o bloco como sempre e só depois o move (a largura e a letra são as do lugar do estilo)
+    g = open(os.path.join(AQUI, "gerar.py"), encoding="utf-8").read()
+    pp = g[g.index("    if PP is not None:         # legenda palavra por palavra"):g.index("tl.append(f'capWords(")]
+    assert pp.index("_d = alto(top + hc)[2]") < pp.index("top = lugar_cap(a, b, hc, top, _d)") and pp.index("if top + hc > BASE_TXT") < pp.index("lugar_cap("), \
+        "Elegante: o bloco tem que ser montado (letra e largura) no lugar do estilo antes de ser movido"
+    assert g.index("_pd, _lw, _dd = alto(top + CAP_H)") < g.index("top = lugar_cap(a, b, CAP_H, top, _dd)"), "a largura da legenda simples é a do lugar do estilo"
+    assert "livre=lambda y: alto(y + h)[2] >= dir_bloco - 1e-6" in corpo(g, "def lugar_cap(")
+    gl = open(os.path.join(AQUI, "gerar_layouts.py"), encoding="utf-8").read()
+    k = gl.index("if (LUG_LEG[0] or LUG_LEG[1]) and n not in POS:")
+    assert gl.index("for _vez in range(2):") < k < gl.index("    dy = alvo - topo"), "estilo Amanda: só o dy do bloco pronto muda"
+    gn = open(os.path.join(AQUI, "gerar_narrado.py"), encoding="utf-8").read()
+    assert "if _LUG_D:" in gn and "None, None, None, _LUG_D" in gn
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    for x in ("function lugarCard(P, num, AUTO)", "function lugarTopo(top, h, P)", "function lugarPrevia(ph)", "function letrasImg(im)", "if (el.dataset.lugar)",
+              "Embaixo do queixo", "Acima da cabeça", "Cima</button>", "Baixo</button>", "lug-volta", ":not(.lug-volta)", "requestAnimationFrame(() => lugarPrevia(ph))",
+              "if (!P.legado) itens.push(['v_lugar'", ".ph .lnp-leg,.ph .lsp-img"):
+        assert x in vh, "a página perdeu: " + x
+    assert "'v_tamanho', 'v_lugar'" in vh[vh.index("const ORDEM_ESC"):] and "'v_tamanho', 'v_lugar'" in vh[vh.index("const LEG_VARS"):], "o Lugar da legenda vem logo depois do Tamanho"
+    lt = corpo(vh, "function lugarTopo(")      # o celular faz a mesma conta do motor
+    assert "R.topo - f - h" in lt and "ok(y + ps, y)" in lt and "noRosto(y) < noRosto(de) - 1e-9" in lt
+    sv = open(os.path.join(AQUI, "servidor.py"), encoding="utf-8").read()
+    assert '"lugar_legenda": lugar_previa(pd, lugar_padroes)' in sv and "def lugar_previa(" in sv
+    for arq, txt in (("regras/escolhas-visual.md", "Lugar da legenda"), ("regras/legenda.md", "acima da cabeça")):
+        assert txt in open(os.path.join(AQUI, arq), encoding="utf-8").read(), f"a regra do lugar da legenda saiu de {arq}"
+
+@teste("cliente nunca ouve 'pasta original' nem 'vai chegar numa atualização': o Claude oferece a solicitação de melhoria (Amanda, 2026-12-01)")
+def _():
+    # "eles não devem receber informações como essa que geram confusão e frustração de depender de alguém para fazer algo"
+    import lembrar_regras as LR, pedido_melhoria as PM
+    m = LR.MOTIVO
+    assert "solicitação de melhoria para o time autor deste editor, da empresa LOULOU Studios" in m and "aba de Ajuda do GEMZ" in m
+    assert "motor/pedido_melhoria.py" in m and "NUNCA falar em pasta original" in m
+    for proibido in ("sumiria", "conte à Amanda", "só a Amanda muda", "próxima atualização"):
+        assert proibido not in m, "o aviso das clientes voltou a dizer: " + proibido
+    d = tempfile.mkdtemp(prefix="zz-melhoria-")
+    try:
+        c, msg = PM.montar("legenda acima da cabeça", None, "não achei a opção", destino=d)
+        t = open(c, encoding="utf-8").read()
+        assert os.path.dirname(c) == d and os.path.basename(c).startswith("solicitacao-de-melhoria-") and c.endswith(".txt")
+        assert "legenda acima da cabeça" in t and "não achei a opção" in t and "Versão do editor:" in t
+        assert msg.startswith("Olá, time LOULOU Studios!") and "legenda acima da cabeça." in msg and "Anexei o arquivo" in msg
+        assert "CLAUDE.md" not in t and "regras" not in t.lower(), "o arquivo nunca leva as regras do editor"
+        try:
+            PM.montar("   ", destino=d)
+            assert False, "pedido vazio passou"
+        except ValueError:
+            pass
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    r = open(os.path.join(AQUI, "regras", "pacote.md"), encoding="utf-8").read()
+    assert "motor/pedido_melhoria.py" in r and "nunca fala em pasta original" in r
+    assert "pedido_melhoria.py" in open(os.path.join(AQUI, "LEIA-ME.md"), encoding="utf-8").read()
+
+
+@teste("Preview: um botão só, Salvar e refazer, leva as mudanças e os comentários juntos (Amanda, 2026-12-01)")
+def _():
+    # "o botão na base deveria ser 'salvar e refazer' e não 'enviar comentários' ... tudo o que mudar na página entra para o salvar e refazer"
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    ab = corpo(vh, "async function abaPreview(")
+    assert "Enviar comentários</button>" not in ab and "pend || faltaSalvar ?" in ab and 'onclick="ajRefazer()"' in ab, \
+        "o rodapé da Preview voltou a ter Enviar comentários no lugar do Salvar e refazer"
+    assert "if (!(AJ.rascunho || []).length && !notasPend()) return;" in corpo(vh, "async function ajRefazer(")
+    assert "(n || notasPend()) && !ccLendo ? '' : 'disabled'" in vh, "o Salvar e refazer de cima também vale só com comentários"
+    assert "return 'Falta salvar ' + [m, c].filter(Boolean).join(' e ');" in corpo(vh, "function ajFaltaTexto(")
+    assert "ajBarraNotas();" in corpo(vh, "async function addNota(") and "ajBarraNotas();" in vh[vh.index("async function tirarNota("):][:300]
+    sv = open(os.path.join(AQUI, "servidor.py"), encoding="utf-8").read()
+    assert 'if acao == "refazer" and not a.get("rascunho") and not _com:' in sv and '{"comentarios": _com}' in sv
+    import pedidos, ajuste as AJm
+    d = tempfile.mkdtemp(prefix="zz-botao-")
+    try:
+        json.dump({"padrao": "basico", "marca": MARCA_TESTE}, open(os.path.join(d, "projeto.json"), "w", encoding="utf-8"))
+        json.dump({"etapa": "preview", "preview": {"notas": [{"t": 3, "texto": "o porcelanato cortou"}]}, "ajuste": {"rascunho": []}},
+                  open(os.path.join(d, "painel.json"), "w", encoding="utf-8"))
+        p = pedidos.criar(d, "refazer", {"comentarios": 1})
+        assert "+ 1 comentário(s) pro Claude no MESMO Salvar e refazer" in pedidos.ver(d), "o Claude não vê que os comentários vieram junto"
+        import contextlib, io
+        with contextlib.redirect_stdout(io.StringIO()):
+            _r = AJm.executar(d)
+        assert _r == 0 and not pedidos.abertos(d), "só comentário sem mudança: o pedido fecha sem montar nada"
+        n = json.load(open(os.path.join(d, "painel.json"), encoding="utf-8"))["preview"]["notas"][0]
+        assert n.get("feito"), "o comentário do Salvar e refazer fica ✓ atendido"
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    for arq, txt in (("regras/ajuste-casos.md", "Um botão só: Salvar e refazer"), ("regras/ajuste.md", "também os comentários"),
+                     ("../.claude/skills/video-editor-editar/SKILL.md", "Salvar e refazer com comentários")):
+        assert txt in open(os.path.join(AQUI, arq), encoding="utf-8").read(), "a regra do botão único saiu de " + arq
+
+
+@teste("storyboard: Mandei ajustes / Enviar ajustes, com as escolhas indo junto com os comentários (Amanda, 2026-12-01)")
+def _():
+    import pedidos as pd_
+    assert pd_.TIPOS["comentar_storyboard"]["botao"] == "Mandei ajustes"
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    r = corpo(vh, "function rodapeSB(")
+    assert 'onclick="aprovarSB()">Enviar ajustes</button>' in r and "Enviar comentários" not in r
+    assert "const fimSB = p => nNotasSB(p) ? 'clique em Enviar ajustes quando terminar'" in vh
+    sb = vh[vh.index("function abaStoryboard("):vh.index("function rodapeSB(")]
+    assert "clique em Enviar comentários" not in sb, "um aviso do storyboard ainda manda clicar em Enviar comentários"
+    for arq in ("../CLAUDE.md", "../.claude/skills/video-editor-editar/SKILL.md", "regras/storyboard.md"):
+        t = open(os.path.join(AQUI, arq), encoding="utf-8").read()
+        assert '"Aprovei o storyboard" / "Mandei ajustes"' in t or "**Aprovei o storyboard** / **Mandei ajustes**" in t, arq
+
+@teste("Duplicar um pedaço do vídeo: entra de novo logo depois dele com tudo o que é dele, a cópia independente, e já salva (Amanda, 2026-12-01)")
+def _():
+    # "incluir a opção de 'duplicar' trecho do vídeo, levando todos os elementos que ele tem (imagens, legenda, sons, etc)"
+    # → "Duplicar já salva"
+    import cortar_video as CV
+    # a ordem aceita o mesmo pedaço duas vezes; sem repetição, igual a antes
+    k = [(0, 5), (6, 10), (11, 20)]
+    assert CV.ordenar_keep(k, [(0, 5), (6, 10), (11, 20)]) == [(0, 5), (6, 10), (11, 20)]
+    assert CV.ordenar_keep(k, [(0, 5), (6, 8), (6, 8), (8, 10), (11, 20)]) == [(0, 5), (6, 8), (6, 10), (11, 20)]
+    assert CV.ordenar_keep(k, [(0, 5), (6, 10), (6, 10), (11, 20)]) == [(0, 5), (6, 10), (6, 10), (11, 20)]
+    # pedaço do vídeo [6, 8]: a cópia entra em 8–10 e o resto anda 2 s
+    o, M, Mc, L = CV.plano_duplicar([(0, 5, 0, 5), (5, 9, 6, 10), (9, 18, 11, 20)], 6, 8)
+    assert L == 2 and o == [(0.0, 5.0), (6.0, 7.0), (7.0, 9.0), (7.0, 9.0), (9.0, 10.0), (11.0, 20.0)]
+    assert (M.t(3), M.t(7), M.t(8.5), M.t(10), Mc.t(6), Mc.t(7.9)) == (3.0, 7.0, 10.5, 12.0, 8.0, 9.9)
+    try:
+        CV.plano_duplicar([(0, 5, 0, 5)], 1, 1.2)
+        assert False, "pedaço curto demais passou"
+    except ValueError:
+        pass
+    assert CV._maior_parte_dentro(6.5, 7.5, 6, 8) and not CV._maior_parte_dentro(5, 6.9, 6, 8) and CV._maior_parte_dentro(7, 7, 6, 8)
+    assert CV._renomear({"lugar": "M1", "midias": {"m": {"lugar": "M1", "arquivo": "a"}}, "uniao": ["M1", "M2"]}, {"M1": "M1c"}) == \
+        {"lugar": "M1c", "midias": {"m": {"lugar": "M1c", "arquivo": "a"}}, "uniao": ["M1c", "M2"]}
+    assert CV._nome_novo("M1", {"M1c"}) == "M1c2"
+    # a cópia que pega só a borda de uma legenda leva só as palavras dela (a do mover, com todas as palavras, fica igual)
+    _L = [['antes de desistir porque', 0, 3], ['tem coisa', 4, 5]]
+    _p = ['antes', 'de', 'desistir', 'porque', 'tem', 'coisa']
+    assert CV.mapear_legendas_ordem(_L, {k: k for k in range(6)}, _p)[0] == [['antes de desistir porque', 0, 3], ['tem coisa', 4, 5]]
+    assert CV.mapear_legendas_ordem(_L, {3: 0, 4: 1, 5: 2}, _p)[0] == [['porque', 0, 0], ['tem coisa', 1, 2]]
+    # tirar num vídeo com pedaço repetido tira só AQUELA vez (a outra continua); o que não se repete vira corte, como sempre
+    _d = tempfile.mkdtemp(prefix="zz-tirar-rep-")
+    try:
+        json.dump({"bruto": "x.mp4", "padrao": "basico", "marca": MARCA_TESTE, "ordem": [[0, 5], [6, 8], [6, 8], [8, 10]]}, open(os.path.join(_d, "projeto.json"), "w"))
+        _tl = {"speed": 1.0, "keep": [[0, 5], [6, 8], [6, 10]]}
+        _cj = []
+        from config import Projeto as _Pj
+        CV._tirar_com_repeticao(_Pj(_d), _tl, _cj, [(5.0, 7.0)])          # a 1ª vez de [6, 8]
+        assert _cj == [] and "ordem" not in json.load(open(os.path.join(_d, "projeto.json"))), "tirar uma vez apagou as duas (fica 0–5 e 6–10, na ordem da gravação)"
+        _cj = []
+        json.dump({"bruto": "x.mp4", "padrao": "basico", "marca": MARCA_TESTE, "ordem": [[0, 5], [6, 8], [6, 8], [8, 10]]}, open(os.path.join(_d, "projeto.json"), "w"))
+        CV._tirar_com_repeticao(_Pj(_d), _tl, _cj, [(1.0, 2.0)])          # um pedaço que não se repete: vira corte
+        assert _cj == [{"de": 1.0, "ate": 2.0, "motivo": "tirado no Ajuste fino"}]
+    finally:
+        shutil.rmtree(_d, ignore_errors=True)
+    assert "if len(set(keep)) < len(keep):" in corpo(open(os.path.join(AQUI, "cortar_video.py"), encoding="utf-8").read(), "def tirar(")
+    # zooms dinâmicos: o plano de agora congela no duplicar (fixo) e o automático só preenche onde não há nada
+    zd = open(os.path.join(AQUI, "zooms_dinamicos.py"), encoding="utf-8").read()
+    assert "def plano_de_agora(P, E):" in zd and "for f in deles + fixos)" in corpo(zd, "def aplicar(") and "if ligado and not sem else []" in corpo(zd, "def aplicar(")
+    assert "plano_de_agora(P, P.edicao())" in open(os.path.join(AQUI, "cortar_video.py"), encoding="utf-8").read()
+    dd0 = corpo(open(os.path.join(AQUI, "cortar_video.py"), encoding="utf-8").read(), "def _duplicar(")
+    assert dd0.index('for a in E.get("assuntos")') < dd0.index('ant, _, fim = L_["id"].rpartition(".")') and 'ids[ant] + "." + fim' in dd0, \
+        "narrado: o lugar copiado segue o nome do assunto copiado (M2.1 → M2c.1), senão a cópia fica sem imagem"
+    cv = open(os.path.join(AQUI, "cortar_video.py"), encoding="utf-8").read()
+    d = corpo(cv, "def duplicar(")
+    assert "return _duplicar(" in d and "for f, txt in guarda.items():" in d, "o duplicar é tudo ou nada"
+    dd = corpo(cv, "def _duplicar(")
+    for x in ("for lista in CAMPOS_INTEIROS:", 'E.get("trechos")', '"unioes"', '"zoom"', '"midias_fixas"', "legendas_negativo", "legenda_posicao",
+              "palavras_chave", "legendas_compostas_antes", "legendas_tempo", "legendas_texto", "rosto_rapido.json", "manter_recortes(P, ate)", "sincronizar.py"):
+        assert x in dd, "o duplicar não leva: " + x
+    co = open(os.path.join(AQUI, "cortes.py"), encoding="utf-8").read()
+    assert "PEDAÇO REPETIDO" in co and ",split={len(ks)}" in co and ",asplit={len(ks)}" in co, "o pedaço repetido é lido uma vez só"
+    aj = open(os.path.join(AQUI, "ajuste.py"), encoding="utf-8").read()
+    r = corpo(aj, "def refazer(")
+    assert r.index("for mv in move:") < r.index("for dp in dup:") < r.index("for lado in (\"fim\", \"inicio\"):"), "duplicar vem depois do mover e antes do devolver"
+    assert "cortar_video.duplicar(Projeto(pj), de, ate)" in r and '"video_duplicar")' in r
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    f = corpo(vh, "async function ajDuplicar(")
+    assert "await ajRefazer();" in f and "tipo: 'video_duplicar'" in f and "ajIns(a, b)" in f and "b - a < .4" in f and "ajPedidoAberto()) return;" in f
+    assert 'onclick="ajDuplicar(${S.de},${S.ate})"' in vh and "'video_duplicar'" in vh[vh.index("const AJ_SO_NO_SALVAR"):][:200]
+    for arq, txt in (("regras/ajuste-casos.md", "## Duplicar um pedaço do vídeo"), ("regras/tempo.md", "**Duplicar**")):
+        assert txt in open(os.path.join(AQUI, arq), encoding="utf-8").read(), "a regra do Duplicar saiu de " + arq
+
 
 if __name__ == "__main__":
     hook = "--hook" in sys.argv

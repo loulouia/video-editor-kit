@@ -92,6 +92,28 @@ def sem_zoom(deles, D):
     return out
 
 
+def plano_de_agora(P, E):
+    """o plano dos zooms dinâmicos do vídeo de agora, INCLUSIVE os cortes "sem" (pra congelar: Duplicar, 2026-12-01).
+    Fora a escolha dela. Lista de {de, ate, corte, animado, dinamico, fixo}."""
+    import cortar_video
+    D = E.get("duracao") or 0
+    W = json.load(open(P.path("transcricao/aroll.words.json"), encoding="utf-8"))
+    cortes = [b for _, b in cortar_video.trechos(P)][:-1]
+    fortes = []
+    for k in E.get("palavras_chave") or []:
+        idx = [i for _, _, ids in k.get("partes") or [] for i in ids if i < len(W)]
+        if idx:
+            fortes.append(W[min(idx)]["s"])
+    deles = [f for f in E.get("zooms_forcados") or [] if not f.get("dinamico")]
+    fixos = [f for f in E.get("zooms_forcados") or [] if f.get("dinamico") and f.get("fixo")]
+    out = [dict(f) for f in fixos]
+    for de, ate, corte, an in planejar(falando(E, D), cortes, [w["s"] for w in W], sorted(fortes), regras_zoom()):
+        if any(f["de"] < ate - 0.01 and f["ate"] > de + 0.01 for f in deles + fixos):
+            continue
+        out.append({"de": de, "ate": ate, "corte": corte, "animado": an, "dinamico": True, "fixo": True})
+    return out
+
+
 def aplicar(pd, ligado, sem=False):
     import cortar_video
     from config import Projeto
@@ -101,7 +123,10 @@ def aplicar(pd, ligado, sem=False):
         return 0
     E = json.load(open(fe, encoding="utf-8"))
     deles = [f for f in E.get("zooms_forcados") or [] if not f.get("dinamico")]
-    novos = []
+    # FIXOS (Duplicar, 2026-12-01: "o que não foi pedido fica igual"): o plano congelado no duplicar fica como está e o
+    # automático só preenche onde não há nada; desligar os zooms (ou "sem zoom") tira os fixos também
+    fixos = [f for f in E.get("zooms_forcados") or [] if f.get("dinamico") and f.get("fixo")] if ligado and not sem else []
+    novos = list(fixos)
     if sem:
         novos = sem_zoom(deles, E.get("duracao") or 0)
     elif ligado:
@@ -115,8 +140,8 @@ def aplicar(pd, ligado, sem=False):
             if idx:
                 fortes.append(W[min(idx)]["s"])
         for de, ate, corte, an in planejar(falando(E, D), cortes, inicios, sorted(fortes), regras_zoom()):
-            if any(f["de"] < ate - 0.01 and f["ate"] > de + 0.01 for f in deles):
-                continue          # escolha dela no storyboard ou no Ajuste fino vale
+            if any(f["de"] < ate - 0.01 and f["ate"] > de + 0.01 for f in deles + fixos):
+                continue          # escolha dela no storyboard ou no Ajuste fino vale (e o plano congelado)
             if corte != "sem" or an != "sem":
                 novos.append({"de": de, "ate": ate, "corte": corte, "animado": an, "dinamico": True})
     antes = E.get("zooms_forcados") or []
@@ -125,7 +150,7 @@ def aplicar(pd, ligado, sem=False):
         with open(fe + ".parte", "w", encoding="utf-8") as fh:
             json.dump(E, fh, ensure_ascii=False, indent=1)
         os.replace(fe + ".parte", fe)
-    return len(novos)
+    return len([f for f in novos if f.get("corte") != "sem" or f.get("animado") != "sem"])
 
 
 if __name__ == "__main__":

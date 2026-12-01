@@ -29,7 +29,7 @@ TIPOS = {
     "comentar_escolhas":   {"etapa": "escolhas",   "botao": "Mandei comentários",     "cancelar": "Cancelar envio"},   # só no plano completo, que sai depois da aprovação
     "enviar_midias":       {"etapa": "midias",     "botao": "Enviei minhas escolhas", "cancelar": "Cancelar envio"},
     "aprovar_storyboard":  {"etapa": "storyboard", "botao": "Aprovei o storyboard",    "cancelar": "Cancelar aprovação"},
-    "comentar_storyboard": {"etapa": "storyboard", "botao": "Mandei comentários",     "cancelar": "Cancelar envio"},
+    "comentar_storyboard": {"etapa": "storyboard", "botao": "Mandei ajustes",         "cancelar": "Cancelar envio"},   # Amanda, 2026-12-01: "mandei ajustes" (comentários e escolhas juntos)
     "aprovar_preview":     {"etapa": "preview",    "botao": "Aprovei o vídeo",        "cancelar": "Cancelar aprovação"},
     "comentar_preview":    {"etapa": "preview",    "botao": "Mandei mudanças",        "cancelar": "Cancelar envio"},
     "refazer":             {"etapa": "preview",    "botao": "Mandei mudanças",        "cancelar": "Descartar mudanças"},
@@ -69,7 +69,7 @@ def _fechar(d, p, estado, nota=""):
     p = dict(p, estado=estado, fechado=_agora()[0], **({"nota": nota} if nota else {}))
     # comentário do vídeo atendido fica na lista como "✓ atendido" e sai da conta do botão (Amanda, 2026-11-26: o comentário
     # já feito continuava contando e o "Aprovar o vídeo" não aparecia)
-    if estado == "atendido" and p.get("tipo") == "comentar_preview":
+    if estado == "atendido" and (p.get("tipo") == "comentar_preview" or (p.get("tipo") == "refazer" and p.get("comentarios"))):
         for n in (d.get("preview") or {}).get("notas") or []:
             n.setdefault("feito", p["fechado"])
     d["pedidos"] = [x for x in d.get("pedidos") or [] if x.get("id") != p["id"]]
@@ -130,7 +130,8 @@ def atender_etapa(pj, aba):
     antes = ETAPAS[:ETAPAS.index(et) + 1] if et in ETAPAS else [et]
     with json_seguro.editar(_pj(pj)) as d:
         for p in abertos(pj, d):
-            if p["estado"] == "em_andamento" and p["etapa"] in antes:
+            # o "Desistir das mudanças" só fecha quando o desistir termina (pedidos.py atender): nunca por uma etapa pronta
+            if p["estado"] == "em_andamento" and p["etapa"] in antes and p["tipo"] != "desistir":
                 _fechar(d, p, "atendido")
 
 
@@ -248,6 +249,11 @@ def ver(pj):
         extra = f", {p['comentarios']} comentário(s)" if p.get("comentarios") else ""
         extra += f", versão {p['n']}" if p.get("n") else ""
         out.append(f"PEDIDO {p['id']}: {p['tipo']} ({p['etapa']}{extra}), clicado {p['quando']} — {o}; botão do chat: “{p['botao']}”")
+        if p["tipo"] == "refazer" and p.get("comentarios"):     # um botão só no Ajuste fino (Amanda, 2026-12-01)
+            out.append(f"  + {p['comentarios']} comentário(s) pro Claude no MESMO Salvar e refazer (preview.notas sem feito): "
+                       "transformar cada um em mudança no vídeo (ajuste.py devolver …, ou o que o comentário pede) ANTES do "
+                       "`ajuste.py executar`, que monta tudo de uma vez; nunca pedir a ela outro Salvar e refazer. Pergunta "
+                       "ou o que não muda o vídeo: responder no chat")
     if not ab:
         f = (pn.get("feitos") or [])[-1:]
         if f and f[0]["estado"] in ("cancelado", "descartado"):
@@ -310,6 +316,14 @@ if __name__ == "__main__":
         elif _c == "atender":
             print("atendido:", atender(_p, sys.argv[3])["tipo"])
         elif _c == "cancelar":
+            # o clique dela na página é a vontade dela: o Claude nunca cancela por conta própria (Amanda, 2026-12-01: ela
+            # aprovou as Escolhas com os Zooms dinâmicos, clicou no botão errado do chat e o Claude, achando que nada tinha
+            # mudado, cancelou a aprovação). Só com o pedido dela no chat (parar, cancelar, ou a resposta dela sobre um
+            # pedido de uma conversa que parou). Botão do chat diferente do da página = atender o pedido da página.
+            if "--ela-pediu" not in sys.argv:
+                raise ValueError("cancelar o clique dela só quando ELA pediu no chat (`cancelar <id> --ela-pediu`). Botão do "
+                                 "chat diferente do da página, ou parece que nada mudou: o clique da página vale, atender o pedido "
+                                 "(`plano.py <pj> ler` mostra o que mudou) e dizer em uma frase qual clique foi atendido")
             r = cancelar(_p, sys.argv[3], pela="claude")
             print(("descartando (o ajuste.py executar para na hora e volta como estava): " if r["estado"] == "descartando" else "cancelado: ") + r["tipo"])
         else:

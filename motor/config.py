@@ -396,9 +396,7 @@ def tem_palavras_destaque(S):
     return not tem_layouts_proprios(S) and S.get("modo") != "narrado"
 
 
-# Efeitos da legenda (Amanda, 2026-11-19): Glow e Negativo em todo estilo de cartão. O estilo Amanda (layouts próprios)
-# tem só o negativo (o motor dela não muda); o narrado não tem nenhum.
-# a legenda nunca atrasa a fala (Amanda, 2026-11-29: "a palavra criada aparece na tela depois de eu já ter falado"):
+# a legenda nunca atrasa a fala (Amanda, 2026-11-30: "a palavra criada aparece na tela depois de eu já ter falado"):
 # segurar a última palavra de um bloco nunca empurra o bloco seguinte mais que isto (segundos; o olho não percebe).
 # Estilo pode apertar em `legenda.atraso_max_s`. Porta única do gerar.py.
 LEGENDA_ATRASO_MAX = 0.08
@@ -408,9 +406,70 @@ def legenda_atraso_max(S):
     return min(LEGENDA_ATRASO_MAX, float((S.get("legenda") or {}).get("atraso_max_s", LEGENDA_ATRASO_MAX)))
 
 
+# Efeitos da legenda (Amanda, 2026-11-19): Glow e Negativo em todo estilo de cartão. O estilo Amanda (layouts próprios)
+# tem só o negativo (o motor dela não muda); o narrado não tem nenhum.
 GLOW_UNIVERSAL = "0 0 4px rgba(255,255,255,.9), 0 0 12px rgba(255,255,255,.65), 0 0 26px rgba(255,255,255,.4)"   # o do Elegante
 OPCAO_GLOW = {"id": "glow", "texto": "Glow na legenda", "explica": "um brilho branco leve em volta das letras"}
 OPCAO_NEGATIVO = {"id": "efeito_negativo", "texto": "Efeito negativo", "explica": "letras que invertem a cor do vídeo atrás"}
+
+
+# LUGAR DA LEGENDA (Amanda, 2026-12-01: "isso precisa ser possível fazer ... subir a legenda para acima da cabeça de quem
+# está falando" + "mais uma opção com botão cima e baixo, pra deslocar a legenda aos pouquinhos"): uma escolha de cada
+# vídeo, nunca do estilo. projeto.json -> "legenda_lugar": "acima" (sem a chave = embaixo do queixo, o de fábrica) e
+# "legenda_desloca": fração da altura do vídeo (negativo = mais pra cima), de LEGENDA_DESLOCA_PASSO em passo, até
+# ±LEGENDA_DESLOCA_MAX. Nada cobre o rosto e a área segura vale sempre: o deslocamento para no limite. Porta única do
+# gerar.py (lugar_legenda) e da prévia do celular (a mesma conta no video.html: lugarLeg).
+LEGENDA_DESLOCA_PASSO = 0.01
+LEGENDA_DESLOCA_MAX = 0.15
+
+
+def tem_lugar_legenda(S):
+    """o Lugar da legenda em cada estilo (todos têm, Amanda 2026-12-01: "quero que apareça em todos os estilos, inclusive
+    quando o usuário não escolhe nenhum estilo"): "completo" (Embaixo do queixo · Acima da cabeça + Cima/Baixo) onde ela
+    aparece; "desloca" (só Cima/Baixo) no narrado, que é só a voz (não há cabeça)."""
+    return "desloca" if S.get("modo") == "narrado" else "completo"
+
+
+def desloca_legenda(v):
+    """o deslocamento escolhido, preso ao passo e aos limites (None/0 = sem deslocamento)."""
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return 0.0
+    v = round(round(v / LEGENDA_DESLOCA_PASSO) * LEGENDA_DESLOCA_PASSO, 4)
+    return max(-LEGENDA_DESLOCA_MAX, min(LEGENDA_DESLOCA_MAX, v))
+
+
+def lugar_legenda(top, h, ftop, chin, lugar, desloca, seguro_topo, base, folga, livre=None):
+    """novo topo do bloco de legenda JÁ MONTADO (fração da altura). Só move o bloco inteiro, como uma peça: nunca muda
+    como ele é construído (linhas, palavras, tamanho, largura). Amanda, 2026-12-01: "posição da legenda deslocando o
+    bloco todo de legenda para cima ou para baixo, e não mudar NADA em como ela é construída".
+    `top` = onde o motor do estilo pôs o bloco; ftop/chin = topo da cabeça e queixo (None = sem rosto). Acima da cabeça:
+    o pé do bloco a `folga` do topo da cabeça (não cabe = fica onde estava). Deslocamento: o bloco anda em linha reta e
+    para antes de qualquer limite: o rosto, a área segura [seguro_topo, base] e o que `livre(y)` recusar (imagens, a
+    coluna de ícones do Instagram pra um bloco largo). Onde o estilo o pôs vale sempre como ponto de partida."""
+    d = desloca_legenda(desloca)
+    rosto = ftop is not None and chin is not None
+
+    def no_rosto(y):      # quanto do bloco (com a folga) fica em cima do rosto
+        return max(0.0, min(y + h, chin + folga) - max(y, ftop - folga)) if rosto else 0.0
+
+    def ok(y, de=None):
+        if y < seguro_topo - 1e-6 or y + h > base + 1e-6 or (livre is not None and not livre(y)):
+            return False
+        # o estilo pode ter posto o bloco encostando de leve no queixo: dali ele pode se afastar do rosto, nunca chegar mais perto
+        return no_rosto(y) <= 1e-6 or (de is not None and no_rosto(y) < no_rosto(de) - 1e-9)
+
+    inicio = top
+    if lugar == "acima" and rosto and ok(ftop - folga - h):
+        inicio = ftop - folga - h
+    if not d:
+        return round(inicio, 4)
+    passo = 0.001 if d > 0 else -0.001
+    y, fim = inicio, inicio + d
+    while (fim - (y + passo)) * passo >= -1e-9 and ok(y + passo, y):
+        y += passo
+    return round(y, 4)
 
 
 def efeitos_legenda(S):

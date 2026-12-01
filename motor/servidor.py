@@ -478,20 +478,36 @@ PREVIA_SOM = set()
 VIDEO_PREVIA = {}   # o pedaço de vídeo da prévia do Ajuste fino sendo baixado: destino -> "baixando" | "erro:<motivo>"
 
 
+def hora_do_arquivo(f, padrao=None):
+    """a hora de um arquivo, ou `padrao` se ele sumiu entre a lista e a leitura (uma atualização trocando os arquivos, um
+    download terminando, a entrega renomeando). TODA leitura de hora ou tamanho de arquivo numa rota ou no vigia do servidor
+    passa por aqui ou por um try: nunca um erro no meio (2026-11-30, regra de sistema)."""
+    try:
+        return os.path.getmtime(f)
+    except OSError:
+        return padrao
+
+
+def _hora_da_pagina():
+    """a hora do video.html, ou None no instante em que uma atualização troca o arquivo (a página só espera a próxima pergunta)"""
+    return hora_do_arquivo(os.path.join(RAIZ, "motor", "video.html"))
+
+
 def versao_do_video(pd):
     """a "versão" da página do vídeo: a data do arquivo mais novo que ela mostra. Mudou = a página baixa tudo de novo.
     A MESMA conta na resposta inteira (/api/video/<slug>) e na pergunta leve "mudou?" (/api/video/<slug>/mudou)."""
     vigiar = ["painel.json", "midias.json", "edicao.json", "projeto.json", "storyboard/momentos.json",
               "entrega/capa.jpg", "entrega/legenda.txt",
               "composicao/index.html", "composicao/preview.mp4", "composicao/preview.json", "transcricao/aroll.words.json"]
-    versao = max((os.path.getmtime(os.path.join(pd, r)) for r in vigiar if os.path.isfile(os.path.join(pd, r))), default=0)
+    _mt = lambda f: hora_do_arquivo(f, 0)     # arquivo que sumiu entre a lista e a leitura: não conta
+    versao = max((_mt(os.path.join(pd, r)) for r in vigiar if os.path.isfile(os.path.join(pd, r))), default=0)
     md = os.path.join(pd, "cache", "midias")
     if os.path.isdir(md):
-        versao = max([versao] + [os.path.getmtime(os.path.join(md, f)) for f in os.listdir(md)])
+        versao = max([versao] + [_mt(os.path.join(md, f)) for f in os.listdir(md)])
     # quadros do storyboard refeitos (ou que voltaram) também atualizam a página aberta
     for r in ("storyboard/q", "composicao/assets/aroll_comp_leve.mp4"):
         if os.path.exists(os.path.join(pd, r)):
-            versao = max(versao, os.path.getmtime(os.path.join(pd, r)))
+            versao = max(versao, _mt(os.path.join(pd, r)))
     return versao
 
 
@@ -581,6 +597,28 @@ def url_fonte(f, url_base, raiz):
 # ~10 MB em mp3 (320 kbps) e ~40 MB em wav (16 bits, 44,1 kHz, estéreo); o Reels tem no máximo alguns minutos.
 MUSICA_EXT = (".mp3", ".m4a", ".aac", ".wav", ".flac")
 MUSICA_MAX_MB = 50
+
+
+def lugar_previa(pd, padroes):
+    """o que o celular das Escolhas precisa pro Lugar da legenda (Amanda, 2026-12-01), as mesmas contas do motor
+    (config.lugar_legenda): quais estilos deixam, a área segura, o passo e onde o rosto dela costuma ficar neste vídeo
+    (a mediana do mapa do rosto: o topo da cabeça e o queixo; sem mapa ainda, o lugar de sempre da prévia)."""
+    import config as _c
+    A = _c.AREA_SEGURA
+    rosto = None
+    for nome in ("rosto.json", "rosto_rapido.json"):
+        f = os.path.join(pd, "cache", nome)
+        try:
+            R = json.load(open(f, encoding="utf-8")).get("rostos") or []
+        except Exception:
+            continue
+        if R:
+            md = lambda xs: sorted(xs)[len(xs) // 2]
+            rosto = {"topo": round(md([r[2] for r in R]), 4), "queixo": round(md([r[4] for r in R]), 4)}
+            break
+    return {"padroes": padroes, "rosto": rosto or {"topo": 0.24, "queixo": 0.46}, "seguro_topo": A["seguro_topo"],
+            "base": round(A["seguro_base"] - A.get("folga_base_texto", 0), 4), "folga": A["folga_rosto"],
+            "passo": _c.LEGENDA_DESLOCA_PASSO, "max": _c.LEGENDA_DESLOCA_MAX}
 
 
 def musicas_biblioteca():
@@ -775,11 +813,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path in ("/favicon.ico", "/favicon.png", "/apple-touch-icon.png"):   # ícone da aba (o "L" do LOULOU)
             self._file(os.path.join(RAIZ, "motor", path.lstrip("/")))
             return
+        if path == "/api/pasta":             # de qual pasta do editor é este painel (Amanda, 2026-12-01: "você falou que a
+            # aba Escolhas já está aberta, mas não estava" — o painel na porta 8787 era o de outra pasta do editor)
+            self._json({"pasta": os.path.realpath(RAIZ)})
+            return
         if path == "/api/pagina":            # quando a página muda (motor/video.html), as abas abertas recarregam sozinhas
             # vale também pro painel de mídias embutido e pro player: mudou qualquer um, a página recarrega
             # algum sumido um instante (a atualização trocando os atalhos): "não sei" (None), e a página não recarrega no meio
             _pg = [os.path.join(RAIZ, "motor", f) for f in ("video.html", "midias.html", "player.js")]
-            self._json({"pagina": max(os.path.getmtime(f) for f in _pg) if all(os.path.exists(f) for f in _pg) else None})
+            _hs = [hora_do_arquivo(f) for f in _pg]
+            self._json({"pagina": None if None in _hs else max(_hs)})
             return
         if path == "/autora-amanda.png":     # foto da Amanda (autora do LOULOU Studios) no canto do cabeçalho
             self._file(os.path.join(RAIZ, "motor", "autora-amanda.png"))
@@ -834,7 +877,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         vivo["guardar"] = gd
             except (OSError, ValueError):
                 pass       # arquivo sendo gravado agora: a próxima pergunta pega
-            self._json({"versao": versao_do_video(pd), "pagina": os.path.getmtime(os.path.join(RAIZ, "motor", "video.html")),
+            self._json({"versao": versao_do_video(pd), "pagina": _hora_da_pagina(),
                         "painel": vivo})
             return
 
@@ -864,7 +907,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     and (armazem.modo() == "drive" or os.path.isfile(os.path.join(ed_dir, os.path.basename(e["arquivo"]))))}
             _reg = list(_reg)     # na ordem das entregas, sem repetir (o dicionário guarda a ordem)
             _sol = sorted(({f for f in os.listdir(ed_dir) if slug.lower() in f.lower()} if os.path.isdir(ed_dir) else set()) - set(_reg),
-                          key=lambda f: os.path.getmtime(os.path.join(ed_dir, f)))
+                          key=lambda f: hora_do_arquivo(os.path.join(ed_dir, f), 0))
             entregues = list(dict.fromkeys(_sol + _reg))     # o último = a entrega mais nova
             # o vídeo final ficou atrás das mudanças salvas depois dele (Amanda, 2026-11-26: "não tem a opção de eu já
             # querer que você refaça a nova versão"): a Preview oferece fazer a versão nova e a Entrega avisa
@@ -967,6 +1010,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             zooms_padroes = {}      # zooms dinâmicos de cada estilo: sempre / escolha / nao
             zoom_proprio_padroes = {}   # estilos de cartão com zoom próprio leve
             efeitos_padroes = {}    # glow / negativo que cada estilo sabe fazer
+            lugar_padroes = {}      # o estilo deixa escolher o lugar da legenda? (config.tem_lugar_legenda, 2026-12-01)
             destaque_padroes = {}   # o estilo tem palavras em destaque? (o estilo Amanda e o narrado não)
             bordas_padroes = {}     # cantos das fotos de cada padrão: a escolha vem marcada com o do padrão (2026-11-17)
             for _pf in glob.glob(os.path.join(RAIZ, "padroes", "*", "padrao.json")):
@@ -984,6 +1028,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     bordas_padroes[_pid] = bordas_padrao(_sj)
                     destaque_padroes[_pid] = __import__("config").tem_palavras_destaque(_sj)   # palavras em destaque (2026-11-19)
                     efeitos_padroes[_pid] = __import__("config").efeitos_legenda(_sj)        # efeitos da legenda (2026-11-19)
+                    lugar_padroes[_pid] = __import__("config").tem_lugar_legenda(_sj)        # lugar da legenda (2026-12-01)
                     zooms_padroes[_pid] = __import__("config").zooms_dinamicos_de(_sj)       # zooms dinâmicos (2026-11-19)
                     if __import__("config").zoom_proprio(_sj):                                  # "Zoom do estilo" (2026-11-29)
                         zoom_proprio_padroes[_pid] = True
@@ -1119,13 +1164,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if isinstance(_gd, dict):
                 _pn = dict(_pn, guardar=_gd)
             self._json({"slug": slug, "versao": versao, "painel": _pn, "projeto": pj,
-                        "pagina": os.path.getmtime(os.path.join(RAIZ, "motor", "video.html")),
+                        "pagina": _hora_da_pagina(),
                         "layouts": nomes, "tela_verde": tela_verde, "capcut_info": _ccx, "titulos": titulos, "palavras": [[w["s"], w["w"]] for w in ws],
                         "edicao": ler("edicao.json"), "storyboard": ler("storyboard/momentos.json"),
                         "plano_md": open(os.path.join(pd, "plano.md"), encoding="utf-8").read() if os.path.isfile(os.path.join(pd, "plano.md")) else None,
                         "preview": os.path.isfile(os.path.join(pd, "composicao", "index.html")),
                         "preview_mp4": preview_pronto(pd), "entregues": entregues, "post": post, "final_velho": bool(_velho), "insercoes": n_ins,   # preview_mp4 = nome antigo: o preview está pronto (com ou sem mp4)
-                        "quadro_base": quadro_base, "fonte_padrao": fonte_padrao, "gancho_estilo": gancho_estilo, "fontes_padroes": fontes_padroes, "fontes_info": fontes_info, "musicas": musicas_biblioteca(), "musica_max_mb": MUSICA_MAX_MB, "fontes_sistema": _fsis(), "fontes_marca_info": {**{f["arquivo"]: info_fonte(os.path.join(RAIZ, "motor", "fontes", f["arquivo"][len("sistema/"):]), "/fonte-sistema/", os.path.join(RAIZ, "motor", "fontes")) for f in _fsis()}, **{f["arquivo"]: info_fonte(os.path.join(RAIZ, "marcas", pj.get("marca") or "", f["arquivo"]), f"/marca-fonte/{pj.get('marca') or ''}/", os.path.join(RAIZ, "marcas", pj.get("marca") or "")) for f in marca_paleta(pj.get("marca") or "")["fontes"]}}, "legendas_padroes": legendas_padroes, "telas_cor_padroes": telas_cor_padroes, "narrados_padroes": narrados_padroes, "bordas_padroes": bordas_padroes, "destaque_padroes": destaque_padroes, "efeitos_padroes": efeitos_padroes, "zooms_padroes": zooms_padroes, "zoom_proprio_padroes": zoom_proprio_padroes, "estilos_info": __import__("estilo_info").todos(), "sem_estilo": __import__("sem_estilo").opcoes(), "legendas_simples": legendas_simples, "ganchos_padroes": ganchos_padroes,
+                        "quadro_base": quadro_base, "fonte_padrao": fonte_padrao, "gancho_estilo": gancho_estilo, "fontes_padroes": fontes_padroes, "fontes_info": fontes_info, "musicas": musicas_biblioteca(), "musica_max_mb": MUSICA_MAX_MB, "fontes_sistema": _fsis(), "fontes_marca_info": {**{f["arquivo"]: info_fonte(os.path.join(RAIZ, "motor", "fontes", f["arquivo"][len("sistema/"):]), "/fonte-sistema/", os.path.join(RAIZ, "motor", "fontes")) for f in _fsis()}, **{f["arquivo"]: info_fonte(os.path.join(RAIZ, "marcas", pj.get("marca") or "", f["arquivo"]), f"/marca-fonte/{pj.get('marca') or ''}/", os.path.join(RAIZ, "marcas", pj.get("marca") or "")) for f in marca_paleta(pj.get("marca") or "")["fontes"]}}, "legendas_padroes": legendas_padroes, "telas_cor_padroes": telas_cor_padroes, "narrados_padroes": narrados_padroes, "bordas_padroes": bordas_padroes, "destaque_padroes": destaque_padroes, "efeitos_padroes": efeitos_padroes, "lugar_legenda": lugar_previa(pd, lugar_padroes), "zooms_padroes": zooms_padroes, "zoom_proprio_padroes": zoom_proprio_padroes, "estilos_info": __import__("estilo_info").todos(), "sem_estilo": __import__("sem_estilo").opcoes(), "legendas_simples": legendas_simples, "ganchos_padroes": ganchos_padroes,
                         "previa_frase": (ler("escolhas/previa.json") or {}).get("palavras") or [], "palavras_amostra": [] if ws else [w["w"] for w in (ler("transcricao/bruto.words.json") or [])[:400]],"paleta": marca_paleta(pj.get("marca") or ""), "estilos_salvos": estilos_salvos(pj.get("marca") or ""), "velocidades": velocidades(pd), "previa_velocidade": previa_velocidade(pd), "alternativas": alternativas,
                         "midias": os.path.isfile(os.path.join(pd, "midias.json")),
                         "midias_enviado": bool(_md.get("enviado")),
@@ -1282,7 +1327,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             md = os.path.join(pd, "cache", "midias")
             if os.path.isdir(md):
                 arqs += [os.path.join(md, f) for f in os.listdir(md)]
-            self._json({"versao": max((os.path.getmtime(f) for f in arqs if os.path.isfile(f)), default=0)})
+            self._json({"versao": max((hora_do_arquivo(f, 0) for f in arqs), default=0)})
             return
 
         m = re.match(r"/api/projeto/([^/]+)/midias$", path)
@@ -2039,7 +2084,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     json_seguro.gravar(fp, d)
                     self._json({"ok": True, "velha": velha})
                     return
-                if acao == "refazer" and not a.get("rascunho"):
+                # um botão só (Amanda, 2026-12-01: "tudo o que mudar na página entra para o salvar e refazer"): as mudanças
+                # da linha do tempo E os comentários pro Claude; só comentários também vale
+                _com = len([n for n in (d.get("preview") or {}).get("notas") or [] if not n.get("feito")])
+                if acao == "refazer" and not a.get("rascunho") and not _com:
                     self._json({"error": "nenhuma mudança pra pôr no vídeo"}, 400)
                     return
                 import ajuste as _aj
@@ -2054,7 +2102,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             try:               # o pedido grava o painel.json sob a mesma trava (por isso depois de soltar a de cima)
                 import pedidos
                 with PAINEL_LOCK:
-                    p = pedidos.criar(pd, acao, {"n": int(q["n"])} if acao == "voltar" else None)
+                    p = pedidos.criar(pd, acao, {"n": int(q["n"])} if acao == "voltar" else ({"comentarios": _com} if acao == "refazer" and _com else None))
                 self._json({"ok": True, "pedido": p})
             except Exception as e:
                 self._json({"error": str(e)}, 400)
@@ -2263,7 +2311,7 @@ def vigiar_codigo(intervalo=3):
             f = getattr(m, "__file__", None) or ""
             if f.endswith(".py") and os.path.abspath(f).startswith(motor):
                 fs.add(os.path.abspath(f))
-        return {f: os.path.getmtime(f) for f in fs if os.path.exists(f)}
+        return {f: h for f, h in ((f, hora_do_arquivo(f)) for f in fs) if h is not None}
     base = vistos()
     while True:
         time.sleep(intervalo)

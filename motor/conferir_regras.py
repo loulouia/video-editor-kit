@@ -121,7 +121,25 @@ def registrar(resumo, sem_regra=None, sem_teste=None, primeira=False):
         extra = "".join(f" · sem {k}: {v}" for k, v in (("regra", sem_regra), ("teste", sem_teste)) if v)
         fh.write(f"- **{novo['quando']}** — {resumo}{extra}\n  - sistema: {', '.join(mud) or '—'}\n"
                  f"  - regras: {', '.join(reg) or '—'}{' · teste: motor/testar.py' if tst else ''}\n")
-    return f"registrado: {len(mud)} arquivo(s) do sistema, {len(reg)} de regra" + (", teste" if tst else "")
+    return (f"registrado: {len(mud)} arquivo(s) do sistema, {len(reg)} de regra" + (", teste" if tst else "")
+            + lembrete_comercial(mud + reg))
+
+
+# o que o Editor Reels comercial tem PRÓPRIO (não vem daqui pelo montar.py): mudou o equivalente aqui, mudar lá no mesmo
+# passo (2026-11-30: a regra do botão de espera entrou aqui e faltou no CLAUDE.md próprio dele)
+PROPRIO_DO_COMERCIAL = {
+    "CLAUDE.md": "modelo/CLAUDE.md",
+    ".claude/settings.json": "modelo/scripts/hook.sh e modelo/settings.json",
+    ".claude/skills/video-editor-configurar/SKILL.md": "modelo/passos/configurar.md",
+    ".claude/skills/video-editor-atualizar/SKILL.md": "modelo/passos/atualizar.md",
+}
+
+
+def lembrete_comercial(mudados):
+    """o que conferir no editor-comercial.nosync depois deste registro (vazio = nada)."""
+    lst = [f"{f} → {PROPRIO_DO_COMERCIAL[f]}" for f in sorted(set(mudados)) if f in PROPRIO_DO_COMERCIAL]
+    return ("\nEditor Reels: estes têm versão própria lá (editor-comercial.nosync), conferir se a mesma mudança vale: "
+            + "; ".join(lst)) if lst else ""
 
 
 def texto_pendente(mud, reg, tst):

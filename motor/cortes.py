@@ -33,7 +33,14 @@ if armazem.modo() == "drive":
                 if os.path.exists(_a + ".parte"):       # o pedaço baixado pela metade não fica ocupando o disco
                     os.remove(_a + ".parte")
                 sys.exit(f"não consegui baixar do Drive o vídeo gravado ({str(_e)[:100]})")
-SPEED = P.p["aceleracao"]
+SPEED = P.p.get("aceleracao")
+if not SPEED:
+    # 1º corte antes de a velocidade ir pro projeto (o plano.py visual grava): a do estilo, pela mesma conta da página
+    # (Amanda, 2026-11-30, pacote do cliente Thomaz: o corte travava na 1ª vez em todo vídeo, "velocidade não definida")
+    import velocidade
+    _pn = P.path("painel.json")
+    _pl = (json.load(open(_pn, encoding="utf-8")).get("plano") or {}) if os.path.exists(_pn) else {}
+    SPEED = velocidade.para_o_video(P.dir, _pl, P.p.get("padrao")) or 1.0
 LUT = P.lut()
 DURS = [float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", b],
                              capture_output=True, text=True).stdout) for b in ARQS]
@@ -162,6 +169,22 @@ if UMA_LEITURA:
     for k, (f, a, b) in enumerate(pedacos):
         parts.append(f"[sv{k}]trim=start={a:.3f}:end={b:.3f},setpts=PTS-STARTPTS,scale=1080:1920:force_original_aspect_ratio=increase,"
                      f"crop=1080:1920,setsar=1[v{k}];" + _som[k])
+# PEDAÇO REPETIDO (Duplicar, Amanda 2026-12-01): o mesmo pedaço da gravação lido UMA vez e dividido (split/asplit)
+# em quantas vezes ele entra; sem repetição, nada aqui muda
+_rep = {}
+for k, pc in enumerate(pedacos):
+    _rep.setdefault(pc, []).append(k)
+if any(len(ks) > 1 for ks in _rep.values()):
+    entradas, parts = [], []
+    for n_, (pc, ks) in enumerate(_rep.items()):
+        f, a, b = pc
+        d, m = b - a, min(a, 1.0)
+        entradas += (["-threads", "2"] if len(_rep) > 80 else []) + ["-ss", f"{a - m:.3f}", "-t", f"{d + m + 0.5:.3f}"] + _entrada(f)
+        vs, as_ = "".join(f"[v{k}]" for k in ks), "".join(f"[a{k}]" for k in ks)
+        parts.append(f"[{n_}:v]trim={m:.3f}:{m + d:.3f},setpts=PTS-STARTPTS,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1"
+                     + (f",split={len(ks)}{vs};" if len(ks) > 1 else f"{vs};")
+                     + f"[{n_}:a]atrim={m:.3f}:{m + d:.3f},asetpts=PTS-STARTPTS,aresample=48000,afade=t=in:d=0.012,afade=t=out:st={d-0.012:.3f}:d=0.012"
+                     + (f",asplit={len(ks)}{as_};" if len(ks) > 1 else f"{as_};"))
 lut = ("," + P.filtro()) if P.filtro() else ""      # filtro escolhido (ou a LUT antiga do "grading")
 ESCALA = "scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,setsar=1"
 fc = "".join(parts) + "".join(labels) + f"concat=n={len(pedacos)}:v=1:a=1[vc][ac];" \

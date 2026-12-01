@@ -198,6 +198,8 @@ def ordenar_keep(keep, ordem):
     na ordem fica logo depois do pedaço que vinha antes dele na gravação; pedaços que ficam colados se juntam."""
     if not ordem:
         return list(keep)
+    if len({(round(a, 3), round(b, 3)) for a, b in ordem}) < len(ordem):
+        return _ordenar_com_repeticao(keep, ordem)      # um pedaço que entra duas vezes (Duplicar, 2026-12-01)
     pts = sorted({round(x, 3) for a, b in ordem for x in (a, b)})
     peq = []
     for a, b in keep:
@@ -216,6 +218,37 @@ def ordenar_keep(keep, ordem):
         else:
             out.append((a, b))
     return out
+
+
+def _ordenar_com_repeticao(keep, ordem):
+    """como o ordenar_keep, mas a ordem pode ter o mesmo pedaço da gravação mais de uma vez (Duplicar, Amanda
+    2026-12-01): cada entrada da ordem leva os pedaços mantidos que estão dentro dela, na ordem da gravação; o pedaço
+    mantido que nenhuma entrada cobre (um fim de palavra devolvido, por exemplo) entra logo depois de CADA vez que o
+    pedaço que vinha antes dele na gravação aparece."""
+    pts = sorted({round(x, 3) for a, b in ordem for x in (a, b)})
+    peq = []
+    for a, b in keep:
+        xs = [a] + [x for x in pts if a + 0.005 < x < b - 0.005] + [b]
+        peq += [(round(x, 3), round(y, 3)) for x, y in zip(xs, xs[1:]) if y - x > 0.005]
+    dentro = lambda p, o: o[0] - 0.005 <= (p[0] + p[1]) / 2 <= o[1] + 0.005
+    out = []
+    for o in ordem:
+        out += [p for p in peq if dentro(p, o)]
+    for i, p in enumerate(peq):
+        if any(dentro(p, o) for o in ordem):
+            continue
+        antes = peq[i - 1] if i else None
+        if antes is None:
+            out.insert(0, p)
+            continue
+        out = [y for x in out for y in ([x, p] if x == antes else [x])] if antes in out else out + [p]
+    j = []
+    for a, b in out:
+        if j and abs(j[-1][1] - a) < 0.005:
+            j[-1] = (j[-1][0], b)
+        else:
+            j.append((a, b))
+    return j
 
 
 class Mapa:
@@ -340,7 +373,8 @@ def mapear_legendas_ordem(L, mp, palavras):
         for r in runs:
             olds = {inv[x] for x in r}
             m2 = {k: (mp[k] if k in olds else None) for k in range(i, j + 1)}
-            nova = [filtrar_texto(txt, i, j, m2, palavras) if len(runs) > 1 else txt, r[0], r[-1]]
+            # só parte das palavras veio (a cópia do Duplicar pega a borda de uma legenda): o texto fica só com elas
+            nova = [filtrar_texto(txt, i, j, m2, palavras) if len(runs) > 1 or len(novos) < j - i + 1 else txt, r[0], r[-1]]
             if len(lg) > 3 and isinstance(lg[3], dict):
                 meta = dict(lg[3])
                 if "linhas" in meta:
@@ -516,6 +550,325 @@ def mover(P, de, ate, para):
     return M
 
 
+# ------------------------------------------------------------------ duplicar (Ajuste fino, Amanda 2026-12-01)
+# "incluir a opção de 'duplicar' trecho do vídeo, levando todos os elementos que ele tem (imagens, legenda, sons, etc)"
+# → "Duplicar já salva": o pedaço [de, ate] entra de novo logo depois dele, com tudo o que é dele, e a cópia é
+# independente (os lugares da aba Mídias copiados ganham nomes novos). Mesma conta do mover: o original fica onde está e
+# o que vem depois anda o tamanho da cópia; o que se divide (plano dos trechos, zoom) vai em pedaços; o resto vai inteiro
+# pra onde estava a maior parte dele, e é copiado quando a maior parte dele estava dentro do pedaço.
+CHAVES_ID = ("id", "lugar", "_lugar", "assunto", "oculto_por", "lugar_id")      # textos que são o nome de um lugar
+LISTAS_ID = ("uniao", "irmaos", "veio_de")
+
+
+def plano_duplicar(pecas, de, ate):
+    """pecas = [(f0, f1, b0, b1)] do vídeo de agora. Devolve (ordem nova [(b0, b1)], Mapa do original, Mapa da cópia)."""
+    sp, corta = None, []
+    for f0, f1, b0, b1 in pecas:
+        sp = (b1 - b0) / (f1 - f0) if f1 > f0 else (sp or 1.0)
+        xs = [f0] + [x for x in (de, ate) if f0 + 0.005 < x < f1 - 0.005] + [f1]
+        for x, y in zip(xs, xs[1:]):
+            corta.append((round(x, 3), round(y, 3), round(b0 + (x - f0) * sp, 3), round(b0 + (y - f0) * sp, 3)))
+    vai = [c for c in corta if c[0] >= de - 0.005 and c[1] <= ate + 0.005]
+    if not vai or vai[-1][1] - vai[0][0] < 0.4:
+        raise ValueError("escolha um pedaço do vídeo de pelo menos 0,4 s pra duplicar")
+    j = corta.index(vai[-1]) + 1
+    L = round(sum(c[1] - c[0] for c in vai), 3)
+    mo, mc, acc = [], [], 0.0
+    for k, c in enumerate(corta[:j] + vai + corta[j:]):
+        (mc if j <= k < j + len(vai) else mo).append((c[0], c[1], round(acc, 3)))
+        acc += c[1] - c[0]
+    ordem = [(c[2], c[3]) for c in corta[:j] + vai + corta[j:]]
+    return ordem, Mapa(mo), Mapa(mc), L
+
+
+def _maior_parte_dentro(a, b, de, ate):
+    """a maior parte de [a, b] está dentro de [de, ate]? (um ponto: está dentro)"""
+    if b - a < 1e-6:
+        return de - 1e-6 <= a < ate - 1e-6
+    return min(b, ate) - max(a, de) > (b - a) / 2
+
+
+def _renomear(x, ids):
+    """a cópia de um item com os nomes dos lugares trocados pelos da cópia (só os que estão em `ids`)."""
+    if isinstance(x, dict):
+        y = {}
+        for k, v in x.items():
+            if k in CHAVES_ID and isinstance(v, str) and v in ids:
+                y[k] = ids[v]
+            elif k in LISTAS_ID and isinstance(v, list):
+                y[k] = [ids.get(i, i) if isinstance(i, str) else i for i in v]
+            else:
+                y[k] = _renomear(v, ids)
+        return y
+    if isinstance(x, list):
+        return [_renomear(v, ids) for v in x]
+    return x
+
+
+def _nome_novo(i, usados):
+    n, k = f"{i}c", 2
+    while n in usados:
+        n, k = f"{i}c{k}", k + 1
+    usados.add(n)
+    return n
+
+
+def duplicar(P, de, ate):
+    """duplica o pedaço [de, ate] do vídeo de agora logo depois dele e ajusta tudo que está ligado a ele. Devolve o Mapa
+    do original (pra as mudanças seguintes do mesmo Salvar passarem por ele)."""
+    import copy
+    from config import RAIZ
+    de, ate = float(de), float(ate)
+    tl = json.load(open(P.path("timeline.json"), encoding="utf-8"))
+    for x in tl.get("insertos") or []:
+        if de < x["ate"] and ate > x["de"]:
+            raise RuntimeError("este pedaço tem uma mídia que pausa o vídeo: ela ainda não pode ser duplicada (tire ela do pedaço, ou duplique sem ela)")
+    ordem, M, Mc, L = plano_duplicar(_pecas(tl), de, ate)
+    virt = min((x["bruto"][0] for x in tl.get("insertos") or []), default=None)
+    if virt is not None:
+        ordem = [o for o in ordem if o[0] < virt]
+    fpj = P.path("projeto.json")
+    antes = {f: open(P.path(f), encoding="utf-8").read() for f in ("projeto.json", "timeline.json")}
+    # tudo ou nada (2026-12-01): o que o duplicar muda, guardado antes; se algo falhar no meio, tudo volta como era
+    guarda = {f: open(P.path(f), encoding="utf-8").read() for f in ("projeto.json", "timeline.json", "edicao.json", "midias.json",
+              "transcricao/aroll.words.json", "cache/rosto.json", "cache/rosto_rapido.json") if os.path.exists(P.path(f))}
+    try:
+        return _duplicar(P, de, ate, tl, ordem, M, Mc, L, antes)
+    except Exception:
+        for f, txt in guarda.items():
+            open(P.path(f), "w", encoding="utf-8").write(txt)
+        P.p = json.loads(guarda["projeto.json"])
+        subprocess.run(PY + [os.path.join(AQUI, "cortes.py"), P.dir, os.path.join(__import__("config").RAIZ, "brutos", P.p.get("bruto", "")),
+                             "--manter-mapas"], capture_output=True, text=True)
+        raise
+
+
+def _duplicar(P, de, ate, tl, ordem, M, Mc, L, antes):
+    import copy
+    from config import RAIZ
+    fpj = P.path("projeto.json")
+    pj = json.load(open(fpj, encoding="utf-8"))
+    # zooms dinâmicos: o plano de AGORA (com os cortes sem zoom) é congelado e vai junto, senão os cortes novos refazem
+    # a alternância e mudam o zoom da cópia e do resto do vídeo (2026-12-01)
+    plano_zoom = None
+    if pj.get("zooms_dinamicos") and not pj.get("sem_zoom"):
+        try:
+            plano_zoom = __import__("zooms_dinamicos").plano_de_agora(P, P.edicao())
+        except Exception:      # noqa: BLE001 — sem o plano, o automático refaz como sempre
+            plano_zoom = None
+    pj["ordem"] = [[a, b] for a, b in ordem]
+    json.dump(pj, open(fpj, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    P.p = pj
+    bruto = os.path.join(RAIZ, "brutos", pj.get("bruto", ""))
+    r = subprocess.run(PY + [os.path.join(AQUI, "cortes.py"), P.dir, bruto, "--manter-mapas"], capture_output=True, text=True)
+    if r.returncode:
+        for f, txt in antes.items():
+            open(P.path(f), "w", encoding="utf-8").write(txt)
+        raise RuntimeError("não consegui duplicar o pedaço: " + (r.stderr or r.stdout)[-400:])
+    m = M.t
+    dentro_t = lambda x: de - 1e-6 <= x < ate - 1e-6
+
+    # nomes novos dos lugares da aba Mídias (e dos assuntos do narrado) que vão pra cópia
+    D = json.load(open(P.path("midias.json"), encoding="utf-8")) if os.path.exists(P.path("midias.json")) else None
+    E = P.edicao()
+    usados = {L_.get("id") for L_ in (D or {}).get("lugares", [])} | {a.get("id") for a in E.get("assuntos") or [] if isinstance(a, dict)}
+    ids = {}
+    # narrado: o nome do lugar segue o do assunto ("M2.1" é do assunto "M2", e o narrado.py refaz os nomes por ele): o
+    # assunto copiado ganha o nome novo primeiro e os lugares dele vão junto ("M2c.1"), senão a cópia fica sem imagem
+    for a in E.get("assuntos") or []:
+        if isinstance(a, dict) and a.get("id") and _maior_parte_dentro(a.get("de", 0), a.get("ate", 0), de, ate):
+            ids[a["id"]] = _nome_novo(a["id"], usados)
+    for L_ in (D or {}).get("lugares", []):
+        if isinstance(L_.get("de"), (int, float)) and isinstance(L_.get("ate"), (int, float)) and _maior_parte_dentro(L_["de"], L_["ate"], de, ate):
+            ant, _, fim = L_["id"].rpartition(".")
+            novo = ids[ant] + "." + fim if ant in ids else None
+            ids[L_["id"]] = novo if novo and novo not in usados else _nome_novo(L_["id"], usados)
+            usados.add(ids[L_["id"]])
+
+    # palavras: o original anda (o que vem depois do pedaço), a cópia é a mesma palavra no lugar da cópia (pelo meio dela)
+    WJ = P.path("transcricao", "aroll.words.json")
+    W = json.load(open(WJ, encoding="utf-8"))
+    sincronizado = any("s0" in w for w in W)
+    novas = []
+    for k, w in enumerate(W):
+        base = (min(w.get("s0", w["s"]), w["s"]) + w["e"]) / 2
+        # vai pra cópia a palavra que se OUVE no pedaço (o meio dela no som: s, nunca o s0 do estilo pelo tom, que a puxa
+        # pra antes; 2026-12-01: "porque" ficava fora da legenda da cópia com o som dela dentro)
+        for c, mapa in ((0, M), (1, Mc)) if dentro_t((w["s"] + w["e"]) / 2) else ((0, M),):
+            w2, desl = dict(w), mapa.t(base) - base
+            for ch in ("s", "e", "s0"):
+                if ch in w2:
+                    w2[ch] = round(w2[ch] + desl, 3)
+            novas.append((w2["s"], c, k, w2))
+    novas.sort(key=lambda z: (z[0], z[1], z[2]))
+    Wn = [w for *_, w in novas]
+    mp = {k: n for n, (_, c, k, _) in enumerate(novas) if c == 0}
+    mpc = {k: n for n, (_, c, k, _) in enumerate(novas) if c == 1}
+    txt_pal = [w.get("w", "") for w in W]
+    json.dump(Wn, open(WJ, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+    # legendas e o que aponta pra elas (pelo número): as do original e as da cópia, numa lista só
+    if E.get("legendas"):
+        Lo, mLo = mapear_legendas_ordem(E["legendas"], mp, txt_pal)
+        Lc, mLc = mapear_legendas_ordem(E["legendas"], mpc, txt_pal)
+        todas = sorted([(x[1], 0, n, x) for n, x in enumerate(Lo)] + [(x[1], 1, n, x) for n, x in enumerate(Lc)], key=lambda z: (z[0], z[1]))
+        pos = {(c, n): i for i, (_, c, n, _) in enumerate(todas)}
+        E["legendas"] = [x for *_, x in todas]
+        quem = lambda k: [pos[(0, mLo[k])]] * (mLo.get(k) is not None) + [pos[(1, mLc[k])]] * (mLc.get(k) is not None)
+        if E.get("legendas_negativo"):
+            E["legendas_negativo"] = sorted({i for k in E["legendas_negativo"] for i in quem(k)})
+        if isinstance(E.get("legenda_posicao"), dict):
+            E["legenda_posicao"] = {str(i): v for k, v in E["legenda_posicao"].items() for i in quem(int(k))}
+    if E.get("palavras_chave"):
+        pc0 = mapear_palavras_chave(E["palavras_chave"], mp, txt_pal)
+        pc1 = mapear_palavras_chave([x for x in E["palavras_chave"] if all(mpc.get(k) is not None for p in x.get("partes", []) for k in (p[2] if len(p) > 2 else []))], mpc, txt_pal)
+        for x in pc1:
+            if isinstance(x.get("t"), (int, float)):
+                x["t"] = Mc.t(x["t"])
+            if isinstance(x.get("de"), (int, float)) and isinstance(x.get("ate"), (int, float)):
+                x["de"], x["ate"] = Mc.maior(x["de"], x["ate"])
+        for x in pc0:
+            if isinstance(x.get("t"), (int, float)):
+                x["t"] = m(x["t"])
+            if isinstance(x.get("de"), (int, float)) and isinstance(x.get("ate"), (int, float)):
+                x["de"], x["ate"] = M.maior(x["de"], x["ate"])
+        E["palavras_chave"] = sorted(pc0 + pc1, key=lambda x: min(p[2][0] for p in x["partes"] if len(p) > 2 and p[2]) if x.get("partes") else 0)
+    if isinstance(E.get("legendas_compostas_antes"), dict):
+        novo = {}
+        for k, v in E["legendas_compostas_antes"].items():
+            i, j = (int(x) for x in k.split("-"))
+            for mm in (mp, mpc):
+                f = sorted(mm[x] for x in range(i, j + 1) if mm.get(x) is not None)
+                if len(f) == j - i + 1 and f[-1] - f[0] == j - i:
+                    novo[f"{f[0]}-{f[-1]}"] = v
+        E["legendas_compostas_antes"] = novo
+    if E.get("legendas_tempo"):
+        lt = []
+        for x in E["legendas_tempo"]:
+            for mm, mapa in ((mp, M), (mpc, Mc)):
+                f = sorted(mm[k] for k in range(x["i"], x["j"] + 1) if mm.get(k) is not None)
+                if len(f) == x["j"] - x["i"] + 1 and f[-1] - f[0] == x["j"] - x["i"]:
+                    a, b = mapa.maior(x["de"], x["ate"])
+                    lt.append({"i": f[0], "j": f[-1], "de": a, "ate": b})
+        E["legendas_tempo"] = sorted(lt, key=lambda x: x["i"])
+    if E.get("legendas_texto"):
+        import hashlib
+        E["legendas_texto"] = hashlib.sha1("\n".join(w["w"] for w in Wn).encode("utf-8")).hexdigest()[:12]
+
+    def leva(x, mapa):
+        if isinstance(x, dict):
+            if isinstance(x.get("de"), (int, float)) and isinstance(x.get("ate"), (int, float)):
+                x["de"], x["ate"] = mapa.maior(x["de"], x["ate"])
+            elif isinstance(x.get("t"), (int, float)):
+                x["t"] = mapa.t(x["t"])
+        return x
+
+    def vai_copia(x):
+        if not isinstance(x, dict):
+            return False
+        if isinstance(x.get("de"), (int, float)) and isinstance(x.get("ate"), (int, float)):
+            return _maior_parte_dentro(x["de"], x["ate"], de, ate)
+        return isinstance(x.get("t"), (int, float)) and dentro_t(x["t"])
+
+    if plano_zoom is not None:       # o plano congelado no lugar dos dinâmicos (a escolha dela continua por cima)
+        E["zooms_forcados"] = [f for f in E.get("zooms_forcados") or [] if not f.get("dinamico")] + plano_zoom
+    for lista in CAMPOS_INTEIROS:
+        v = E.get(lista)
+        if isinstance(v, list):
+            copias = [leva(_renomear(copy.deepcopy(x), ids), Mc) for x in v if vai_copia(x)]
+            E[lista] = sorted([x for x in [leva(x, M) for x in v] + copias
+                               if not (isinstance(x, dict) and "de" in x and "ate" in x and x["ate"] - x["de"] < 0.03)],
+                              key=lambda x: x.get("de", x.get("t", 0)) if isinstance(x, dict) else 0)
+        else:
+            for x in [y for l_ in _listas(v) for y in l_]:
+                leva(x, M)
+    if E.get("trechos"):
+        nt = []
+        for t in E["trechos"]:
+            nt += [dict(t, de=a, ate=b) for a, b in M.partes(t["de"], t["ate"])]
+            nt += [dict(_renomear(copy.deepcopy(t), ids), de=a, ate=b) for a, b in Mc.partes(max(t["de"], de), min(t["ate"], ate))]
+        nt.sort(key=lambda t: t["de"])
+        j = []
+        for t in nt:
+            if j and abs(j[-1]["ate"] - t["de"]) < 0.01 and {k: v for k, v in j[-1].items() if k not in ("de", "ate")} == \
+                    {k: v for k, v in t.items() if k not in ("de", "ate")}:
+                j[-1]["ate"] = t["ate"]
+            else:
+                j.append(t)
+        fim_antes = max(t["ate"] for t in E["trechos"])
+        E["trechos"] = cobrir(juntar_lascas(j), fim_antes + L)
+    if isinstance(E.get("unioes"), dict):
+        novas_u = {}
+        for k, u in E["unioes"].items():
+            uc = copy.deepcopy(u) if _maior_parte_dentro(u["de"], u["ate"], de, ate) else None
+            u["de"], u["ate"] = M.maior(u["de"], u["ate"])
+            for x in u.get("antes") or []:
+                leva(x, M)
+                prender(x, u["de"], u["ate"])
+            novas_u[k] = u
+            if uc is not None:
+                uc = _renomear(uc, ids)
+                uc["de"], uc["ate"] = Mc.maior(uc["de"], uc["ate"])
+                for x in uc.get("antes") or []:
+                    leva(x, Mc)
+                    prender(x, uc["de"], uc["ate"])
+                novas_u[ids.get(k, k + "c")] = uc
+        E["unioes"] = novas_u
+    if isinstance(E.get("zoom"), dict) and isinstance(E["zoom"].get("trechos"), list):
+        zt = []
+        for z in E["zoom"]["trechos"]:
+            zt += [[a, b] + list(z[2:]) for a, b in M.partes(z[0], z[1])]
+            zt += [[a, b] + list(z[2:]) for a, b in Mc.partes(max(z[0], de), min(z[1], ate))]
+        E["zoom"]["trechos"] = sorted(zt)
+    if isinstance(E.get("midias_fixas"), dict):
+        mf = {}
+        for k, v in E["midias_fixas"].items():
+            mf[str(m(float(k)))] = v
+            if dentro_t(float(k)):
+                mf[str(Mc.t(float(k)))] = copy.deepcopy(v)
+        E["midias_fixas"] = mf
+    if isinstance(E.get("duracao"), (int, float)):
+        E["duracao"] = round(E["duracao"] + L, 3)
+    json.dump(E, open(P.path("edicao.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+    if D is not None:
+        D0 = copy.deepcopy(D)
+        copias = []
+        for L_ in D.get("lugares", []):
+            if L_.get("id") in ids:
+                c = _renomear(copy.deepcopy(L_), ids)
+                for a_, b_ in (("de", "ate"), ("de0", "ate0"), ("parte_de", "parte_ate")):
+                    if isinstance(c.get(a_), (int, float)) and isinstance(c.get(b_), (int, float)):
+                        c[a_], c[b_] = Mc.maior(c[a_], c[b_])
+                copias.append(c)
+            for a_, b_ in (("de", "ate"), ("de0", "ate0"), ("parte_de", "parte_ate")):
+                if isinstance(L_.get(a_), (int, float)) and isinstance(L_.get(b_), (int, float)):
+                    L_[a_], L_[b_] = M.maior(L_[a_], L_[b_])
+        D["lugares"] = sorted(D.get("lugares", []) + copias, key=lambda L_: L_.get("de") if isinstance(L_.get("de"), (int, float)) else 1e9)
+        por = {L_.get("id"): L_ for L_ in D["lugares"]}
+        for L_ in D["lugares"]:
+            if len(L_.get("uniao") or []) > 1 and not L_.get("oculto_por") and isinstance(L_.get("de"), (int, float)):
+                for i in L_["uniao"]:
+                    if i in por:
+                        prender(por[i], L_["de"], L_["ate"], (("de0", "ate0"),) if i == L_["id"] else (("de", "ate"), ("de0", "ate0")))
+        __import__("midias_arquivo").salvar_juntando(P.path("midias.json"), D0, D)
+
+    for nome in ("cache/rosto.json", "cache/rosto_rapido.json"):
+        if os.path.exists(P.path(nome)):
+            R = json.load(open(P.path(nome), encoding="utf-8"))
+            fs = [[m(f[0])] + list(f[1:]) for f in R.get("rostos", [])]
+            fs += [[Mc.t(f[0])] + list(f[1:]) for f in R.get("rostos", []) if dentro_t(f[0])]
+            R["rostos"] = sorted(fs, key=lambda f: f[0])
+            json.dump(R, open(P.path(nome), "w", encoding="utf-8"))
+    for f in ("cache/subject.webm", "cache/subject_todos.webm"):
+        if os.path.exists(P.path(f)):
+            os.remove(P.path(f))
+    manter_recortes(P, ate)          # antes do fim do pedaço duplicado, nada mudou de lugar
+    if sincronizado:
+        subprocess.run(PY + [os.path.join(AQUI, "sincronizar.py"), P.dir], capture_output=True, text=True)
+    return M
+
+
 # ------------------------------------------------------------------ dados pra página
 def trechos(P):
     """[(de, ate)] no tempo do vídeo cortado: um por trecho mantido do bruto."""
@@ -582,10 +935,38 @@ def tirar(P, tirados):
     if not tirados:
         return 0.0
     cj = json.load(open(P.path("cortes.json"), encoding="utf-8"))
-    antes = {f: open(P.path(f), encoding="utf-8").read() for f in ("cortes.json", "timeline.json") if os.path.exists(P.path(f))}
-    for a, b in tirados:
-        cj.append({"de": round(_para_bruto(a, tl), 3), "ate": round(_para_bruto(b, tl), 3), "motivo": "tirado no Ajuste fino"})
+    antes = {f: open(P.path(f), encoding="utf-8").read() for f in ("cortes.json", "timeline.json", "projeto.json") if os.path.exists(P.path(f))}
+    keep = [tuple(k) for k in tl["keep"]]
+    if len(set(keep)) < len(keep):
+        _tirar_com_repeticao(P, tl, cj, tirados)
+    else:
+        for a, b in tirados:
+            cj.append({"de": round(_para_bruto(a, tl), 3), "ate": round(_para_bruto(b, tl), 3), "motivo": "tirado no Ajuste fino"})
     return _refazer(P, cj, antes, lambda t: remapear(t, tirados), lambda W: palavras_tiradas(W, tirados), tirados)
+
+
+def _tirar_com_repeticao(P, tl, cj, tirados):
+    """vídeo com um pedaço que entra duas vezes (Duplicar, 2026-12-01): tirar tira só AQUELA vez. O pedaço tirado sai da
+    ordem; e só o que não aparece em outro lugar do vídeo vira corte na gravação (senão a outra vez sumiria junto)."""
+    corta = []
+    for f0, f1, b0, b1 in _pecas(tl):
+        sp = (b1 - b0) / (f1 - f0) if f1 > f0 else 1.0
+        xs = [f0] + sorted({x for a, b in tirados for x in (a, b) if f0 + 0.005 < x < f1 - 0.005}) + [f1]
+        for x, y in zip(xs, xs[1:]):
+            corta.append((x, y, round(b0 + (x - f0) * sp, 3), round(b0 + (y - f0) * sp, 3)))
+    sai = [c for c in corta if any(a - 0.005 <= c[0] and c[1] <= b + 0.005 for a, b in tirados)]
+    fica = [c for c in corta if c not in sai]
+    for c in sai:
+        if not any(o[2] < c[3] - 0.005 and o[3] > c[2] + 0.005 for o in fica):     # não toca mais em lugar nenhum
+            cj.append({"de": c[2], "ate": c[3], "motivo": "tirado no Ajuste fino"})
+    ordem = [(c[2], c[3]) for c in fica]
+    pj = json.load(open(P.path("projeto.json"), encoding="utf-8"))
+    if all(ordem[k][1] <= ordem[k + 1][0] + 0.005 for k in range(len(ordem) - 1)) and len(set(ordem)) == len(ordem):
+        pj.pop("ordem", None)
+    else:
+        pj["ordem"] = [[a, b] for a, b in ordem]
+    json.dump(pj, open(P.path("projeto.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    P.p = pj
 
 
 def devolver(P, pontas):
@@ -867,8 +1248,8 @@ def inserir(P):
     from config import Projeto
     pend = insertos_pendentes(P)
     sb = (json.load(open(P.path("painel.json"), encoding="utf-8")).get("storyboard") or {}) if pend and os.path.exists(P.path("painel.json")) else {}
-    if any(sb.get(k) for k in ("zooms", "sons", "trocas", "unir", "separar")):
-        raise RuntimeError("o storyboard tem escolhas dela ainda não aplicadas (zoom, som, troca ou união, pelo número do quadro): "
+    if any(sb.get(k) for k in ("zooms", "sons", "trocas", "unir", "separar", "efeitos")):
+        raise RuntimeError("o storyboard tem escolhas dela ainda não aplicadas (zoom, som, troca, união ou efeito, pelo número do quadro): "
                            "rodar o storyboard.py antes, senão elas cairiam no quadro errado")
     feitos = []
     for i, oq in pend:
@@ -924,6 +1305,9 @@ if __name__ == "__main__":
                 print("\n".join(inserir(P)) or "nada a mudar")
             except RuntimeError as e:
                 sys.exit("PARADO: " + str(e))
+    elif sys.argv[2] == "duplicar":    # duplicar <de> <ate>: o pedaço entra de novo logo depois dele (2026-12-01)
+        duplicar(P, *map(float, sys.argv[3:5]))
+        print("pedaço duplicado e tudo ajustado")
     elif sys.argv[2] == "mover":       # mover <de> <ate> <para>
         mover(P, *map(float, sys.argv[3:6]))
         print("ordem nova gravada e tudo ajustado")
