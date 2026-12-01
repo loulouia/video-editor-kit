@@ -159,6 +159,39 @@ def midia_minuscula(caixa, min_largura=0.30, min_altura=0.22):
     return (caixa[2] - caixa[0]) < min_largura and (caixa[3] - caixa[1]) < min_altura
 
 
+PALAVRA_LONGA_S = 0.8      # palavra mais longa que isto: o tempo da transcrição engoliu uma pausa ou uma repetição
+
+
+def palavra_longa_fica(db, s, e, tirados, fr=0.01, margem_db=15.0, minimo_s=0.15):
+    """palavra esticada pela transcrição cortada pelo meio: fica ou sai pelo SOM, não pelo meio do tempo marcado
+    (Amanda, 2026-12-01, pacote do cliente Thomaz: "olharia" marcado com 1,6 s engoliu a pausa de uma repetição; o
+    pedaço tirado no Ajuste fino levou o meio do tempo e a palavra sumiu da legenda, com a voz ainda no vídeo).
+    db = som da voz a cada fr segundos (voz.som, do vídeo de antes do corte); s, e = a palavra; tirados = [(a, b)].
+    True = a maior parte da voz da palavra ficou no vídeo (pelo menos minimo_s e não menos da metade do que saiu);
+    False = a voz saiu quase toda no corte; None = sem som ou na dúvida (vale o meio, como antes)."""
+    if db is None or e - s <= 0:
+        return None
+    i0, i1 = max(0, int(s / fr)), min(len(db), int(e / fr) + 1)
+    seg = db[i0:i1]
+    if len(seg) == 0:
+        return None
+    limiar = max(seg) - margem_db
+    fica = sai = 0.0
+    for k, v in enumerate(seg):
+        if v < limiar:
+            continue
+        t = (i0 + k) * fr
+        if any(a <= t < b for a, b in tirados):
+            sai += fr
+        else:
+            fica += fr
+    if fica >= minimo_s - 1e-9 and fica >= sai / 2:
+        return True
+    if sai >= minimo_s - 1e-9 and fica < sai / 2:
+        return False
+    return None
+
+
 def inicio_pela_voz(db, s, ant_e, antes=0.12, depois=0.35, subida=12.0, fr=0.01):
     """quando a palavra começa DE VERDADE no som (Amanda, 2026-11-12: a legenda aparecia um pouco antes da fala — a
     transcrição marca o início da palavra cedo, em média 0,05 s e até 0,24 s antes da voz depois de uma pausa).

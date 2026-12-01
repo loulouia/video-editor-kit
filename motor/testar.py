@@ -15,7 +15,33 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 sys.path.insert(0, AQUI)
 
-MARCA = os.path.join(os.path.expanduser("~"), ".video-skill", "testes_ok")
+# Cada pasta do editor tem a sua marca de "passou" (a da autora, a das clientes na levada, a de teste), com a hora do
+# COMEÇO da rodada: o que mudou enquanto os testes rodavam (outra conversa editando) é testado de novo na próxima vez.
+# (2026-12-01: a marca era uma só pra todas as pastas e com a hora do fim; Amanda: "eu preciso garantir que isso nao
+# afete em nada [...] preciso que esteja limpo e que funcione perfeitamente!")
+INICIO = time.time()
+MARCA = os.path.join(os.path.expanduser("~"), ".video-skill", "testes_ok-"
+                     + __import__("hashlib").sha1(os.path.realpath(RAIZ).encode("utf-8")).hexdigest()[:12])
+# Cada rodada usa nomes só dela no que cria dentro da pasta do editor (duas conversas testando ao mesmo tempo nunca
+# apagam a cópia de teste uma da outra); a sobra de uma rodada que morreu no meio sai na próxima.
+RODADA = str(os.getpid())
+SOBRAS = (("projetos", "zz-teste-"), ("insercoes", "zz-teste-"))
+
+
+def unico(nome):
+    """o nome de uma cópia de teste dentro da pasta do editor, só desta rodada (`zz-teste-<nome>-r<pid>`)."""
+    return f"zz-teste-{nome}-r{RODADA}"
+
+
+def limpar_sobras():
+    """apaga as cópias de teste de rodadas que já terminaram (nunca as de uma rodada que ainda está rodando)."""
+    import re as _re, trava as _tv
+    for pasta, ini in SOBRAS:
+        base = os.path.join(RAIZ, pasta)
+        for n in os.listdir(base) if os.path.isdir(base) else []:
+            m = _re.fullmatch(_re.escape(ini) + r".+-r(\d+)", n)
+            if m and not _tv.vivo(int(m.group(1))):
+                shutil.rmtree(os.path.join(base, n), ignore_errors=True)
 
 
 def mudou_desde_ultimo():
@@ -35,6 +61,10 @@ if "--se-mudou" in sys.argv:
         sys.exit(0)
 
 FALHAS = []
+try:
+    limpar_sobras()
+except Exception:      # a limpeza nunca derruba os testes
+    pass
 
 
 def corpo(src, inicio):
@@ -505,14 +535,15 @@ def _():
 def _():
     import restaurar, ajuste
     from config import RAIZ as _R
-    bruto = "TESTE_RESTAURAR_X"
+    bruto = unico("restaurar")
     ins = os.path.join(_R, "insercoes", bruto)
     os.makedirs(ins, exist_ok=True)
+    _pj = tempfile.mkdtemp()
     try:
         open(os.path.join(ins, "M1_trecho.mp4"), "wb").write(b"aprovado")
         class P_:
             p = {"bruto": bruto + ".MP4"}
-            def path(self, *a): return os.path.join(tempfile.gettempdir(), *a)
+            def path(self, *a): return os.path.join(_pj, *a)
         baixou = []
         antes = ajuste._baixar
         ajuste._baixar = lambda *a: baixou.append(1) or False
@@ -523,6 +554,7 @@ def _():
         assert f and f.startswith(ins) and not baixou, f"pegou {f} / baixou {baixou}"
     finally:
         shutil.rmtree(ins, ignore_errors=True)
+        shutil.rmtree(_pj, ignore_errors=True)
     assert "a escolhida também fica em insercoes" in (Path(__file__).parent / "ajuste.py").read_text(encoding="utf-8")
 
 @teste("CapCut x Salvar e refazer nunca juntos; zip some e não vai pro backup; padrão sem layouts avisa (Amanda, 2026-11-12)")
@@ -889,12 +921,13 @@ def _():
     d = tempfile.mkdtemp()
     json.dump({"pasta_insercoes": "insercoes/XYZ"}, open(os.path.join(d, "midias.json"), "w"))
     json.dump({"bruto": "XYZ.MP4"}, open(os.path.join(d, "projeto.json"), "w"))
-    os.makedirs(os.path.join(abandonar.RAIZ, "insercoes", "XYZ-teste-abandonar"), exist_ok=True)
+    _ab = unico("abandonar")
+    os.makedirs(os.path.join(abandonar.RAIZ, "insercoes", _ab), exist_ok=True)
     try:
-        json.dump({"pasta_insercoes": "insercoes/XYZ-teste-abandonar"}, open(os.path.join(d, "midias.json"), "w"))
-        assert abandonar.pasta_insercoes(d).endswith(os.path.join("insercoes", "XYZ-teste-abandonar"))
+        json.dump({"pasta_insercoes": "insercoes/" + _ab}, open(os.path.join(d, "midias.json"), "w"))
+        assert abandonar.pasta_insercoes(d).endswith(os.path.join("insercoes", _ab))
     finally:
-        os.rmdir(os.path.join(abandonar.RAIZ, "insercoes", "XYZ-teste-abandonar"))
+        shutil.rmtree(os.path.join(abandonar.RAIZ, "insercoes", _ab), ignore_errors=True)
     # o abandonado não volta como novo; outro vídeo vivo com o mesmo bruto continua valendo
     r = {"videos": [{"bruto": "a.mp4", "tamanho": 1, "data": "d", "slug": "x", "etapa": "abandonado"},
                     {"bruto": "a.mp4", "tamanho": 1, "data": "d", "slug": "y", "etapa": "preview"}]}
@@ -4518,7 +4551,7 @@ def _():
     for mj in _gl.glob(os.path.join(RAIZ, "projetos", "*", "midias.json")):
         try:
             L = _j.load(open(mj, encoding="utf-8")).get("lugares") or []
-        except ValueError:
+        except (ValueError, OSError):      # vídeo sendo gravado ou apagado agora (outra conversa): fica pra próxima
             continue
         for l in L:
             n = sum(len(_j.dumps(l[k], ensure_ascii=False, separators=(",", ":"))) for k in _MA.CAMPOS_CLAUDE if k in l)
@@ -5485,13 +5518,13 @@ def _():
                 assert m.strip() in ("datetime", "json", "os", "platform", "re", "shutil", "subprocess", "sys", "time", "zipfile"), m
     sys.path.insert(0, AQUI)
     dg = importlib.import_module("diagnostico")
-    with tempfile.TemporaryDirectory() as raiz, tempfile.TemporaryDirectory() as fora:
-        v = os.path.join(raiz, "projetos", "meu-video")
+    with tempfile.TemporaryDirectory() as rz, tempfile.TemporaryDirectory() as fora:
+        v = os.path.join(rz, "projetos", "meu-video")
         os.makedirs(os.path.join(v, "entrega")); os.makedirs(os.path.join(v, "composicao", "assets"))
         for f, c in (("painel.json", "{}"), ("entrega/render.log", "HDR auto-promotion"), ("composicao/assets/aroll.mp4", "x"),
                      ("entrega/capa.jpg", "x"), ("chave-google.json", "{}"), ("cortes.json", "[]")):
             open(os.path.join(v, f), "w", encoding="utf-8").write(c)
-        antes, dg.RAIZ = dg.RAIZ, raiz
+        antes, dg.RAIZ = dg.RAIZ, rz
         try:
             saida, vs, ng = dg.montar(None, 10, fora)
         finally:
@@ -6372,7 +6405,7 @@ def _():
     threading.Thread(target=sv.serve_forever, daemon=True).start()
     p = sv.server_address[1]
     try:
-        pj = os.path.join(raiz, "projetos", "zz-teste-pagina")
+        pj = os.path.join(raiz, "projetos", unico("pagina"))
         assert "outra pasta" in (painel.pagina_no_ar(pj, porta=p) or ""), "painel de outra pasta passou como desta"
         assert painel.painel_responde(pj, porta=p) is False, "o pronto aceitou o painel de outra pasta"
         resp["pasta"] = raiz
@@ -6381,7 +6414,7 @@ def _():
         assert "ainda não foi publicada" in painel.pagina_no_ar(pj, "escolhas", porta=p), "aba sem painel.json passou como aberta"
         # pedido começado que ficou aberto: a página fica em "O Claude começou" por cima da aba pronta (2026-12-01)
         with tempfile.TemporaryDirectory() as td:
-            pj2 = os.path.join(raiz, "projetos", "zz-teste-pagina-presa")
+            pj2 = os.path.join(raiz, "projetos", unico("pagina-presa"))
             os.makedirs(pj2, exist_ok=True)
             try:
                 pd_ = {"etapa": "storyboard", "pedidos": [{"id": "f670", "tipo": "aprovar_escolhas", "etapa": "escolhas", "estado": "em_andamento"}]}
@@ -6410,7 +6443,7 @@ def _():
     # ela trocou pra Zooms dinâmicos e aprovou; o resumo não mostrava os zooms, o Claude achou que nada mudou e cancelou
     import subprocess as _sp
     raiz = os.path.realpath(os.path.join(AQUI, ".."))
-    pj = os.path.join(raiz, "projetos", "zz-teste-zooms-ler")
+    pj = os.path.join(raiz, "projetos", unico("zooms-ler"))
     shutil.rmtree(pj, ignore_errors=True); os.makedirs(pj)
     try:
         d = {"etapa": "storyboard", "pedidos": [], "plano": {"zooms_din": {"basico": True}, "perguntas": [
@@ -6633,6 +6666,58 @@ def _():
         assert txt in open(os.path.join(AQUI, arq), encoding="utf-8").read(), "a regra do Duplicar saiu de " + arq
 
 
+
+@teste("duas conversas testando ao mesmo tempo nunca se atrapalham: nomes só da rodada, sobras saem, marca por pasta (Amanda, 2026-12-01)")
+def _():
+    import re as _re
+    tx = open(os.path.abspath(__file__), encoding="utf-8").read()
+    # nada com nome fixo dentro da pasta do editor: toda cópia de teste em projetos/ ou insercoes/ passa pelo unico()
+    fixo = [m for m in _re.findall(r'(?:raiz|RAIZ|_R),\s*"(?:projetos|insercoes)",\s*"([^"]+)"', tx) if "nao-existe" not in m and m != "*"]
+    assert not fixo, "teste com nome fixo dentro da pasta do editor (duas rodadas se apagariam): " + ", ".join(fixo)
+    assert unico("x") == "zz-teste-x-r" + str(os.getpid()) and unico("x") != "zz-teste-x"
+    # a sobra de uma rodada que morreu sai; a de uma rodada viva fica
+    global RAIZ
+    raiz0, t = RAIZ, tempfile.mkdtemp()
+    try:
+        RAIZ = t
+        for n in ("zz-teste-a-r999999", "zz-teste-b-r" + str(os.getpid()), "zz-meu-video"):
+            os.makedirs(os.path.join(t, "projetos", n))
+        limpar_sobras()
+        assert sorted(os.listdir(os.path.join(t, "projetos"))) == sorted(["zz-teste-b-r" + str(os.getpid()), "zz-meu-video"]), \
+            "a limpeza das sobras apagou o que não devia ou deixou a sobra de uma rodada morta"
+    finally:
+        RAIZ = raiz0
+        shutil.rmtree(t, ignore_errors=True)
+    # a marca de "passou" é desta pasta e tem a hora do começo da rodada
+    assert os.path.realpath(RAIZ) and MARCA.endswith(__import__("hashlib").sha1(os.path.realpath(RAIZ).encode("utf-8")).hexdigest()[:12])
+    fim = tx[tx.rindex("if __name__ == " + '"__main__":'):]
+    assert "os.utime(MARCA, (INICIO, INICIO))" in fim, "a marca voltou a ter a hora do fim (mudança feita durante os testes passaria sem teste)"
+    assert "limpar_sobras()" in tx[:tx.index("def corpo(")] or "    limpar_sobras()\n" in tx[:tx.index("def corpo(")]
+    assert "unico(" in open(os.path.join(AQUI, "regras", "motor.md"), encoding="utf-8").read(), "a regra dos testes em paralelo saiu do motor.md"
+
+
+
+@teste("palavra esticada pela transcrição que o tirar pega em parte: fica ou sai pelo som, nunca pelo meio (Amanda, 2026-12-01, 'olharia' do Thomaz)")
+def _():
+    import numpy as _np, regras as _rg, cortar_video as _cv
+    db = _np.full(4000, -60.0)
+    for a, b in ((30.95, 31.38), (31.6, 31.9)):         # a voz de "olharia" ficou; o começo falso foi tirado
+        db[int(a / 0.01):int(b / 0.01)] = -20.0
+    W = [{"w": "gente", "s": 30.69, "e": 30.88}, {"w": "olharia", "s": 30.93, "e": 32.54}, {"w": "tudo", "s": 32.6, "e": 32.7}]
+    t = [(31.40, 32.58)]
+    assert _cv.palavras_tiradas(W, t) == {1}, "sem o som, continua pelo meio"
+    assert _cv.palavras_tiradas(W, t, db) == set(), "a palavra esticada com a voz ainda no vídeo voltou a sumir da legenda"
+    db2 = _np.full(4000, -60.0); db2[int(31.6 / 0.01):int(32.3 / 0.01)] = -20.0
+    assert _cv.palavras_tiradas([{"w": "x", "s": 30.0, "e": 32.0}], [(31.2, 32.1)], db2) == {0}, "a voz saiu toda no corte e a palavra ficou na legenda"
+    # palavra normal (até 0,8 s) não muda: continua pelo meio, com ou sem som
+    curta = [{"w": "a", "s": 10.0, "e": 10.5}]
+    assert _cv.palavras_tiradas(curta, [(10.2, 11.0)], db) == _cv.palavras_tiradas(curta, [(10.2, 11.0)]) == {0}
+    assert _rg.PALAVRA_LONGA_S == 0.8 and _rg.palavra_longa_fica(None, 1, 2, [(1.5, 3)]) is None
+    cv = open(os.path.join(AQUI, "cortar_video.py"), encoding="utf-8").read()
+    assert "lambda W: palavras_tiradas(W, tirados, db)" in corpo(cv, "def tirar(") and "voz.som(P)" in corpo(cv, "def tirar(")
+    assert "regras.palavra_longa_fica" in open(os.path.join(AQUI, "regras", "tempo.md"), encoding="utf-8").read()
+
+
 if __name__ == "__main__":
     hook = "--hook" in sys.argv
     if FALHAS:
@@ -6640,6 +6725,8 @@ if __name__ == "__main__":
         print(msg, file=sys.stderr)
         sys.exit(2 if hook else 1)
     os.makedirs(os.path.dirname(MARCA), exist_ok=True)
-    open(MARCA, "w").write(time.strftime("%Y-%m-%d %H:%M"))
+    with open(MARCA, "w") as _m:
+        _m.write(time.strftime("%Y-%m-%d %H:%M", time.localtime(INICIO)) + " " + os.path.realpath(RAIZ) + "\n")
+    os.utime(MARCA, (INICIO, INICIO))
     if not hook:
         print("teste das regras: tudo certo ✓")

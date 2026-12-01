@@ -84,7 +84,7 @@ Antes de cada etapa demorada, uma frase simpática dizendo o que está acontecen
 
 ### 1. Conferindo a sua pasta
 
-**Endereço.** A pasta do editor fica onde a pessoa instalou (instalação nova: `~/Desktop/ClaudeCode/video-editor.nosync`; a da autora: `~/Desktop/ClaudeCode/video-editor-local.nosync`). **Nunca renomear nem mover a pasta de quem já usa o editor** (`CLAUDE.md` → "Pasta do editor"). Só se ela estiver num lugar sincronizado pelo iCloud **e** sem `.nosync` no nome: explicar em uma frase ("o iCloud tira arquivos do seu computador quando o disco enche; com `.nosync` no nome a pasta fica sempre aqui") e pedir OK pra renomear; antes, checar espaço e baixar o que estiver só na nuvem (`brctl download <pasta>`; conferir com `find <pasta> -flags +dataless` até dar 0).
+**Endereço.** A pasta do editor fica onde a pessoa instalou (instalação nova: `~/Desktop/ClaudeCode/video-editor.nosync`; a da autora: `~/Desktop/ClaudeCode/video-editor-local.nosync`). **Nunca renomear nem mover a pasta de quem já usa o editor** (`motor/regras/cliente.md` → "Pasta do editor"). Só se ela estiver num lugar sincronizado pelo iCloud **e** sem `.nosync` no nome: explicar em uma frase ("o iCloud tira arquivos do seu computador quando o disco enche; com `.nosync` no nome a pasta fica sempre aqui") e pedir OK pra renomear; antes, checar espaço e baixar o que estiver só na nuvem (`brctl download <pasta>`; conferir com `find <pasta> -flags +dataless` até dar 0).
 
 **Pastas no Mac.** Conferir que existem e criar as que faltarem (no modo Drive, elas são a cópia de trabalho do que está no Drive):
 

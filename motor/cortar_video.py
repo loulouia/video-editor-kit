@@ -89,13 +89,22 @@ def remapear(t, tirados):
     return round(t - menos, 3)
 
 
-def palavras_tiradas(W, tirados):
-    """índices das palavras que saem: o meio da palavra cai num trecho tirado."""
+def palavras_tiradas(W, tirados, db=None):
+    """índices das palavras que saem: o meio da palavra cai num trecho tirado. Palavra esticada pela transcrição (mais
+    de regras.PALAVRA_LONGA_S) que o corte pega só em parte: pelo som da voz (db = voz.som do vídeo de antes do corte,
+    regras.palavra_longa_fica), nunca pelo meio do tempo marcado (2026-12-01, "olharia" do cliente Thomaz)."""
+    import regras
     fora = set()
     for k, w in enumerate(W):
         s = w.get("s0", w["s"]) if w.get("s0", w["s"]) <= w["s"] else w["s"]
         m = (s + w["e"]) / 2
-        if any(a <= m < b for a, b in tirados):
+        sai = any(a <= m < b for a, b in tirados)
+        if db is not None and w["e"] - s > regras.PALAVRA_LONGA_S and any(a < w["e"] and b > s for a, b in tirados) \
+                and not any(a <= s and w["e"] <= b for a, b in tirados):
+            v = regras.palavra_longa_fica(db, s, w["e"], tirados)
+            if v is not None:
+                sai = not v
+        if sai:
             fora.add(k)
     return fora
 
@@ -942,7 +951,12 @@ def tirar(P, tirados):
     else:
         for a, b in tirados:
             cj.append({"de": round(_para_bruto(a, tl), 3), "ate": round(_para_bruto(b, tl), 3), "motivo": "tirado no Ajuste fino"})
-    return _refazer(P, cj, antes, lambda t: remapear(t, tirados), lambda W: palavras_tiradas(W, tirados), tirados)
+    try:        # o som do vídeo de ANTES do corte, pra palavra esticada pela transcrição (palavras_tiradas)
+        import voz
+        db = voz.som(P)
+    except Exception:
+        db = None
+    return _refazer(P, cj, antes, lambda t: remapear(t, tirados), lambda W: palavras_tiradas(W, tirados, db), tirados)
 
 
 def _tirar_com_repeticao(P, tl, cj, tirados):
