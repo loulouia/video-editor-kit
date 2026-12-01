@@ -23,3 +23,6 @@ Parte da área "Preview / Ajuste fino" (o principal: `ajuste.md`). Aqui ficam as
 
 ## Salvar e refazer que parou na montagem
 - Quando o `motor/ajuste.py projetos/<slug> executar` termina em **ERRO na montagem** e as mudanças dela já estão no vídeo: rodar `motor/ajuste.py projetos/<slug> remontar`. Ele monta de novo sem aplicar nada, com a trava e o aviso na página, e recusa se outro trabalho estiver rodando naquele vídeo. **Nunca montar à mão.**
+
+## O botão de baixo da Preview (2026-12-01)
+- Com qualquer mudança ou comentário por salvar, por menor que seja, o botão de baixo já é **Salvar e refazer** no lugar de **Aprovar o vídeo**, na hora da mudança (`rodapePV`, chamado pelo `ajGravar`: toda mudança, desfazer, refazer e descartar).

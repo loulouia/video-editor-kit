@@ -6478,7 +6478,14 @@ def _():
     assert C.desloca_legenda(-0.034) == -0.03 and C.desloca_legenda(0.9) == 0.15 and C.desloca_legenda(None) == 0.0
     L = lambda top, lugar, d, **k: C.lugar_legenda(top, 0.1, 0.44, 0.62, lugar, d, 0.12, 0.882, 0.02, **k)
     assert L(0.70, None, 0) == 0.70 and L(0.70, "acima", 0) == 0.32, "acima da cabeça: o pé do bloco a uma folga da cabeça"
-    assert L(0.70, "acima", -0.03) == 0.29 and L(0.70, "acima", 0.05) == 0.32, "acima: Cima sobe, Baixo nunca entra no rosto"
+    # acima: Cima sobe; Baixo desce por cima do cabelo (Amanda, 2026-12-01: "Pode cobrir o cabelo") até a linha do cabelo
+    # (cabeça 0.44–0.62: 0.44 + 0.25 × 0.18 = 0.485), nunca na testa
+    assert C.LEGENDA_CABELO == 0.25
+    # vale em todo estilo, atual e futuro (Amanda, 2026-12-01): estilo novo, de cartão ou com layouts, já ganha o Acima da cabeça
+    assert C.tem_lugar_legenda({}) == "completo" and C.tem_lugar_legenda({"layouts": {"bases": 1}}) == "completo"
+    assert L(0.70, "acima", -0.03) == 0.29 and L(0.70, "acima", 0.05) == 0.37 and L(0.70, "acima", 0.15) == 0.385, \
+        "acima: Cima sobe, Baixo cobre o cabelo e para antes da testa"
+    assert L(0.70, None, -0.15) == 0.64, "embaixo do queixo continua sem encostar no rosto"
     assert C.lugar_legenda(0.70, 0.1, 0.30, 0.55, "acima", -0.15, 0.12, 0.882, 0.02) == 0.12, "nunca acima da área segura"
     assert C.lugar_legenda(0.70, 0.3, 0.30, 0.55, "acima", 0, 0.12, 0.882, 0.02) == 0.70, "não cabe acima: fica onde o estilo pôs"
     assert L(0.70, None, -0.05) == 0.65 and L(0.70, None, -0.15) == 0.64 and L(0.70, None, 0.15) == 0.782, "embaixo: até o queixo e a margem"
@@ -6512,8 +6519,14 @@ def _():
     assert "'v_tamanho', 'v_lugar'" in vh[vh.index("const ORDEM_ESC"):] and "'v_tamanho', 'v_lugar'" in vh[vh.index("const LEG_VARS"):], "o Lugar da legenda vem logo depois do Tamanho"
     lt = corpo(vh, "function lugarTopo(")      # o celular faz a mesma conta do motor
     assert "R.topo - f - h" in lt and "ok(y + ps, y)" in lt and "noRosto(y) < noRosto(de) - 1e-9" in lt
+    # acima da cabeça: o Baixo destravado e o celular com o mesmo limite do cabelo (2026-12-01: "Pode cobrir o cabelo")
+    assert "R.topo + (L.cabelo ?? .25) * (R.queixo - R.topo)" in lt, "o celular tem que deixar cobrir o cabelo como o motor"
+    assert "d >= M - 1e-9 ? 'disabled'" in corpo(vh, "function lugarCard(") and "lg === 'acima' ? 0 : M" not in vh, "acima: o Baixo não pode ficar travado"
+    assert "Math.min(M, deslocaPL(P)" in vh and "teto = lugarPL(P) === 'acima' ? 0" not in vh
     sv = open(os.path.join(AQUI, "servidor.py"), encoding="utf-8").read()
     assert '"lugar_legenda": lugar_previa(pd, lugar_padroes)' in sv and "def lugar_previa(" in sv
+    assert '"cabelo": _c.LEGENDA_CABELO' in sv, "o servidor manda o limite do cabelo pro celular"
+    assert "por cima do cabelo" in open(os.path.join(AQUI, "regras/escolhas-visual.md"), encoding="utf-8").read(), "a regra do cabelo saiu do destilado"
     for arq, txt in (("regras/escolhas-visual.md", "Lugar da legenda"), ("regras/legenda.md", "acima da cabeça")):
         assert txt in open(os.path.join(AQUI, arq), encoding="utf-8").read(), f"a regra do lugar da legenda saiu de {arq}"
 
@@ -6550,9 +6563,16 @@ def _():
 def _():
     # "o botão na base deveria ser 'salvar e refazer' e não 'enviar comentários' ... tudo o que mudar na página entra para o salvar e refazer"
     vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
-    ab = corpo(vh, "async function abaPreview(")
+    ab = corpo(vh, "function rodapePV(")      # o botão de baixo mora no rodapePV (chamado pela aba e a cada mudança)
     assert "Enviar comentários</button>" not in ab and "pend || faltaSalvar ?" in ab and 'onclick="ajRefazer()"' in ab, \
         "o rodapé da Preview voltou a ter Enviar comentários no lugar do Salvar e refazer"
+    # "se tiver algum ajuste ou mudança na PREVIEW, por menor que seja ... JÁ DEVE APARECER O 'SALVAR E REFAZER' NO LUGAR DE
+    # 'APROVAR VÍDEO'" (Amanda, 2026-12-01): o botão de baixo é redesenhado a cada mudança (ajGravar: todas, desfazer e descartar inclusive)
+    assert "rodapePV(r);" in corpo(vh, "async function abaPreview(") and "if (aba === 'preview') rodapePV();" in corpo(vh, "async function ajGravar("), \
+        "o botão de baixo da Preview não troca pra Salvar e refazer na hora da mudança"
+    # vale em todo estilo, atual e futuro (Amanda, 2026-12-01): o botão de baixo nunca olha o estilo
+    assert not any(k in ab for k in ("padrao", "estilo", "narrado")), "o botão de baixo da Preview passou a depender do estilo"
+    assert "o botão de baixo já é **Salvar e refazer**" in open(os.path.join(AQUI, "regras/ajuste-casos.md"), encoding="utf-8").read(), "a regra do botão de baixo saiu do destilado"
     assert "if (!(AJ.rascunho || []).length && !notasPend()) return;" in corpo(vh, "async function ajRefazer(")
     assert "(n || notasPend()) && !ccLendo ? '' : 'disabled'" in vh, "o Salvar e refazer de cima também vale só com comentários"
     assert "return 'Falta salvar ' + [m, c].filter(Boolean).join(' e ');" in corpo(vh, "function ajFaltaTexto(")

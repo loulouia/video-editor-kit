@@ -618,7 +618,7 @@ def lugar_previa(pd, padroes):
             break
     return {"padroes": padroes, "rosto": rosto or {"topo": 0.24, "queixo": 0.46}, "seguro_topo": A["seguro_topo"],
             "base": round(A["seguro_base"] - A.get("folga_base_texto", 0), 4), "folga": A["folga_rosto"],
-            "passo": _c.LEGENDA_DESLOCA_PASSO, "max": _c.LEGENDA_DESLOCA_MAX}
+            "passo": _c.LEGENDA_DESLOCA_PASSO, "max": _c.LEGENDA_DESLOCA_MAX, "cabelo": _c.LEGENDA_CABELO}
 
 
 def musicas_biblioteca():

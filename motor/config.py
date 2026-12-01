@@ -421,6 +421,10 @@ OPCAO_NEGATIVO = {"id": "efeito_negativo", "texto": "Efeito negativo", "explica"
 # gerar.py (lugar_legenda) e da prévia do celular (a mesma conta no video.html: lugarLeg).
 LEGENDA_DESLOCA_PASSO = 0.01
 LEGENDA_DESLOCA_MAX = 0.15
+# Acima da cabeça, o Baixo pode descer por cima do cabelo (Amanda, 2026-12-01: "precisa deixar mover para cima e para
+# baixo quando eu seleciono acima da cabeça" → "Pode cobrir o cabelo"): o pé do bloco desce até esta fração da altura da
+# cabeça (do alto do cabelo ao queixo, o mapa do rosto), a linha do cabelo, e para antes da testa. Só no "acima".
+LEGENDA_CABELO = 0.25
 
 
 def tem_lugar_legenda(S):
@@ -450,9 +454,11 @@ def lugar_legenda(top, h, ftop, chin, lugar, desloca, seguro_topo, base, folga, 
     coluna de ícones do Instagram pra um bloco largo). Onde o estilo o pôs vale sempre como ponto de partida."""
     d = desloca_legenda(desloca)
     rosto = ftop is not None and chin is not None
+    # acima da cabeça: o cabelo pode ficar por baixo da legenda, até a linha do cabelo (LEGENDA_CABELO); a testa nunca
+    teto_rosto = (ftop + LEGENDA_CABELO * (chin - ftop)) if (rosto and lugar == "acima") else (ftop - folga if rosto else 0)
 
     def no_rosto(y):      # quanto do bloco (com a folga) fica em cima do rosto
-        return max(0.0, min(y + h, chin + folga) - max(y, ftop - folga)) if rosto else 0.0
+        return max(0.0, min(y + h, chin + folga) - max(y, teto_rosto)) if rosto else 0.0
 
     def ok(y, de=None):
         if y < seguro_topo - 1e-6 or y + h > base + 1e-6 or (livre is not None and not livre(y)):

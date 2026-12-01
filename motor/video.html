@@ -2175,7 +2175,8 @@ const deslocaPL = P => { const v = +(P && P.legenda_desloca) || 0, s = passoLug(
 const pctLug = d => Math.round(Math.abs(d) * 100);
 function lugarTopo(top, h, P) {      // config.lugar_legenda: o bloco pronto só anda, parando antes do rosto e da área segura
   const L = LUG(), R = lugarAcima(P) ? (L.rosto || {topo: .24, queixo: .46}) : null, f = L.folga ?? .02, st = L.seguro_topo ?? .12, base = L.base ?? .882, d = deslocaPL(P);
-  const noRosto = y => R ? Math.max(0, Math.min(y + h, R.queixo + f) - Math.max(y, R.topo - f)) : 0;
+  const tetoR = R && lugarPL(P) === 'acima' ? R.topo + (L.cabelo ?? .25) * (R.queixo - R.topo) : (R ? R.topo - f : 0);   // acima: pode cobrir o cabelo, nunca a testa (config.LEGENDA_CABELO)
+  const noRosto = y => R ? Math.max(0, Math.min(y + h, R.queixo + f) - Math.max(y, tetoR)) : 0;
   const ok = (y, de) => !(y < st - 1e-6 || y + h > base + 1e-6) && (noRosto(y) <= 1e-6 || (de != null && noRosto(y) < noRosto(de) - 1e-9));
   let ini = top;
   if (lugarPL(P) === 'acima' && R && ok(R.topo - f - h)) ini = R.topo - f - h;
@@ -2201,10 +2202,10 @@ function lugarCard(P, num, AUTO) {
   const op = (v, txt) => `<div class="esc-op ${tem && lg === v ? 'on' : ''} ${tem ? '' : 'desl'} ${AUTO ? 'auto' : ''}"${tem && !AUTO ? ` data-lugar="${v}"` : ''}><span>${txt}</span></div>`;
   const ctl = !tem ? '' : `<div class="tam-l"><button class="tam-op lug-op" data-d="-1" aria-label="legenda mais pra cima" ${AUTO || d <= -M + 1e-9 ? 'disabled' : ''}>${ICO_CIMA}Cima</button>
       <div class="tam-v"><b>${d ? `${pctLug(d)}% pra ${d < 0 ? 'cima' : 'baixo'}` : 'no lugar'}</b><small>${!ac ? 'a partir do lugar do estilo' : lg === 'acima' ? 'a partir de logo acima da cabeça' : 'a partir de logo abaixo do queixo'}</small></div>
-      <button class="tam-op lug-op" data-d="1" aria-label="legenda mais pra baixo" ${AUTO || d >= (lg === 'acima' ? 0 : M) - 1e-9 ? 'disabled' : ''}>${ICO_BAIXO}Baixo</button></div>
+      <button class="tam-op lug-op" data-d="1" aria-label="legenda mais pra baixo" ${AUTO || d >= M - 1e-9 ? 'disabled' : ''}>${ICO_BAIXO}Baixo</button></div>
     ${d && !AUTO ? `<button class="tam-volta lug-volta">Voltar pro lugar de partida</button>` : ''}`;
   return `<div class="esc ent lugar"><h4>${num} · Lugar da legenda</h4><span class="salvo ${tem ? 'on' : ''}">✓ salvo</span>
-    <div class="ex">${!tem ? 'Neste vídeo a legenda tem o lugar do estilo.' : ac ? 'Onde a legenda fica no vídeo todo. A legenda continua igual; Cima e Baixo só empurram o bloco inteiro aos pouquinhos. Ela nunca cobre o seu rosto nem as imagens, nem sai da área segura do Instagram (no momento em que não couber acima da cabeça, ela fica embaixo do queixo). A prévia do celular mostra na hora.'
+    <div class="ex">${!tem ? 'Neste vídeo a legenda tem o lugar do estilo.' : ac ? 'Onde a legenda fica no vídeo todo. A legenda continua igual; Cima e Baixo só empurram o bloco inteiro aos pouquinhos. Ela nunca cobre o seu rosto nem as imagens, nem sai da área segura do Instagram (no momento em que não couber acima da cabeça, ela fica embaixo do queixo). Acima da cabeça, o Baixo pode descer por cima do cabelo e para antes da testa. A prévia do celular mostra na hora.'
       : 'Neste estilo só a sua voz aparece. A legenda continua igual; Cima e Baixo só empurram o bloco inteiro aos pouquinhos, sem sair da área segura do Instagram. A prévia do celular mostra na hora.'}</div>
     ${ac ? `<div class="esc-ops">${op('baixo', 'Embaixo do queixo')}${op('acima', 'Acima da cabeça')}</div>` : ''}${ctl}</div>`;
 }
@@ -2397,8 +2398,8 @@ function ligarVisuais(c, r, P) {
     velGrava(nv); refaz(`velocidade ${fmtV(nv)}`, 'texto'); });
   c.querySelectorAll('.vel-volta').forEach(el => el.onclick = () => { velGrava(velBase(P)); refaz('velocidade do estilo', 'texto'); });
   c.querySelectorAll('.lug-op').forEach(el => el.onclick = () => {     // depois do .tam-op: este vale (o botão também é .tam-op)
-    const M = maxLug(), teto = lugarPL(P) === 'acima' ? 0 : M;     // acima da cabeça: pra baixo só até o ponto de partida (o rosto)
-    const nv = Math.round(Math.max(-M, Math.min(teto, deslocaPL(P) + (+el.dataset.d) * passoLug())) * 100) / 100;
+    const M = maxLug();     // acima da cabeça: o Baixo desce por cima do cabelo e para antes da testa (a conta do lugarTopo)
+    const nv = Math.round(Math.max(-M, Math.min(M, deslocaPL(P) + (+el.dataset.d) * passoLug())) * 100) / 100;
     P.legenda_desloca = nv || null; refaz(nv ? `legenda ${pctLug(nv)}% pra ${nv < 0 ? 'cima' : 'baixo'}` : 'legenda no lugar de partida', 'texto'); });
   c.querySelectorAll('.lug-volta').forEach(el => el.onclick = () => { P.legenda_desloca = null; refaz('legenda no lugar de partida', 'texto'); });
   c.querySelectorAll('.tam-volta:not(.peso-volta):not(.vel-volta):not(.lug-volta)').forEach(el => el.onclick = () => { P.legenda_escala = PRE(P).legenda_escala ?? 1; refaz('legenda no tamanho do estilo', 'texto'); });
@@ -4116,6 +4117,7 @@ async function ajGravar(hist = true) {
   try { velha = (await fetch(`/api/projeto/${slug}/ajuste/rascunho`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({rascunho: AJ.rascunho, base: ajUltN()})}).then(r => r.json())).velha;
         versao = (await fetch(`/api/video/${slug}/mudou`, {cache: 'no-store'}).then(r => r.json())).versao; } catch (e) {}   // sem "página atualizada" a cada clique; só a versão (2026-11-23)
   SALVANDO = Math.max(0, SALVANDO - 1);
+  if (aba === 'preview') rodapePV();     // qualquer mudança, por menor que seja: o botão de baixo vira "Salvar e refazer" na hora
   // a página estava atrás da última versão (2026-11-26): recarrega a linha do tempo e o vídeo, com a lista que ficou
   if (velha) { AJestado = 'refazendo'; await carregar(false); }
 }
@@ -4147,17 +4149,24 @@ function ajPedido(p, msg) {
   V.painel.pedidos = [...(V.painel.pedidos || []).filter(x => x.etapa !== p.etapa), p];
   toast(msg); popConfirmar(p); desenhar();
 }
+// o botão de baixo da aba Preview (Amanda, 2026-12-01: "se tiver algum ajuste ou mudança na PREVIEW, por menor que seja ...
+// JÁ DEVE APARECER O 'SALVAR E REFAZER' NO LUGAR DE 'APROVAR VÍDEO'"): redesenhado a cada mudança (ajGravar), não só ao abrir a aba
+function rodapePV(r = document.getElementById('acao')) {
+  if (!r) return;
+  const P = V.painel.preview || {notas: []};
+  const pend = notasPend(), velho = !!V.final_velho, faltaSalvar = ajFaltaSalvar();
+  r.innerHTML = P.aprovado && !String(P.aprovado).startsWith('com comentários') && !velho
+    ? `<span class="st">✓ Vídeo aprovado (${esc(P.aprovado)}).</span>`
+    : pend || faltaSalvar ? `<span class="st">${esc(ajFaltaTexto(faltaSalvar, pend))} · entram no vídeo juntos</span><button class="btn" onclick="ajRefazer()" ${ajPedidoAberto() ? 'disabled' : ''}>Salvar e refazer</button>`
+    : `<span class="st">${velho ? 'Você mudou o vídeo depois do vídeo final' : 'Gostou do vídeo?'}</span><button class="btn ok" onclick="aprovarPV()">${esc(velho ? rotuloFinal() : 'Aprovar o vídeo')}</button>`;
+}
 // ---- a aba
 async function abaPreview(c, r) {
   const P = V.painel.preview || {notas: []};
   r.classList.add('on');
   // comentário atendido (n.feito) não conta; vídeo já entregue com mudanças salvas depois (V.final_velho): o botão faz a
   // versão nova do vídeo final (Amanda, 2026-11-26: "não tem a opção de eu já querer que você refaça a nova versão")
-  const pend = notasPend(), velho = !!V.final_velho, faltaSalvar = ajFaltaSalvar();
-  r.innerHTML = P.aprovado && !String(P.aprovado).startsWith('com comentários') && !velho
-    ? `<span class="st">✓ Vídeo aprovado (${esc(P.aprovado)}).</span>`
-    : pend || faltaSalvar ? `<span class="st">${esc(ajFaltaTexto(faltaSalvar, pend))} · entram no vídeo juntos</span><button class="btn" onclick="ajRefazer()" ${ajPedidoAberto() ? 'disabled' : ''}>Salvar e refazer</button>`
-    : `<span class="st">${velho ? 'Você mudou o vídeo depois do vídeo final' : 'Gostou do vídeo?'}</span><button class="btn ok" onclick="aprovarPV()">${esc(velho ? rotuloFinal() : 'Aprovar o vídeo')}</button>`;
+  rodapePV(r);
   const est = ((V.painel || {}).ajuste || {}).estado;
   const ccE = (((V.painel || {}).capcut || {}).estado || '') + ((V.capcut_info || {}).trava || '');
   // A PÁGINA SEMPRE RECARREGA DEPOIS DO SALVAR E REFAZER (Amanda, 2026-11-26: "algumas coisas mudaram sem eu pedir"): com o
