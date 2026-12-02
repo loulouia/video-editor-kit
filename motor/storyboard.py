@@ -77,6 +77,10 @@ if os.path.exists(P.path("timeline.json")):
     if _vt and abs(float(_vt) - float(P.p.get("aceleracao") or 1.0)) > 0.001:
         sys.exit(f"PARADO: o vídeo cortado está em {_vt}× e o projeto pede {P.p.get('aceleracao')}×. Refazer a partir do cortes.py "
                  f"(cortes.py, respiros.py --aplicar e o que vem depois: CLAUDE.md → Ordem de dependência).")
+if os.path.exists(P.path("timeline.json")) and (P.p.get("respiros") is False) != \
+        (json.load(open(P.path("timeline.json"), encoding="utf-8")).get("respiros") is False):
+    sys.exit(f"PARADO: a escolha Cortar respiros e pausas mudou e o vídeo cortado ainda está do outro jeito. Rodar "
+             f"motor/cortar_video.py {sys.argv[1]} respiros antes do storyboard.")
 if os.path.exists(P.path("midias.json")):
     _md = json.load(open(P.path("midias.json"), encoding="utf-8"))
     if _md.get("lugares") and not _md.get("enviado"):

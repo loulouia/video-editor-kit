@@ -115,6 +115,8 @@ B=brutos/<nome-do-bruto>.<ext>   # o bruto é lido de brutos/ (modo Drive: depoi
 
 **Efeito visual num quadro "Só você falando":** gravar em `projetos/<slug>/edicao.json` → `"efeitos_visuais": [{"id", "de", "ate", "params"}]` (id do `motor/efeitos_visuais/catalogo.json`) e rodar `$PY motor/storyboard.py $PJ`; o `gerar.py` põe o efeito acima da cabeça sozinho. Regras: `motor/regras/efeitos-visuais.md`.
 
+**Cortar respiros e pausas mudou na aba Escolhas:** `$PY motor/cortar_video.py $PJ respiros` (depois do `plano.py visual` avisar "REFAZER RESPIROS"): no Não (fala natural) as pausas curtas voltam e tudo anda junto; no Sim o `respiros.py` corta de novo pelo estilo. Regras: `motor/regras/tempo-casos.md`.
+
 **Mover um pedaço do vídeo:** `$PY motor/cortar_video.py $PJ mover <de> <ate> <para>` (o Ajuste fino faz pelo "mover" da faixa Vídeo + Salvar e refazer): ordem em `projeto.json` → `ordem`, A-roll refeito pelo `cortes.py` e tudo ligado ao pedaço vai junto.
 
 **Nada fica só na conversa:** `$PY motor/conferir_regras.py` (o que mudou no sistema sem regra/teste) · `--ok "o que mudou"` registra (recusa sem regra ou sem teste) · roda sozinho no fim de cada resposta (hook Stop) e no começo da sessão; histórico em `motor/HISTORICO-DE-AJUSTES.md`.

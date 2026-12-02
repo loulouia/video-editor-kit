@@ -112,6 +112,10 @@ def montar(filtros):
                "explica": "com música: escolha uma da sua biblioteca ou envie a sua",
                "opcoes": [{"id": "sem", "texto": "Sem música"}, {"id": "com", "texto": "Com música"}],
                "resposta": None})
+    # Cortar respiros e pausas (Amanda, 2026-12-02: liga/desliga, em todo estilo): Não = a fala natural (config.pausas_do_video)
+    qs.append({"id": "respiros", "titulo": "Cortar respiros e pausas?", "tipo": "um",
+               "explica": "Não: ficam os respiros e as pausas curtas, e a fala soa natural; só os silêncios longos saem",
+               "opcoes": [{"id": "sim", "texto": "Sim, fala corrida"}, {"id": "nao", "texto": "Não, fala natural"}], "resposta": "sim"})
     qs.append({"id": "midias", "titulo": "Fotos e vídeos no seu vídeo?", "tipo": "um",
                "opcoes": [{"id": "sim", "texto": "Sim, busque pra mim"}, {"id": "nao", "texto": "Não, só eu falando"}], "resposta": None})
     return qs

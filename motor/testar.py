@@ -2779,7 +2779,7 @@ def _():
     assert estilo_info.marcas({"modo": "narrado"})[0] == "só a sua voz"
     assert "zoom nos cortes" in estilo_info.marcas({"ritmo": {"zooms": {"x": 1}}, "layouts": {"insercao": [{"codigo": "A"}]}})
     assert '"estilos_info": __import__("estilo_info").todos()' in sv, "o servidor não manda a apresentação dos estilos"
-    assert "const PRINC = ['padrao', 'v_zooms', 'l_zooms', 'l_layout', 'gancho', 'musica', 'midias', 'v_destaque']" in vh and '<section class="pers">' in vh, "a aba Escolhas não tem as duas camadas"
+    assert "const PRINC = ['padrao', 'v_zooms', 'l_zooms', 'l_layout', 'gancho', 'musica', 'midias', 'v_destaque', 'respiros']" in vh and '<section class="pers">' in vh, "a aba Escolhas não tem as duas camadas"
     # "Personalizar o estilo" sempre aberto, sem setinha (Amanda, 2026-11-19)
     assert 'details class="pers"' not in vh and "details.pers" not in vh and "__persAberto" not in vh, "o Personalizar o estilo voltou a abrir e fechar"
     assert "querySelectorAll('.esc-meio .esc.ent')" in vh, "o atualizarPL não troca os cartões de dentro do Personalizar"
@@ -6829,6 +6829,42 @@ def _():
     cv = open(os.path.join(AQUI, "cortar_video.py"), encoding="utf-8").read()
     assert "lambda W: palavras_tiradas(W, tirados, db)" in corpo(cv, "def tirar(") and "voz.som(P)" in corpo(cv, "def tirar(")
     assert "regras.palavra_longa_fica" in open(os.path.join(AQUI, "regras", "tempo.md"), encoding="utf-8").read()
+
+
+
+@teste("Cortar respiros e pausas: Sim (o do estilo) / Não (fala natural), e o vídeo já cortado fica como ela escolheu (Amanda, 2026-12-02)")
+def _():
+    import config as _cf, cortar_video as _cv, painel as _pn
+    class _P:
+        def __init__(s, p, S): s.p, s.S = p, S
+    S = {"ritmo": {"pausa_corte_s": 0.2, "pausas_mantidas_max": 1}, "cortes": {"pausa_min_s": 0.2}}
+    est, nat = _cf.pausas_do_video(_P({}, S)), _cf.pausas_do_video(_P({"respiros": False}, S))
+    assert (est["limite"], est["manter"], est["min_energia"], est["min_tom"]) == (0.2, 1, 0.25, 0.2), "com Sim o corte voltou a mudar"
+    assert not est["natural"] and nat["natural"] and nat["limite"] == nat["min_energia"] == nat["min_tom"] == _cf.PAUSA_NATURAL_S == 0.8
+    assert _cf.pausas_do_video(_P({}, {}))["limite"] == 0.3, "estilo sem limite: o do editor"
+    # na fala natural voltam só os intervalos curtos cortados só por pausa ou respiro (colados contam como um)
+    cj = [{"de": 1.0, "ate": 1.3, "entre": "pausa 0.42s (energia)"},
+          {"de": 2.0, "ate": 2.2, "motivo": "respiro 0.32s (conferência no vídeo cortado)"}, {"de": 2.2, "ate": 2.4, "motivo": "pausa/respiro"},
+          {"de": 3.0, "ate": 4.2, "motivo": "pausa/respiro"},                                   # longa: continua saindo
+          {"de": 5.0, "ate": 5.3, "motivo": "pausa/respiro"}, {"de": 5.29, "ate": 6.0, "motivo": "tirado no Ajuste fino"},
+          {"de": 7.0, "ate": 7.3, "entre": "inicio falso — tomada repetida"}]
+    gs = _cv.pausas_a_devolver(cj)
+    assert [[(c["de"], c["ate"]) for c in g] for g in gs] == [[(1.0, 1.3)], [(2.0, 2.2), (2.2, 2.4)]], \
+        "a fala natural devolveu o corte errado: " + str([[(c["de"], c["ate"]) for c in g] for g in gs])
+    # a escolha vai pro projeto; o plano avisa o que refazer; o storyboard recusa antes; a página põe logo depois da velocidade
+    pl = {"perguntas": [{"id": "respiros", "resposta": "nao"}]}
+    assert _pn.visual_do_plano(pl)["respiros"] is False and _pn.visual_do_plano({"perguntas": [{"id": "respiros", "resposta": "sim"}]})["respiros"] is None
+    ei = open(os.path.join(AQUI, "escolhas_iniciais.py"), encoding="utf-8").read()
+    assert '"id": "respiros", "titulo": "Cortar respiros e pausas?"' in ei and '"resposta": "sim"})' in ei
+    assert "REFAZER RESPIROS" in open(os.path.join(AQUI, "plano.py"), encoding="utf-8").read()
+    sb = open(os.path.join(AQUI, "storyboard.py"), encoding="utf-8").read()
+    assert "a escolha Cortar respiros e pausas mudou" in sb
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    assert "'v_velocidade', 'respiros', 'gancho'" in vh and "'v_destaque', 'respiros']" in vh
+    for arq, x in (("respiros.py", "pausas_do_video(P)"), ("energia.py", "pausas_do_video(P)"), ("cortar_pausas.py", "pausas_do_video(P)"),
+                   ("cortes.py", '_TL["respiros"] = False'), ("cortar_video.py", 'elif sys.argv[2] == "respiros":')):
+        assert x in open(os.path.join(AQUI, arq), encoding="utf-8").read(), f"o {arq} não segue mais a escolha dos respiros"
+    assert "pausas_do_video" in open(os.path.join(AQUI, "regras", "tempo-casos.md"), encoding="utf-8").read()
 
 
 if __name__ == "__main__":

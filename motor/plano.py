@@ -187,6 +187,12 @@ elif cmd == "visual":
     if (_le_antes or None) != (P.get("legenda_estilo") or None) and os.path.exists(os.path.join(pj, "edicao.json")):
         print(f"REFAZER LEGENDAS: a divisão da legenda mudou ({_le_antes or 'a do estilo'} → {P.get('legenda_estilo') or 'a do estilo'}). "
               f"Rodar motor/legendas.py {sys.argv[1]} --gravar (com os destaques revisados) e depois o storyboard.")
+    # cortar respiros e pausas mudou com o vídeo já cortado (2026-12-02): o cortar_video.py deixa como ela escolheu
+    _rs_antes = json.load(open(fpj, encoding="utf-8")).get("respiros")
+    if (_rs_antes is False) != (P.get("respiros") is False) and os.path.exists(os.path.join(pj, "timeline.json")):
+        print(f"REFAZER RESPIROS: {'fala natural' if P.get('respiros') is False else 'cortar pelo estilo'}. Rodar motor/cortar_video.py "
+              f"{sys.argv[1]} respiros (na fala natural devolve as pausas curtas e tudo anda junto; com Sim corta de novo pelo "
+              f"respiros.py) e depois o storyboard.")
     _v = velocidade.para_o_video(pj, pl, P.get("padrao")) if pl.get("perguntas") else None
     if _v is not None:
         P["aceleracao"] = _v

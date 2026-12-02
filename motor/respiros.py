@@ -26,9 +26,9 @@ from config import Projeto, RAIZ
 
 P = Projeto(sys.argv[1])
 APLICAR = "--aplicar" in sys.argv
-AC = dict(P.S.get("aceleracao") or {}, **(P.S.get("ritmo") or {}))   # o padrão guarda em "ritmo" (ou em "aceleracao")
-LIMITE = AC.get("pausa_corte_s", 0.3)          # silêncio/respiro acima disso é cortado (tempo do vídeo final)
-MANTER = AC.get("pausas_mantidas_max", 0)      # pausas de efeito que podem ficar
+_PZ = __import__("config").pausas_do_video(P)  # o do estilo (ritmo), ou a fala natural se ela escolheu não cortar respiros
+LIMITE = _PZ["limite"]                         # silêncio/respiro acima disso é cortado (tempo do vídeo final)
+MANTER = _PZ["manter"]                         # pausas de efeito que podem ficar
 RESPIRO_S = 0.10                               # o que sobra entre as palavras depois do corte
 CAUDA_MAX = 0.14                               # quanto o fim da palavra pode se estender além do que a transcrição marca
 PY = [sys.executable, "-I"]

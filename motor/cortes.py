@@ -135,6 +135,8 @@ if _tl_antes and ([list(k) for k in _tl_antes.get("keep", [])] != [list(k) for k
     print("tempos novos: mapa do rosto e recortes velhos apagados (refeitos na montagem)")
 # o timeline.json só é gravado com o vídeo pronto (2026-11-24: falhando no meio, ficava o novo ao lado do vídeo velho)
 _TL = {"speed": SPEED, "keep": keep, "duration": round(total, 3), "words": final_words}
+if P.p.get("respiros") is False:      # cortado com a fala natural (aba Escolhas, 2026-12-02): o storyboard confere
+    _TL["respiros"] = False
 if QUADRO_EXATO:
     _TL["quadro_exato"] = True
 _acc, _ins_tl = 0.0, []

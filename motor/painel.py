@@ -69,7 +69,9 @@ def visual_do_plano(plano):
             # cartão Zooms (2026-11-19; "Sem zoom" em todo estilo, 2026-11-29): plano.zooms_din = {estilo: true (dinâmicos) |
             # false (o do estilo) | "sem"} -> "zooms_dinamicos" / "sem_zoom" (motor/zooms_dinamicos.py aplica os dois)
             "zooms_dinamicos": True if _zoom(pl) is True else None,
-            "sem_zoom": True if _zoom(pl) == "sem" else None}
+            "sem_zoom": True if _zoom(pl) == "sem" else None,
+            # Cortar respiros e pausas (2026-12-02): "nao" -> projeto.json "respiros": false (config.pausas_do_video)
+            "respiros": False if _resposta(pl, "respiros") == "nao" else None}
 
 
 def _zoom(pl):

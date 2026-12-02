@@ -36,12 +36,13 @@ if "--sugerir" in sys.argv:
     i = sys.argv.index("--sugerir"); prox = sys.argv[i + 1] if len(sys.argv) > i + 1 else ""
     fim = float(prox) if prox and not prox.startswith("--") else len(a) / 16000
     quiet = [db(t, t + 0.02) < floor + 10 for t in np.arange(0, fim, 0.02)]
+    _MIN = __import__("config").pausas_do_video(P)["min_energia"]   # 0,25 s; fala natural (aba Escolhas): só as longas
     novos, start = [], None
     for k, q in enumerate(quiet + [False]):
         if q and start is None: start = k
         if not q and start is not None:
             s0, s1 = start * 0.02, k * 0.02
-            if s1 - s0 >= 0.25 and s0 > 0.3 and s1 < fim - 0.1:
+            if s1 - s0 >= _MIN and s0 > 0.3 and s1 < fim - 0.1:
                 novos.append({"de": round(s0 + 0.06, 3), "ate": round(s1 - 0.06, 3), "entre": f"pausa {s1-s0:.2f}s (energia)"})
             start = None
     for c in novos:

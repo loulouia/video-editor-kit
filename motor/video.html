@@ -1669,7 +1669,7 @@ function abaPlano(c, r) {
   itens.sort((a, b) => ordemEsc(a[0], P) - ordemEsc(b[0], P));     // a mesma ordem em todo vídeo (ORDEM_ESC)
   // DUAS CAMADAS (Amanda, 2026-11-18): em cima a decisão grande (estilo, título do começo, música, fotos e vídeos); embaixo,
   // fechado em "Personalizar o estilo", tudo que já vem marcado com o do estilo. Fica aberto sozinho quando falta algo lá.
-  const PRINC = ['padrao', 'v_zooms', 'l_zooms', 'l_layout', 'gancho', 'musica', 'midias', 'v_destaque'].concat(livrePL(P) ? LEG_VARS : []);
+  const PRINC = ['padrao', 'v_zooms', 'l_zooms', 'l_layout', 'gancho', 'musica', 'midias', 'v_destaque', 'respiros'].concat(livrePL(P) ? LEG_VARS : []);
   const prin = itens.filter(([id]) => PRINC.includes(id)), pers = itens.filter(([id]) => !PRINC.includes(id));
   let nC = 0; const hPrin = prin.map(([, f]) => f(++nC)).join(''), hPers = pers.map(([, f]) => f(++nC)).join('');
   const persFalta = /class="esc ent falta/.test(hPers);
@@ -2488,13 +2488,13 @@ addEventListener('keydown', e => { if (e.key === 'Escape') fecharSeletor(); });
 // Ordem dos cartões da aba Escolhas (Amanda, 2026-11-13): padrão, título do começo, fonte, estilo da legenda, opcionais,
 // cores, movimento do texto, filtro, música, efeitos sonoros, fotos e vídeos. v_* = cartões visuais (cores, fonte, movimento).
 // Pergunta nova que não está aqui vai pro fim. O painel "Suas escolhas" segue a mesma ordem.
-const ORDEM_ESC = ['padrao', 'l_zooms', 'l_layout', 'v_zooms', 'v_velocidade', 'gancho', 'fonte', 'v_fonte', 'v_peso', 'legenda_estilo', 'v_tamanho', 'v_lugar', 'v_efeitos', 'opcionais', 'v_cores', 'v_movimento', 'filtro', 'musica', 'efeitos', 'midias', 'v_destaque'];   // velocidade logo abaixo do estilo (Amanda, 2026-11-18)
+const ORDEM_ESC = ['padrao', 'l_zooms', 'l_layout', 'v_zooms', 'v_velocidade', 'respiros', 'gancho', 'fonte', 'v_fonte', 'v_peso', 'legenda_estilo', 'v_tamanho', 'v_lugar', 'v_efeitos', 'opcionais', 'v_cores', 'v_movimento', 'filtro', 'musica', 'efeitos', 'midias', 'v_destaque'];   // velocidade logo abaixo do estilo (Amanda, 2026-11-18)
 // SEM ESTILO (Amanda, 2026-11-19: "eu NUNCA te pedi para remover as variáveis de legendas: fontes, efeitos de legenda,
 // tamanho da fonte, grossura da fonte"): logo abaixo do Estilo da legenda, à vista, tudo que muda a legenda — fonte,
 // detalhes da fonte, os efeitos de legenda do estilo escolhido, tamanho, cores e movimento; depois zooms e layout.
 const tituloQ = (q, P) => q.titulo;      // (o título de cada pergunta; ponto único se um dia precisar trocar)
 const ORDEM_LIVRE = ['padrao', 'fonte', 'v_fonte', 'v_peso', 'legenda_estilo', 'v_tamanho', 'v_lugar', 'v_efeitos', 'v_cores', 'v_movimento', 'l_zooms', 'l_layout',
-  'gancho', 'musica', 'midias', 'v_destaque', 'v_velocidade', 'opcionais', 'filtro', 'efeitos'];
+  'gancho', 'musica', 'midias', 'v_destaque', 'v_velocidade', 'respiros', 'opcionais', 'filtro', 'efeitos'];
 const LEG_VARS = ['fonte', 'v_fonte', 'v_peso', 'legenda_estilo', 'v_tamanho', 'v_lugar', 'v_efeitos', 'v_cores', 'v_movimento'];
 const LEG_PERGUNTAS = ['legenda_estilo'];     // perguntas de cada estilo que são da legenda: no sem estilo, as do estilo da legenda
 const ordemEsc = (id, P) => { const O = livrePL(P) ? ORDEM_LIVRE : ORDEM_ESC; const i = O.indexOf(id); return i < 0 ? O.length : i; };

@@ -440,6 +440,24 @@ OPCAO_NEGATIVO = {"id": "efeito_negativo", "texto": "Efeito negativo", "explica"
 # "legenda_desloca": fração da altura do vídeo (negativo = mais pra cima), de LEGENDA_DESLOCA_PASSO em passo, até
 # ±LEGENDA_DESLOCA_MAX. Nada cobre o rosto e a área segura vale sempre: o deslocamento para no limite. Porta única do
 # gerar.py (lugar_legenda) e da prévia do celular (a mesma conta no video.html: lugarLeg).
+# CORTAR RESPIROS E PAUSAS (aba Escolhas, Amanda 2026-12-02: "Liga/desliga"): "Não" = a fala natural: ficam os respiros e as
+# pausas curtas, e só os silêncios acima de PAUSA_NATURAL_S saem (sem eles o vídeo ficaria com buracos mortos). Porta
+# única pros três que cortam pausa: energia.py --sugerir, cortar_pausas.py (estilo pelo tom) e respiros.py. Sem a escolha
+# (ou "Sim") vale o do estilo, como sempre.
+PAUSA_NATURAL_S = 0.8
+
+
+def pausas_do_video(P):
+    """{"natural", "limite" (respiros.py), "manter" (pausas de efeito), "min_energia" (energia.py --sugerir), "min_tom"
+    (cortar_pausas.py)} deste vídeo: o do estilo, ou o natural quando ela escolheu não cortar (projeto.json -> respiros)."""
+    if (P.p or {}).get("respiros") is False:
+        n = PAUSA_NATURAL_S
+        return {"natural": True, "limite": n, "manter": 0, "min_energia": n, "min_tom": n}
+    R = dict(P.S.get("aceleracao") or {}, **(P.S.get("ritmo") or {}))
+    return {"natural": False, "limite": R.get("pausa_corte_s", 0.3), "manter": R.get("pausas_mantidas_max", 0),
+            "min_energia": 0.25, "min_tom": (P.S.get("cortes") or {}).get("pausa_min_s", 0.2)}
+
+
 LEGENDA_DESLOCA_PASSO = 0.01
 LEGENDA_DESLOCA_MAX = 0.15
 # Acima da cabeça, o Baixo pode descer por cima do cabelo (Amanda, 2026-12-01: "precisa deixar mover para cima e para

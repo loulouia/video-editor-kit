@@ -1013,6 +1013,66 @@ def devolver(P, pontas):
     return _refazer(P, cj, antes, m, lambda W: set(), [], esticar=[(t, tc + d) for tc, d, t in andar])
 
 
+def eh_pausa(c):
+    """o corte é de pausa ou respiro (energia.py, respiros.py ou o corte pelo tom), nunca de repetição, início falso ou
+    do Ajuste fino."""
+    r = str(c.get("motivo") or c.get("entre") or "")
+    return r == "pausa/respiro" or r.startswith("respiro ") or (r.startswith("pausa ") and r.endswith("(energia)"))
+
+
+def pausas_a_devolver(cj):
+    """na fala natural (aba Escolhas → Cortar respiros e pausas: Não, 2026-12-02): os intervalos cortados só por pausa
+    ou respiro e curtos voltam inteiros (cortes colados contam como um intervalo só); o longo fica (o silêncio longo
+    continua saindo), e nada que encoste num corte de repetição ou do Ajuste fino volta. Corte de 0,68 s = pausa de
+    ~0,8 s (a folga). Devolve [[cortes do intervalo], …]."""
+    from config import PAUSA_NATURAL_S
+    grupos = []
+    for c in sorted(cj, key=lambda c: c["de"]):
+        if grupos and c["de"] <= max(x["ate"] for x in grupos[-1]) + 0.02:
+            grupos[-1].append(c)
+        else:
+            grupos.append([c])
+    return [g for g in grupos if all(eh_pausa(c) for c in g)
+            and max(c["ate"] for c in g) - min(c["de"] for c in g) < PAUSA_NATURAL_S - 0.12]
+
+
+def respiros(P):
+    """deixa o vídeo cortado do jeito que ela escolheu em "Cortar respiros e pausas" (Amanda, 2026-12-02: liga/desliga).
+    Não (fala natural) → as pausas curtas voltam pela mesma conta do devolver: o vídeo cortado fica mais longo ali e
+    tudo depois anda junto (palavras, legendas, plano, mídias, rosto), sem transcrever de novo. Sim → o respiros.py
+    corta de novo pelo limite do estilo. Devolve o que fez, em português."""
+    if P.p.get("respiros") is not False:
+        r = subprocess.run(PY + [os.path.join(AQUI, "respiros.py"), P.dir, "--aplicar"], capture_output=True, text=True)
+        if r.returncode:
+            raise RuntimeError("não consegui cortar os respiros: " + (r.stderr or r.stdout)[-400:])
+        return "respiros e pausas cortados pelo estilo"
+    tl = json.load(open(P.path("timeline.json"), encoding="utf-8"))
+    cj = json.load(open(P.path("cortes.json"), encoding="utf-8"))
+    antes = {f: open(P.path(f), encoding="utf-8").read() for f in ("cortes.json", "timeline.json") if os.path.exists(P.path(f))}
+    sp = tl.get("speed") or 1.0
+    andar = []
+    for g in pausas_a_devolver(cj):
+        de, ate = min(c["de"] for c in g), max(c["ate"] for c in g)
+        acc, onde = 0.0, None          # onde o intervalo está no vídeo de agora: no fim do pedaço que termina nele
+        for a, b in tl["keep"]:
+            acc += (b - a) / sp
+            if abs(b - de) < 0.03:
+                onde = acc
+                break
+        if onde is None:               # fora da ordem da gravação (mover): fica como está
+            continue
+        andar.append((onde, (ate - de) / sp))
+        for c in g:
+            cj.remove(c)
+    if not andar:                      # nada pra devolver: o vídeo já está na fala natural (só anota, sem cortar de novo)
+        tl["respiros"] = False
+        json.dump(tl, open(P.path("timeline.json"), "w", encoding="utf-8"), ensure_ascii=False)
+        return "nenhuma pausa curta pra devolver"
+    m = lambda x: round(sum(d for tc, d in andar if x > tc + 0.001) + x, 3)    # o que vem depois de cada pausa anda junto
+    _refazer(P, cj, antes, m, lambda W: set(), [])
+    return f"{len(andar)} pausa(s) curta(s) devolvida(s): fala natural"
+
+
 def devolver_inicio(P, pontas):
     """devolve o COMEÇO de uma palavra que o corte comeu (2026-11-24, IMG_1238: "aqui ainda está cortando o começo da
     palavra 'neuroarquitetura'"). pontas = [(t, s)]: t = onde a palavra começa no vídeo de agora, s = segundos DO BRUTO a
@@ -1310,6 +1370,8 @@ if __name__ == "__main__":
         print(tirar(P, [tuple(map(float, x.split(":"))) for x in sys.argv[3:]]))
     elif sys.argv[2] == "devolver":     # devolver <t>:<segundos do bruto> …
         print(devolver(P, [tuple(map(float, x.split(":"))) for x in sys.argv[3:]]))
+    elif sys.argv[2] == "respiros":    # o vídeo cortado do jeito da escolha "Cortar respiros e pausas" (2026-12-02)
+        print(respiros(P))
     elif sys.argv[2] == "devolver_inicio":     # devolver_inicio <t>:<segundos do bruto> …
         print(devolver_inicio(P, [tuple(map(float, x.split(":"))) for x in sys.argv[3:]]))
     elif sys.argv[2] == "inserir":     # inserir: os momentos "só a mídia" da aba Mídias entram (ou saem) do vídeo
