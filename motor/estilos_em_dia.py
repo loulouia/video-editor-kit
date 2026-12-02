@@ -56,6 +56,55 @@ def legendas_faltando(pd):
     return out
 
 
+def filtros_vazios(pd):
+    """estilos cuja pergunta Filtro saiu sem opções (ou só com o Original que a página põe no lugar, sem foto): o estilo
+    estava sem lista de filtros quando a aba foi montada (Amanda, 2026-12-02, cliente do Editor Reels travado)."""
+    pl = (_ler(os.path.join(pd, "painel.json"), {}) or {}).get("plano") or {}
+    if pl.get("legado"):
+        return []
+    out = []
+    for q in pl.get("perguntas") or []:
+        ops = q.get("opcoes") or []
+        if q.get("id") == "filtro" and (not ops or (len(ops) == 1 and not ops[0].get("imagem"))):
+            out.append(q.get("padrao"))
+    return out
+
+
+def refazer_filtros(pd, trava=None):
+    """troca as opções das perguntas Filtro vazias pelas do filtros.py (a resposta dela fica, se ainda existe)."""
+    vazios = filtros_vazios(pd)
+    if not vazios:
+        return []
+    import escolhas_iniciais as EI
+    pl = (_ler(os.path.join(pd, "painel.json"), {}) or {}).get("plano") or {}
+    gq = next((x for x in pl.get("perguntas") or [] if x.get("id") == "gancho"), None)
+    ganchos = [o["texto"] for o in (gq or {}).get("opcoes") or [] if o.get("id") in ("a", "b", "c") and o.get("texto")]
+    novas = {}
+    for p in vazios:
+        f = EI.rodar_lista([os.path.join(AQUI, "filtros.py"), pd] + (["--padrao", p] if p else [])
+                           + (["--evitar", " ".join(ganchos)] if ganchos else []))
+        f = f[0] if isinstance(f, list) and f else f if isinstance(f, dict) else None
+        if f and f.get("opcoes"):
+            novas[p] = f
+
+    def gravar():
+        import json_seguro
+        with json_seguro.editar(os.path.join(pd, "painel.json")) as d:
+            for q in (d.get("plano") or {}).get("perguntas") or []:
+                f = novas.get(q.get("padrao")) if q.get("id") == "filtro" else None
+                if f:
+                    q["opcoes"] = f["opcoes"]
+                    if q.get("resposta") not in {o["id"] for o in f["opcoes"]}:
+                        q["resposta"] = f.get("resposta")
+    if novas:
+        if trava:
+            with trava:
+                gravar()
+        else:
+            gravar()
+    return list(novas)
+
+
 MINI_V = "2"        # = padroes_escolha.MINI_V (o testar.py confere que são iguais)
 
 
@@ -72,6 +121,7 @@ def miniaturas_velhas(pd):
 
 
 def completar(pd, trava=None):
+    refazer_filtros(pd, trava)          # pergunta Filtro vazia ganha os filtros de verdade (2026-12-02)
     falta = faltam(pd)
     novas_leg = legendas_faltando(pd)
     if novas_leg:          # só acrescenta a pergunta que falta; respostas, estilo marcado e aprovação ficam como estão

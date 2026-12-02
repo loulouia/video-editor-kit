@@ -18,6 +18,13 @@ if P.S.get("modo") == "narrado":
     import runpy
     runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gerar_narrado.py"), run_name="__main__")
     sys.exit(0)
+# estilo de modo caderno (Tutorial Caderno, 2026-12-02): ela em cima, a folha com o esquema embaixo — outro gerador
+if P.S.get("modo") == "caderno":
+    import caderno
+    print(caderno.gerar_projeto(P.dir))
+    if os.environ.get("VE_CAPCUT") == "1":      # só no clique do "Baixar projeto pro CapCut" (motor/capcut.py)
+        print("capcut: %d imagens, %d legendas" % caderno.capcut_dados(P.dir))
+    sys.exit(0)
 # padrão com layouts (ex.: amanda-dinamico): outro gerador; os demais padrões seguem daqui pra baixo, sem mudança
 if P.S.get("layouts") and "trechos" in P.edicao():
     import runpy

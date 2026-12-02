@@ -109,10 +109,54 @@ def _listrado(w, h, txt, sub=None, raio=0):
     return t, m
 
 
+def _miniatura_caderno(S, im):
+    """a miniatura do modo caderno: o vídeo dela no quadro de cima (a cabeça perto do alto), a folha creme com um
+    esquema de exemplo (palavra principal, dois galhos, um deles circulado à mão), a estrelinha e o rodapé."""
+    import math
+    C = S["caderno"]
+    tinta = tuple(int(C["tinta"][i:i + 2], 16) for i in (1, 3, 5))
+    out = Image.new("RGB", (W, H), C["fundo"])
+    qt, qb = int(C["quadro"]["topo"] * H), int(C["quadro"]["base"] * H)
+    y0 = int(H * .1)
+    out.paste(im.crop((0, y0, W, y0 + qb - qt)), (0, qt))
+    d = ImageDraw.Draw(out)
+    m = C["moldura"]
+    sx, sy, st = m["simbolo_x"] * W, m["simbolo_y"][0] * H, (m["simbolo_y"][1] - m["simbolo_y"][0]) * H
+    c, i = st / 2, st * .12
+    d.polygon([(sx + c, sy), (sx + c + i, sy + c - i), (sx + st, sy + c), (sx + c + i, sy + c + i), (sx + c, sy + st),
+               (sx + c - i, sy + c + i), (sx, sy + c), (sx + c - i, sy + c - i)], fill=tinta)
+    try:
+        fi = ImageFont.truetype(os.path.join(RAIZ, "motor", "fontes", "Inter-Variable.ttf"), 11)
+        fi.set_variation_by_axes([600])
+    except Exception:
+        fi = ImageFont.load_default()
+    d.rounded_rectangle([14, 404, 92, 426], radius=11, fill=tinta)
+    d.text((53, 415), "SUA IDEIA", font=fi, anchor="mm", fill=C["fundo"])
+    d.line([(112, 360), (106, 360), (106, 468), (112, 468)], fill=tinta, width=1)
+    d.text((124, 360), "PONTO 1", font=fi, anchor="lm", fill=tinta)
+    d.text((124, 468), "PONTO 2", font=fi, anchor="lm", fill=tinta)
+    for k, yy in enumerate((345, 360, 375, 453, 468, 483)):
+        d.text((222, yy), "· detalhe", font=fi, anchor="lm", fill=tinta)
+    # a volta de caneta em volta do PONTO 1 (a mesma conta do vídeo, em miniatura)
+    import caderno as _cd
+    pts = _cd._pontos_circulo(124 * 3, 354 * 3, 62 * 3, 12 * 3, 5)[0]
+    pts = [(x / 3, y / 3) for x, y in pts]
+    for k in range(len(pts) - 1):
+        s_ = k / (len(pts) - 1)
+        g = max(1, round(4.2 * min(1, (s_ / .07) ** .6) * min(1, ((1 - s_) / .16) ** .8)))
+        d.line([pts[k], pts[k + 1]], fill=tinta, width=g)
+    ry = m["rodape_y"][0] * H
+    d.text((sx, ry), "SUA MARCA", font=fi, anchor="lt", fill=tinta)
+    d.text((W - sx, ry), "O ASSUNTO", font=fi, anchor="rt", fill=tinta)
+    return out
+
+
 def assinatura(pid, S, im, fonte_arq, cy):
     import estilo_info
     I = estilo_info.apresentacao(pid, S)
     A = I.get("amostra") or {}
+    if I.get("caderno"):                           # Tutorial Caderno: ela no quadro de cima, a folha com um esquema embaixo
+        return _miniatura_caderno(S, im), (S.get("legenda") or {}).get("posicao", .4) + .012
     if I.get("narrado"):                           # só a voz: a tela é das imagens do assunto
         t, m = _listrado(W, H, "sua imagem aqui", "imagens trocando com a fala")
         im.paste(t, (0, 0), m)

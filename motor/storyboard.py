@@ -285,7 +285,8 @@ avisos = []
 # --sem-montar (o preview.py acabou de montar com o mesmo edicao.json): só refaz os quadros, sem montar de novo
 # (auditoria 2026-11-17: o preview montava tudo duas vezes)
 SEM_MONTAR = "--sem-montar" in sys.argv and os.path.exists(P.path("composicao/index.html"))
-if not SEM_MONTAR and S.get("modo") != "narrado":   # cartão Zooms (dinâmicos ou sem zoom) antes de montar (2026-11-29)
+CADERNO = S.get("modo") == "caderno"       # Tutorial Caderno (2026-12-02): só o gerar.py monta (folha + quadro dela)
+if not SEM_MONTAR and S.get("modo") != "narrado" and not CADERNO:   # cartão Zooms (dinâmicos ou sem zoom) antes de montar (2026-11-29)
     subprocess.run(PY + [os.path.join(AQUI, "zooms_dinamicos.py"), P.dir], capture_output=True, text=True)
     E = P.edicao()
 if SEM_MONTAR:
@@ -297,7 +298,7 @@ elif LAYOUTS and S.get("modo") == "narrado":   # padrão produzido: plano das tr
             sys.exit(m.stderr or m.stdout)
         avisos += [l.strip() for l in m.stdout.splitlines() if "⚠️" in l]
     E = P.edicao()
-elif not LAYOUTS and S.get("modo") != "narrado" and \
+elif not LAYOUTS and S.get("modo") != "narrado" and not CADERNO and \
         subprocess.run(PY + [os.path.join(AQUI, "compor_camadas.py"), P.dir], capture_output=True, text=True).returncode:
     sys.exit("compor_camadas.py falhou (o vídeo-base dos padrões de cartões)")
 if not SEM_MONTAR and (LAYOUTS and S.get("modo") != "narrado" or precisa_momentos(S, E) or os.path.exists(P.path("cache/momentos.json"))):
@@ -416,7 +417,11 @@ if LAYOUTS:
         md = ", ".join(f'{k}: {os.path.basename(v if isinstance(v, str) else v["arquivo"])}' for k, v in t.get("midias", {}).items())
         mom.append((t["de"], t["ate"], f'{t["layout"]} . {nome_layout(LAY[t["layout"]], t["layout"])}', md,
                     " · ".join(origens.get(os.path.basename(v if isinstance(v, str) else v["arquivo"]), "") for v in t.get("midias", {}).values()).strip(" ·")))
-if not LAYOUTS and os.path.exists(P.path("timeline.json")):
+if CADERNO:      # um cartão por folha (a troca do esquema é o corte que se vê), a abertura e o tempo sem folha
+    import caderno as _cd
+    E = P.edicao()
+    mom = [(a, b, t, d, "") for a, b, t, d in _cd.momentos(E.get("caderno") or {}, E["duracao"])]
+elif not LAYOUTS and os.path.exists(P.path("timeline.json")):
     # padrões sem layouts (amanda, topo-livre, basico): um cartão por CORTE de verdade também (Amanda, 2026-11-14 — a
     # regra "um cartão por corte" valia só pros layouts): cada pedaço do vídeo cortado em que ela aparece só falando,
     # com o zoom daquele pedaço (edicao.json -> zoom.trechos). Pedaço com foto, palavra-chave ou título já tem cartão.
@@ -451,6 +456,9 @@ if not LAYOUTS and E.get("quadros_unidos"):    # estilos de cartões: os quadros
 # 4. quadros reais da composicao
 _passo(2)
 tempos = [round(min(b - 0.05, a + max(0.35, (b - a) * 0.4)), 2) for a, b, *_ in mom]
+if CADERNO:      # a folha no fim do tempo dela: com todas as marcas à mão já desenhadas
+    tempos = [round((a + b) / 2, 2) if str(t_).startswith("Documento") or b - a <= 0.7 else round(max(a + 0.35, b - 0.3), 2)
+              for a, b, t_, *_ in mom]       # o documento no meio (no fim ele já está descendo)
 # só tira de novo o quadro que mudou (Amanda, 2026-11-10): cada quadro fica em cache/quadros/<chave>.png; a chave junta
 # o pedaço do vídeo daquele momento (cache/layouts.json -> chave), as legendas e textos que aparecem nele e o gerador
 import hashlib

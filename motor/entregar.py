@@ -209,7 +209,7 @@ if not _ja and _faltando():
     _P = Projeto(pj)
     _E = json.load(open(os.path.join(pj, "edicao.json"), encoding="utf-8"))
     _lay = bool(_P.S.get("layouts") and "trechos" in _E)
-    for _passo in (passos_montagem(_P.S, _E) if (_P.S.get("modo") == "narrado" or _lay) else passos_cartoes(_P.S, _E, pj)):
+    for _passo in (passos_montagem(_P.S, _E) if (_P.S.get("modo") in ("narrado", "caderno") or _lay) else passos_cartoes(_P.S, _E, pj)):
         _r = subprocess.run([sys.executable, "-I", os.path.join(AQUI, _passo), pj], capture_output=True, text=True)
         if _r.returncode:
             print(f"❌ não consegui montar de novo ({_passo}): " + (_r.stderr or _r.stdout).strip()[-400:]); sys.exit(1)

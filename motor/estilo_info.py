@@ -37,9 +37,13 @@ def marcas(S):
     """o que vem junto com o estilo, em frases curtas (a ordem é sempre a mesma, pra comparar de olho)."""
     A = S.get("apresentacao") or {}
     narrado = S.get("modo") == "narrado"
-    out = ["só a sua voz" if narrado else "você aparece falando"]
-    out.append("imagens o tempo todo" if narrado else "muitas fotos e vídeos" if tem_layouts_proprios(S) else "fotos em cartão")
-    if not narrado:
+    caderno = S.get("modo") == "caderno"
+    out = ["só a sua voz" if narrado else "você no quadro de cima" if caderno else "você aparece falando"]
+    out.append("imagens o tempo todo" if narrado else "esquema desenhado na folha" if caderno
+               else "muitas fotos e vídeos" if tem_layouts_proprios(S) else "fotos em cartão")
+    if caderno:
+        out.append("círculos e notas à mão")
+    if not narrado and not caderno:
         zm = ((S.get("ritmo") or {}).get("zooms") or {})
         esc = (S.get("zoom") or {}).get("escala")
         out.append("zoom nos cortes" if zm else "zoom leve" if isinstance(esc, (int, float)) and esc > 1.001 else "sem zoom")
@@ -59,7 +63,7 @@ def apresentacao(pid, S):
     nome = A.get("nome") or (S.get("nome") if pid.startswith("meu-") else None) or pid.replace("-", " ").capitalize()
     mc = marcas(S)
     amostra = None
-    if S.get("modo") != "narrado":
+    if S.get("modo") not in ("narrado", "caderno"):
         cod = A.get("jeito_amostra") or ("CARD" if not tem_layouts_proprios(S) else None)
         j = _jeito(S, cod) if cod else None
         if not j:          # o primeiro jeito com imagem que não seja tela inteira
@@ -76,7 +80,7 @@ def apresentacao(pid, S):
                    "cartoes": not tem_layouts_proprios(S)}
     import exemplo_estilo
     return {"nome": nome, "resumo": A.get("resumo") or ", ".join(mc[:3]), "marcas": mc, "amostra": amostra,
-            "narrado": S.get("modo") == "narrado", "exemplo": exemplo_estilo.exemplo_de(pid),
+            "narrado": S.get("modo") == "narrado", "caderno": S.get("modo") == "caderno", "exemplo": exemplo_estilo.exemplo_de(pid),
             "sistema": not pid.startswith("meu-")}
 
 

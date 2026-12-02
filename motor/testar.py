@@ -875,7 +875,7 @@ def _():
     assert [(x["de"], x["ate"], x["corte"]) for x in z] == [(0, 2, "sem"), (2, 4, "medio"), (4, 10, "sem")], z
     assert ajuste._layouts({}) == {}
     aj = open(os.path.join(AQUI, "ajuste.py"), encoding="utf-8").read()
-    assert "return _aplicar_simples(P, rascunho)" in aj and 'if (P.S.get("layouts") or P.S.get("modo") == "narrado") else _simples)' in aj
+    assert "return _aplicar_simples(P, rascunho)" in aj and 'if (P.S.get("layouts") or P.S.get("modo") in ("narrado", "caderno")) else _simples)' in aj
     assert "_simples = passos_cartoes(P.S, _Ea, P.dir)" in aj
     import config
     assert config.passos_cartoes({"cards": {}}, {"cards": []}) == ["zooms_dinamicos.py", "compor_camadas.py", "gerar.py"]
@@ -2775,7 +2775,7 @@ def _():
     for pf in _g.glob(os.path.join(os.path.dirname(AQUI), "padroes", "*", "padrao.json")):
         pid = os.path.basename(os.path.dirname(pf)); I = T[pid]
         assert I["nome"] and I["nome"] != pid and len(I["marcas"]) >= 3, f"o estilo {pid} não se apresenta pelo resultado"
-        assert I["narrado"] or (I["amostra"] and I["amostra"]["jeito"]), f"o estilo {pid} não tem o momento com imagem da prévia"
+        assert I["narrado"] or I.get("caderno") or (I["amostra"] and I["amostra"]["jeito"]), f"o estilo {pid} não tem o momento com imagem da prévia"
     assert estilo_info.marcas({"modo": "narrado"})[0] == "só a sua voz"
     assert "zoom nos cortes" in estilo_info.marcas({"ritmo": {"zooms": {"x": 1}}, "layouts": {"insercao": [{"codigo": "A"}]}})
     assert '"estilos_info": __import__("estilo_info").todos()' in sv, "o servidor não manda a apresentação dos estilos"
@@ -6865,6 +6865,243 @@ def _():
                    ("cortes.py", '_TL["respiros"] = False'), ("cortar_video.py", 'elif sys.argv[2] == "respiros":')):
         assert x in open(os.path.join(AQUI, arq), encoding="utf-8").read(), f"o {arq} não segue mais a escolha dos respiros"
     assert "pausas_do_video" in open(os.path.join(AQUI, "regras", "tempo-casos.md"), encoding="utf-8").read()
+
+
+@teste("estilo Tutorial Caderno nasce em etapas, pras clientes também, sem o nome da criadora da referência (Amanda, 2026-12-02)")
+def _():
+    d = os.path.join(RAIZ, "padroes", "tutorial-caderno")
+    if not os.path.isdir(d):
+        return
+    S = json.load(open(os.path.join(d, "padrao.json"), encoding="utf-8"))
+    assert (S.get("apresentacao") or {}).get("nome") == "Tutorial Caderno", "o nome que ela deu mudou"
+    for a in ("PLAYBOOK.md", "CHANGELOG.md"):
+        assert os.path.isfile(os.path.join(d, a)), f"falta {a} do estilo em criação"
+    pb = open(os.path.join(d, "PLAYBOOK.md"), encoding="utf-8").read()
+    if str(S.get("status", "")).startswith("em cria"):
+        assert "| Etapa | Estado |" in pb, "o PLAYBOOK do estilo em criação perdeu a tabela de etapas"
+    assert "brisaniuk" not in json.dumps(S, ensure_ascii=False).lower(), "o nome da criadora da referência foi pro estilo"
+    # decisões dela: esquema feito pelo Claude, rodapé no lugar da referência (exceção só da moldura), marca + assunto, estrelinha
+    C = S.get("caderno") or {}
+    if C:
+        m = C.get("moldura") or {}
+        assert m.get("rodape_y", [0])[0] >= 0.9 and m.get("rodape_esquerda") == "marca" and m.get("rodape_direita") == "assunto", "o rodapé saiu do que ela escolheu"
+        assert m.get("simbolo") == "estrela", "o símbolo do alto não é a estrelinha neutra"
+        assert not any(k in (S.get("tela") or {}) for k in ("seguro_base", "seguro_esquerda")), "a exceção do rodapé virou margem de texto do estilo"
+        for f in ("Inter-Variable.ttf", "InstrumentSerif-Italic.ttf", "Caveat-Variable.ttf"):
+            assert os.path.isfile(os.path.join(d, "fontes", f)), f"falta a fonte livre {f}"
+
+
+@teste("modo caderno: legenda de até 3 palavras, minúscula e sem pontuação; marcas à mão medidas na caixa de cada item (Amanda, 2026-12-02)")
+def _():
+    import caderno
+    W_ = [{"w": "A", "s": 0.0, "e": 0.1}, {"w": "Habilidade", "s": 0.1, "e": 0.5}, {"w": "mais", "s": 0.5, "e": 0.9},
+          {"w": "valiosa.", "s": 0.9, "e": 1.3}, {"w": "E", "s": 1.4, "e": 1.5}]
+    B = caderno.blocos_legenda(W_, 0, 2, 3)
+    assert [b[2] for b in B] == ["a habilidade mais", "valiosa", "e"], B
+    assert all(b[1] > b[0] for b in B)
+    d = caderno._caminho_circulo(100, 100, 200, 40)
+    xs = [float(p.split(",")[0].lstrip("ML ")) for p in d.split(" L")]
+    assert min(xs) < 100 and max(xs) > 300, "o círculo à mão não envolve o item"
+    src = open(os.path.join(AQUI, "caderno.py"), encoding="utf-8").read()
+    assert 'padrao.json' in src and '"#F6ECCD"' not in src, "valor visual fixo no motor do caderno (vem do padrao.json)"
+    # traço de caneta (Amanda, 2026-12-02: "mais orgânico, ... whiteboard do canva"): afina nas pontas, volta solta, desenhada aos poucos
+    pts = caderno._pontos_circulo(100, 100, 200, 40, 3)[0]
+    import math as _m
+    dfim = _m.hypot(pts[-1][0] - pts[0][0], pts[-1][1] - pts[0][1])
+    assert dfim > 8, "a volta fecha certinho (mão de verdade passa do começo)"
+    contorno = caderno._traco(pts, 8, 3)
+    xy = [tuple(map(float, q.lstrip("ML").split(","))) for q in contorno.rstrip("Z").split(" ")]
+    n_ = len(pts)
+    larg = lambda i: _m.hypot(xy[i][0] - xy[2 * n_ - 1 - i][0], xy[i][1] - xy[2 * n_ - 1 - i][1])
+    assert larg(0) < 0.5 * larg(n_ // 2), "o traço não afina no começo"
+    assert "pathLength" not in src and 'stroke-dashoffset":0' in src, "a máscara tem que andar pelo comprimento real (com pathLength o círculo aparecia de uma vez)"
+
+@teste("modo caderno nas abas: o gerar.py monta a folha, o storyboard mostra um quadro por folha, tirar um pedaço leva as marcas junto e o círculo nunca sai da tela (Amanda, 2026-12-02)")
+def _():
+    import caderno as cd, config as cf, cortar_video as cv
+    assert cf.passos_montagem({"modo": "caderno"}, {}) == ["gerar.py"], "modo caderno monta só pelo gerar.py"
+    ger = open(os.path.join(AQUI, "gerar.py"), encoding="utf-8").read()
+    assert 'P.S.get("modo") == "caderno"' in ger and "caderno.gerar_projeto" in ger, "gerar.py não chama o modo caderno"
+    sb = open(os.path.join(AQUI, "storyboard.py"), encoding="utf-8").read()
+    assert "_cd.momentos(" in sb and "not CADERNO" in sb, "storyboard não monta os quadros do modo caderno"
+    assert "caderno" in cv.CAMPOS_DO_VIDEO and 'E["caderno"].get("folhas")' in open(os.path.join(AQUI, "cortar_video.py"), encoding="utf-8").read(), \
+        "tirar um pedaço não leva as marcas da folha junto"
+    spec = {"titulo": {"ate": 3.0, "linhas": [[["Oi ", ""], ["mundo", "i"]]]},
+            "folhas": [{"de": 3.0, "ate": 9.0, "itens": [{"id": "r", "texto": "Raiz", "pilula": True}, {"id": "a", "texto": "Galho"}],
+                        "marcas": [{"t": 4.2, "tipo": "circulo", "alvo": "a"}, {"t": 6, "tipo": "mao", "texto": "uau"}]}]}
+    mo = cd.momentos(spec, 12.0)
+    assert [m[2] for m in mo] == ["Abertura com o título", "Folha · Raiz", "Folha vazia"], mo
+    assert 'circula "Galho" em 0:04' in mo[1][3] and 'escreve "uau"' in mo[1][3], mo[1][3]
+    pts = cd._pontos_circulo(40, 1222, 240, 56, 3)[0]
+    assert min(p[0] for p in pts) >= 13.9 and max(p[0] for p in pts) <= cd.W - 13.9, "círculo saiu da tela"
+    assert "0.35em 0.2em 0" in open(os.path.join(AQUI, "caderno.py"), encoding="utf-8").read(), "palavra à mão cortada no fim"
+
+
+@teste("modo caderno: a lousa desliza até o lugar de cada folha como um dedo arrastando o whiteboard, só dentro da janela da folha (Amanda, 2026-12-02)")
+def _():
+    import caderno as cd
+    fs = [{"de": 4.0, "ate": 11.0}, {"de": 16.0, "ate": 30.0}]
+    lg = cd.lugares_lousa(fs, 4.0, 40.0)
+    assert [x[0] for x in lg] == ["tit", "f0", "vazio1", "f1", "vazio_fim"], lg
+    assert len({(x[2], x[3]) for x in lg}) == len(lg), "dois lugares da lousa no mesmo ponto"
+    ar = cd.arrastos_lousa(lg)
+    assert len(ar) == len(lg) - 1 and all(a.count("tl.fromTo(\"#lousa\"") == 3 for a in ar), "arrasto sem as 3 fases (puxa, embala, assenta)"
+    assert all("immediateRender:false" in a for a in ar), "arrasto que quebra quando a página pula de segundo"
+    src = open(os.path.join(AQUI, "caderno.py"), encoding="utf-8").read()
+    assert '#janela {{ position: absolute; left: 0; width: {W}px; overflow: hidden' in src, "lousa passando por cima da moldura"
+    S = json.load(open(os.path.join(RAIZ, "padroes", "tutorial-caderno", "padrao.json"), encoding="utf-8"))
+    assert S["caderno"].get("lousa", {}).get("arrasto_s"), "medidas do arrasto fora do padrao.json"
+
+
+@teste("modo caderno: círculo e escrita de caneta no iPad, medidos na referência (Amanda, 2026-12-02)")
+def _():
+    import caderno as cd
+    x, y, w, h = 300, 1000, 160, 32
+    pts = cd._pontos_circulo(x, y, w, h, 5)[0]
+    larg = max(p[0] for p in pts) - min(p[0] for p in pts)
+    alt = max(p[1] for p in pts) - min(p[1] for p in pts)
+    assert larg >= 1.8 * w, f"círculo justo demais na palavra ({larg:.0f} px pra {w})"
+    assert larg / alt >= 1.8, "círculo redondo demais (a referência é achatada)"
+    assert pts[0][0] < min(p[0] for p in pts[30:]) + 25, "o traço não entra por fora, à esquerda"
+    S = json.load(open(os.path.join(RAIZ, "padroes", "tutorial-caderno", "padrao.json"), encoding="utf-8"))
+    C = S["caderno"]
+    assert C["marcas"]["circulo_grossura"] >= 12, "traço do círculo fino demais"
+    fd = os.path.join(RAIZ, "padroes", "tutorial-caderno", "fontes")
+    assert os.path.isfile(os.path.join(fd, C["folha"]["fonte_mao_arquivo"])) and os.path.isfile(os.path.join(fd, "OFL-NothingYouCouldDo.txt")), \
+        "letra de mão sem o arquivo ou sem a licença"
+    lt = cd._mao_letras("ab c", 1)
+    assert lt.count("rotate(") == 3 and "width:0.28em" in lt, "escrita à mão sem as letras tortas"
+
+
+@teste("modo caderno nas Escolhas: cartão, celular com a folha, sem fotos/zoom/destaque/efeitos/sons; legenda com as escolhas dela; o Claude escreve a folha simples (Amanda, 2026-12-02)")
+def _():
+    import caderno as cd, config as cf, estilo_info
+    S = json.load(open(os.path.join(RAIZ, "padroes", "tutorial-caderno", "padrao.json"), encoding="utf-8"))
+    assert not S.get("aposentado"), "Tutorial Caderno escondido das Escolhas"
+    assert cf.e_caderno(S) and not cf.tem_palavras_destaque(S) and cf.zooms_dinamicos_de(S) == "nao"
+    assert cf.efeitos_legenda(S) == {"glow": False, "negativo": False} and cf.tem_lugar_legenda(S) == "desloca"
+    assert cf.passos_montagem(S, {"musica": {"confirmada": True}}) == ["som.py", "gerar.py"], "música no modo caderno"
+    I = estilo_info.apresentacao("tutorial-caderno", S)
+    assert I["caderno"] and "você no quadro de cima" in I["marcas"]
+    ei = open(os.path.join(AQUI, "escolhas_iniciais.py"), encoding="utf-8").read()
+    assert 'and Sp.get("modo") != "caderno"' in ei, "efeitos sonoros perguntados no caderno"
+    sv = open(os.path.join(AQUI, "servidor.py"), encoding="utf-8").read()
+    assert '"cadernos_padroes": cadernos_padroes' in sv and "_cad.previa_dados(" in sv
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    for k in ("const cadPL", "function cadernoQuadro", "function cadernoPrevia", "!(cad && q.id === 'midias')",
+              "if (modo === 'caderno') { cadernoQuadro(el, t); return; }", "${CD ? cadernoPrevia(P, CD, titulo) : ''}"):
+        assert k in vh, f"página sem o modo caderno: {k}"
+    D = cd.previa_dados(S, "tutorial-caderno")
+    assert D["qt"] < D["qb"] < D["jan_b"] and D["ox"] > 1000 and "cad-k" in D["folha"] and "cad-mao" in D["folha"]
+    F = cd.folha_pronta({"de": 0, "ate": 5, "esquema": {"raiz": "Ideia", "galhos": [{"texto": "A", "itens": ["x", "y"]},
+                                                                                   {"texto": "B", "itens": ["z"]}]}})
+    ids = [i["id"] for i in F["itens"]]
+    assert ids == ["raiz", "g1", "g1.1", "g1.2", "g2", "g2.1"] and F["itens"][0]["pilula"] and len(F["chaves"]) == 2, ids
+    # a legenda com as escolhas dela (fonte, cor, maiúsculas, movimento) e o círculo justo na pílula
+    src = open(os.path.join(AQUI, "caderno.py"), encoding="utf-8").read()
+    for k in ('"cor": P.cores_video()["texto"]', '"caixa": P.p.get("fonte_caixa")', '"mov": P.p.get("movimento")',
+              'window.MV_MODO', 'direita_texto(tela', 'justo=pilula'):
+        assert k in src, f"legenda do caderno sem: {k}"
+    a = cd._pontos_circulo(40, 1222, 200, 56, 3, justo=True)[0]
+    b = cd._pontos_circulo(40, 1222, 200, 56, 3)[0]
+    assert max(p[0] for p in a) < max(p[0] for p in b) - 40, "volta da pílula larga demais"
+    c = cd._pontos_circulo(380, 1390, 280, 32, 3, x_max=678)[0]
+    assert max(p[0] for p in c) <= 678.5, "círculo do galho por cima dos itens"
+    assert 'F["ate"] - dur_m - (C.get("lousa") or {}).get("antes_s", 0.4)' in src, "palavra à mão cortada no fim da folha"
+    assert '<video id="aroll" class="quadro"' in src, "o Ajuste fino não acha o vídeo dela no caderno (montagem_viva procura #aroll)"
+    for f in ("preview.py", "entregar.py"):
+        assert '"caderno")' in open(os.path.join(AQUI, f), encoding="utf-8").read(), f"{f} monta o caderno como estilo de cartões"
+
+
+@teste("modo caderno completo: cartão do final, documento em tela inteira, projeto do CapCut e as folhas no Ajuste fino (Amanda, 2026-12-02: \"Fazer o que falta\")")
+def _():
+    _pd = os.path.join(os.path.dirname(AQUI), "padroes", "tutorial-caderno")
+    if not os.path.isdir(_pd):          # pacote sem o estilo (em criação): a falha diz qual estilo falta
+        raise FileNotFoundError(_pd)
+    import caderno as cd, cortar_video as cv
+    spec = {"titulo": {"ate": 3.0, "linhas": [[["Oi", ""]]]},
+            "folhas": [{"de": 3.0, "ate": 30.0, "esquema": {"raiz": "A", "galhos": [{"texto": "B", "itens": ["c"]}]}, "marcas": []}],
+            "documentos": [{"de": 10.0, "ate": 12.0, "titulo": "Doc", "itens": [{"pergunta": "p?", "texto": "t"}]}],
+            "final": {"linhas": [[["Fim ", ""], ["agora", "i"]]]}}
+    mo = cd.momentos(spec, 30.0)
+    tit = [m[2] for m in mo]
+    assert "Cartão do final" in tit and "Documento na tela inteira" in tit, tit
+    fol = next(m for m in mo if m[2].startswith("Folha ·"))
+    assert fol[1] <= 26.0 + 1e-6, "a folha não termina onde o cartão do final começa"
+    src = open(os.path.join(AQUI, "caderno.py"), encoding="utf-8").read()
+    for k in ('folhas.append({"de": de_f, "ate": dur + de, "_final": FIN})', 'class="doc"', "sem legenda por cima do documento",
+              "def capcut_dados(", '"video_base": os.path.basename(base)', 'im.paste(buraco, (0, qt))',
+              'opc["legendas"] = legs', 'legs = E0.get("legendas") if "legendas_caderno" in E0 else None'):
+        assert k in src, f"caderno sem: {k}"
+    g = open(os.path.join(AQUI, "gerar.py"), encoding="utf-8").read()
+    assert 'caderno.capcut_dados(P.dir)' in g and 'os.environ.get("VE_CAPCUT") == "1"' in g, "CapCut do caderno só no clique"
+    assert "legendas_caderno" in cv.CAMPOS_SEM_TEMPO
+    aj = open(os.path.join(AQUI, "ajuste.py"), encoding="utf-8").read()
+    assert 'elif tp == "folha" and isinstance(E.get("caderno"), dict)' in aj and '"caderno": [{"n": k' in aj
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    for k in ("function ajInspFolha", "function ajFolhaMudar", "ajSel({k:'folha',n:", "nm.textContent = 'Folhas'",
+              "tipo: 'folha', n, esquema: F.esquema"):
+        assert k in vh, f"Ajuste fino sem as folhas: {k}"
+    sb = open(os.path.join(AQUI, "storyboard.py"), encoding="utf-8").read()
+    assert 'str(t_).startswith("Documento")' in sb
+
+
+@teste("página nunca fica presa em 'O Claude começou': o fim de cada resposta recusa pedido começado sem ninguém trabalhando (Amanda, 2026-12-02)")
+def _():
+    import pedidos, tempfile, json as _j
+    tmp = tempfile.mkdtemp()
+    pj = os.path.join(tmp, "projetos", "video-preso")
+    os.makedirs(os.path.join(pj, "cache"))
+    pd = {"pedidos": [{"id": "ab12", "tipo": "aprovar_escolhas", "estado": "em_andamento", "comecou": "02/12/2026 13:00"}]}
+    _j.dump(pd, open(os.path.join(pj, "painel.json"), "w"))
+    velho = pedidos.RAIZ
+    try:
+        pedidos.RAIZ = tmp
+        cod, txt = pedidos.hook({})
+        assert cod == 2 and "PÁGINA TRAVADA" in txt and "video-preso" in txt, "pedido começado e esquecido não travou o fim da resposta"
+        assert pedidos.hook({"stop_hook_active": True})[0] == 0, "na 2ª vez seguida passa com o aviso (nunca prende a conversa)"
+        _j.dump(dict(pd, trabalhando={"aba": "midias", "texto": "buscando"}), open(os.path.join(pj, "painel.json"), "w"))
+        assert pedidos.hook({}) == (0, ""), "com o aviso de trabalhando, o pedido começado é legítimo"
+        _j.dump({"pedidos": [dict(pd["pedidos"][0], estado="esperando")]}, open(os.path.join(pj, "painel.json"), "w"))
+        assert pedidos.hook({}) == (0, ""), "pedido esperando a confirmação dela não é página presa"
+    finally:
+        pedidos.RAIZ = velho
+    st = _j.load(open(os.path.join(os.path.dirname(AQUI), ".claude", "settings.json"), encoding="utf-8"))
+    assert any("motor/pedidos.py --hook" in h["command"] for g in st["hooks"]["Stop"] for h in g["hooks"]), "hook Stop sem a trava"
+    assert "pedidos.py --hook" in open(os.path.join(AQUI, "regras", "pagina-mexer.md"), encoding="utf-8").read()
+
+
+@teste("Filtro nunca vazio e obrigatório: miniatura que não sai deixa a opção sem foto, sem opções entra o Original marcado e pergunta sem opção não trava o Aprovar escolhas (Amanda, 2026-12-02)")
+def _():
+    fl = open(os.path.join(AQUI, "filtros.py"), encoding="utf-8").read()
+    laco = fl[fl.index("perguntas = []"):]
+    assert 'op = {"id": f["id"], "texto": f["nome"]}' in laco and "\n        opcoes.append(op)" in laco, \
+        "filtros.py: o filtro cuja miniatura falhou tem que continuar na lista (só sem a foto)"
+    assert 'if not opcoes:' in laco and '"id": "original"' in laco, "filtros.py: lista vazia tem que virar pelo menos o Original"
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    fp = vh[vh.index("const faltaPL"):vh.index("const nComentPL")]
+    assert "q.resposta == null && (q.opcoes || []).length" in fp, "faltaPL: pergunta sem nenhuma opção não pode contar como falta"
+    assert "q.id === 'filtro' && !P.legado && !(q.opcoes || []).length) { q.opcoes = [{id: 'original', texto: 'Original'}]" in vh, \
+        "aba Escolhas: filtro vazio tem que mostrar o Original"
+    # a causa (cliente do Editor Reels): estilo "em criação" sem "filtros" no padrao.json usa a lista do sistema
+    assert "or lista_do_sistema() for p in PADROES" in fl, "filtros.py: estilo sem lista própria tem que usar a do sistema"
+    # todo aviso do filtros.py vai pro stderr: o "[" do erro do ffmpeg na saída quebrava a lista e a pergunta sumia
+    import re as _re
+    assert not [l for l in fl.splitlines() if _re.search(r'print\(f?"⚠️', l) and "sys.stderr" not in l], "filtros.py: aviso fora do stderr"
+    import estilos_em_dia as ED, tempfile, json as _j
+    d = tempfile.mkdtemp(prefix="zz-filtro-")
+    try:
+        f = lambda ops: {"plano": {"perguntas": [{"id": "filtro", "padrao": "meu-x", "tipo": "um", "opcoes": ops, "resposta": None}]}}
+        _j.dump(f([]), open(os.path.join(d, "painel.json"), "w"))
+        assert ED.filtros_vazios(d) == ["meu-x"], "vídeo com filtro vazio não é achado pra consertar ao abrir a página"
+        _j.dump(f([{"id": "original", "texto": "Original"}]), open(os.path.join(d, "painel.json"), "w"))
+        assert ED.filtros_vazios(d) == ["meu-x"], "o Original que a página pôs no lugar também é consertado"
+        _j.dump(f([{"id": "original", "texto": "Original", "imagem": "a.jpg"}, {"id": "frio", "texto": "Frio"}]), open(os.path.join(d, "painel.json"), "w"))
+        assert ED.filtros_vazios(d) == [], "filtro com opções não é refeito"
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    assert "_ed.filtros_vazios(pd)" in open(os.path.join(AQUI, "servidor.py"), encoding="utf-8").read()
+    assert "**Nunca vazia**" in open(os.path.join(AQUI, "regras", "escolhas.md"), encoding="utf-8").read()
 
 
 if __name__ == "__main__":

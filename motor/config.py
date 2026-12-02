@@ -390,10 +390,16 @@ def largura_texto_fn(arq, peso, largura_fonte=None, letras_px=90):
     return lambda s: f.getlength(s) * k
 
 
+def e_caderno(S):
+    """estilo de modo caderno (Tutorial Caderno, 2026-12-02): ela no quadro de cima, a folha com o esquema embaixo.
+    Sem fotos e vídeos (a folha é o esquema), sem zoom, sem palavras em destaque, sem efeitos da legenda nem sons."""
+    return (S or {}).get("modo") == "caderno"
+
+
 def tem_palavras_destaque(S):
     """o estilo desenha palavras em destaque? Só os estilos de cartão (gerar.py). O estilo Amanda (layouts próprios) e o
     narrado não têm: Amanda, 2026-11-19, "Amanda fica sem" (o motor dela não muda)."""
-    return not tem_layouts_proprios(S) and S.get("modo") != "narrado"
+    return not tem_layouts_proprios(S) and S.get("modo") not in ("narrado", "caderno")
 
 
 # a legenda nunca atrasa a fala (Amanda, 2026-11-30: "a palavra criada aparece na tela depois de eu já ter falado"):
@@ -470,7 +476,7 @@ def tem_lugar_legenda(S):
     """o Lugar da legenda em cada estilo (todos têm, Amanda 2026-12-01: "quero que apareça em todos os estilos, inclusive
     quando o usuário não escolhe nenhum estilo"): "completo" (Embaixo do queixo · Acima da cabeça + Cima/Baixo) onde ela
     aparece; "desloca" (só Cima/Baixo) no narrado, que é só a voz (não há cabeça)."""
-    return "desloca" if S.get("modo") == "narrado" else "completo"
+    return "desloca" if S.get("modo") in ("narrado", "caderno") else "completo"   # caderno: a legenda é do quadro dela
 
 
 def desloca_legenda(v):
@@ -519,7 +525,7 @@ def lugar_legenda(top, h, ftop, chin, lugar, desloca, seguro_topo, base, folga, 
 
 def efeitos_legenda(S):
     """{"glow": bool, "negativo": bool} — os efeitos da legenda que o estilo sabe fazer."""
-    if S.get("modo") == "narrado":
+    if S.get("modo") in ("narrado", "caderno"):
         return {"glow": False, "negativo": False}
     if tem_layouts_proprios(S):
         return {"glow": False, "negativo": any(o.get("id") == "efeito_negativo" for o in S.get("opcionais_escolha") or [])}
@@ -529,7 +535,7 @@ def efeitos_legenda(S):
 def zooms_dinamicos_de(S):
     """o cartão Zooms dinâmicos em cada estilo (2026-11-19): "sempre" (o estilo já é assim e o motor dele não muda: o
     Amanda), "nao" (sem ela no vídeo: o narrado) ou "escolha" (estilos de cartão: Sim/Não, motor/zooms_dinamicos.py)."""
-    if S.get("modo") == "narrado":
+    if S.get("modo") in ("narrado", "caderno"):
         return "nao"
     if tem_layouts_proprios(S):
         return "sempre" if (S.get("ritmo") or {}).get("zooms") else "nao"
@@ -1296,6 +1302,8 @@ def passos_montagem(S, E):
     alex-cooper-video, 2026-11-16: o preview chamava o montar_layouts.py num padrão narrado e quebrava."""
     if (S or {}).get("modo") == "narrado":
         return ["narrado.py", "montar_narrado.py", "gerar.py"]
+    if (S or {}).get("modo") == "caderno":      # Tutorial Caderno (2026-12-02): a música (som.py) e a folha com o quadro dela (gerar.py)
+        return (["som.py"] if precisa_som(E) else []) + ["gerar.py"]
     if (S or {}).get("layouts") and "trechos" in (E or {}):
         return ["zooms_dinamicos.py", "montar_layouts.py", "gerar.py"]   # "Sem zoom" (2026-11-29): antes da montagem
     return passos_cartoes(S, E)

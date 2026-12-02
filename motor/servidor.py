@@ -541,7 +541,7 @@ def estilos_em_dia(slug, pd):
     def faz():
         try:
             import estilos_em_dia as _ed
-            if _ed.faltam(pd) or _ed.miniaturas_velhas(pd) or _ed.legendas_faltando(pd):
+            if _ed.faltam(pd) or _ed.miniaturas_velhas(pd) or _ed.legendas_faltando(pd) or _ed.filtros_vazios(pd):   # filtro vazio (2026-12-02)
                 _ed.completar(pd, PAINEL_LOCK)
         except Exception as e:
             print("[estilos_em_dia]", repr(e), flush=True)
@@ -1007,6 +1007,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             legendas_padroes = {}   # padrão com legenda palavra por palavra (basico): a prévia do celular desenha o bloco dele
             telas_cor_padroes = {}  # padrão narrado (produzido): a cor da tela com a data/valor, trocável nas Escolhas
             narrados_padroes = {}
+            cadernos_padroes = {}   # modo caderno (Tutorial Caderno, 2026-12-02): a folha do celular, das contas do motor/caderno.py
             zooms_padroes = {}      # zooms dinâmicos de cada estilo: sempre / escolha / nao
             zoom_proprio_padroes = {}   # estilos de cartão com zoom próprio leve
             efeitos_padroes = {}    # glow / negativo que cada estilo sabe fazer
@@ -1034,6 +1035,19 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         zoom_proprio_padroes[_pid] = True
                     if (_sj.get("tela_cor") or {}).get("cor"):
                         telas_cor_padroes[_pid] = _sj["tela_cor"]["cor"]
+                    if _sj.get("modo") == "caderno":      # prévia do celular do modo caderno (video.html -> cadernoPrevia)
+                        try:
+                            sys.path.insert(0, os.path.join(RAIZ, "motor"))
+                            import caderno as _cad
+                            _mn = ""
+                            try:
+                                with open(os.path.join(RAIZ, "marcas", pj.get("marca") or "-", "marca.json"), encoding="utf-8") as _fm:
+                                    _mn = json.load(_fm).get("nome", "")
+                            except (OSError, ValueError):
+                                pass
+                            cadernos_padroes[_pid] = _cad.previa_dados(_sj, _pid, pd, _mn)
+                        except Exception as _e:   # noqa: BLE001
+                            print(f"caderno {_pid}: {_e}", file=sys.stderr)
                     if _sj.get("modo") == "narrado":      # prévia do celular do padrão narrado (video.html -> legNarradoPrevia)
                         from config import tela_segura
                         _ts, _lg = tela_segura(_sj), _sj.get("legenda") or {}
@@ -1170,7 +1184,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         "plano_md": open(os.path.join(pd, "plano.md"), encoding="utf-8").read() if os.path.isfile(os.path.join(pd, "plano.md")) else None,
                         "preview": os.path.isfile(os.path.join(pd, "composicao", "index.html")),
                         "preview_mp4": preview_pronto(pd), "entregues": entregues, "post": post, "final_velho": bool(_velho), "insercoes": n_ins,   # preview_mp4 = nome antigo: o preview está pronto (com ou sem mp4)
-                        "quadro_base": quadro_base, "fonte_padrao": fonte_padrao, "gancho_estilo": gancho_estilo, "fontes_padroes": fontes_padroes, "fontes_info": fontes_info, "musicas": musicas_biblioteca(), "musica_max_mb": MUSICA_MAX_MB, "fontes_sistema": _fsis(), "fontes_marca_info": {**{f["arquivo"]: info_fonte(os.path.join(RAIZ, "motor", "fontes", f["arquivo"][len("sistema/"):]), "/fonte-sistema/", os.path.join(RAIZ, "motor", "fontes")) for f in _fsis()}, **{f["arquivo"]: info_fonte(os.path.join(RAIZ, "marcas", pj.get("marca") or "", f["arquivo"]), f"/marca-fonte/{pj.get('marca') or ''}/", os.path.join(RAIZ, "marcas", pj.get("marca") or "")) for f in marca_paleta(pj.get("marca") or "")["fontes"]}}, "legendas_padroes": legendas_padroes, "telas_cor_padroes": telas_cor_padroes, "narrados_padroes": narrados_padroes, "bordas_padroes": bordas_padroes, "destaque_padroes": destaque_padroes, "efeitos_padroes": efeitos_padroes, "lugar_legenda": lugar_previa(pd, lugar_padroes), "zooms_padroes": zooms_padroes, "zoom_proprio_padroes": zoom_proprio_padroes, "estilos_info": __import__("estilo_info").todos(), "sem_estilo": __import__("sem_estilo").opcoes(), "legendas_simples": legendas_simples, "ganchos_padroes": ganchos_padroes,
+                        "quadro_base": quadro_base, "fonte_padrao": fonte_padrao, "gancho_estilo": gancho_estilo, "fontes_padroes": fontes_padroes, "fontes_info": fontes_info, "musicas": musicas_biblioteca(), "musica_max_mb": MUSICA_MAX_MB, "fontes_sistema": _fsis(), "fontes_marca_info": {**{f["arquivo"]: info_fonte(os.path.join(RAIZ, "motor", "fontes", f["arquivo"][len("sistema/"):]), "/fonte-sistema/", os.path.join(RAIZ, "motor", "fontes")) for f in _fsis()}, **{f["arquivo"]: info_fonte(os.path.join(RAIZ, "marcas", pj.get("marca") or "", f["arquivo"]), f"/marca-fonte/{pj.get('marca') or ''}/", os.path.join(RAIZ, "marcas", pj.get("marca") or "")) for f in marca_paleta(pj.get("marca") or "")["fontes"]}}, "legendas_padroes": legendas_padroes, "telas_cor_padroes": telas_cor_padroes, "narrados_padroes": narrados_padroes, "cadernos_padroes": cadernos_padroes, "bordas_padroes": bordas_padroes, "destaque_padroes": destaque_padroes, "efeitos_padroes": efeitos_padroes, "lugar_legenda": lugar_previa(pd, lugar_padroes), "zooms_padroes": zooms_padroes, "zoom_proprio_padroes": zoom_proprio_padroes, "estilos_info": __import__("estilo_info").todos(), "sem_estilo": __import__("sem_estilo").opcoes(), "legendas_simples": legendas_simples, "ganchos_padroes": ganchos_padroes,
                         "previa_frase": (ler("escolhas/previa.json") or {}).get("palavras") or [], "palavras_amostra": [] if ws else [w["w"] for w in (ler("transcricao/bruto.words.json") or [])[:400]],"paleta": marca_paleta(pj.get("marca") or ""), "estilos_salvos": estilos_salvos(pj.get("marca") or ""), "velocidades": velocidades(pd), "previa_velocidade": previa_velocidade(pd), "alternativas": alternativas,
                         "midias": os.path.isfile(os.path.join(pd, "midias.json")),
                         "midias_enviado": bool(_md.get("enviado")),

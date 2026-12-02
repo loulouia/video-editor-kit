@@ -35,8 +35,8 @@ CAMPOS_INTEIROS = ("textos", "zooms_forcados", "efeitos_forcados", "flash_branco
                    "especiais", "assuntos", "lugares_narrado", "quadros_unidos", "caixa_topo", "efeitos_visuais")   # itens com de/ate (ou t)
 CAMPOS_ESPECIAIS = ("trechos", "zoom", "unioes", "midias_fixas", "legendas", "legendas_negativo", "legenda_posicao",
                     "legendas_tempo", "legendas_texto", "palavras_chave", "legendas_compostas_antes", "duracao")  # tratados um a um
-CAMPOS_DO_VIDEO = ("gancho", "titulo", "final_preto")     # do vídeo, não de um pedaço: o tirar ajusta, o mover não leva
-CAMPOS_SEM_TEMPO = ("desfoque_px", "efeitos_sonoros", "escala_inicial", "jump_cut", "musica", "sobe_px")
+CAMPOS_DO_VIDEO = ("gancho", "titulo", "final_preto", "caderno")     # do vídeo, não de um pedaço: o tirar ajusta, o mover não leva
+CAMPOS_SEM_TEMPO = ("legendas_caderno", "desfoque_px", "efeitos_sonoros", "escala_inicial", "jump_cut", "musica", "sobe_px")
 
 
 # ------------------------------------------------------------------ contas puras
@@ -1200,6 +1200,12 @@ def _refazer(P, cj, antes, m, fora_de, tirados, esticar=(), comecar=(), abrir=()
                     x[c] = m(x[c])
     for chave in ("gancho", "titulo", "final_preto"):
         tempos(E.get(chave))
+    if isinstance(E.get("caderno"), dict):       # estilo de modo caderno (2026-12-02): título, folhas e marcas à mão
+        tempos(E["caderno"].get("titulo"))
+        for F in E["caderno"].get("folhas") or []:
+            tempos(F)
+            for x in F.get("marcas") or []:
+                tempos(x)
     for lista in ("trechos",) + CAMPOS_INTEIROS:
         for l_ in _listas(E.get(lista)):
             for x in l_:

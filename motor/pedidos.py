@@ -304,9 +304,56 @@ def todos():
     return "\n".join(out) or "nenhum pedido esperando"
 
 
+def presos():
+    """pedido começado ("O Claude começou" na página) que ficou aberto sem ninguém trabalhando: a aba fica congelada e ela
+    não consegue seguir (Amanda, 2026-12-02: o Claude deixou o "Aprovar escolhas" começado enquanto perguntava do título
+    e mandou ela pra aba Mídias travada; "Isso não pode acontecer!"). Trabalhando = aviso `trabalhando` no painel.json ou a
+    trava de um processo vivo (cache/trabalhando.json). Devolve [(slug, pedido)]."""
+    import trava
+    raiz = os.path.join(RAIZ, "projetos")
+    out = []
+    for s in sorted(os.listdir(raiz)) if os.path.isdir(raiz) else []:
+        pj = os.path.join(raiz, s)
+        if not os.path.isfile(_pj(pj)):
+            continue
+        d = _ler(_pj(pj))
+        ps = [p for p in d.get("pedidos") or [] if p.get("estado") == "em_andamento" and p.get("tipo") != "desistir"]
+        if ps and not d.get("trabalhando") and not trava.quem(pj):
+            out += [(s, p) for p in ps]
+    return out
+
+
+def hook(entrada):
+    """o hook Stop (fim de cada resposta do Claude, em toda pasta do editor): pedido preso = o Claude não termina a
+    resposta sem liberar a página (exit 2). Na 2ª vez seguida passa com o aviso, pra nunca prender a conversa."""
+    ps = presos()
+    if not ps:
+        return 0, ""
+    lista = "; ".join(f"{s}: {p['tipo']} (pedido {p['id']}, começado {p.get('comecou', '')})" for s, p in ps)
+    if entrada.get("stop_hook_active"):
+        return 0, json.dumps({"systemMessage": "Ainda há página travada em \"O Claude começou\": " + lista})
+    return 2, ("[pedidos] PÁGINA TRAVADA: " + lista + ". A página dela está congelada em \"O Claude começou\" e ninguém "
+               "está trabalhando. Antes de terminar a resposta: se o trabalho do pedido acabou ou você está esperando uma "
+               "resposta dela, `pedidos.py projetos/<slug> atender <id>` (ou `painel.py projetos/<slug> pronto`); se ainda "
+               "vai trabalhar, `painel.py projetos/<slug> trabalhando <aba> \"o que faço\" \"quanto falta\"`. Depois "
+               "`painel.py projetos/<slug> conferir-pagina <aba>`.")
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["todos"]:
         print(todos()); sys.exit(0)
+    if sys.argv[1:2] == ["--hook"]:
+        try:
+            _e = json.load(sys.stdin)
+        except Exception:
+            _e = {}
+        try:
+            _cod, _txt = hook(_e)
+        except Exception:          # a trava nunca derruba a conversa
+            sys.exit(0)
+        if _txt:
+            (sys.stderr if _cod else sys.stdout).write(_txt)
+        sys.exit(_cod)
     _p, _c = os.path.abspath(sys.argv[1]), sys.argv[2]
     try:
         if _c == "ver":

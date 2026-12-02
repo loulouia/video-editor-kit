@@ -214,6 +214,16 @@ Quando o estilo tem `"modo": "narrado"`: ela não aparece, só a voz. As etapas 
 - **Som:** música da biblioteca sempre confirmada com ela; efeitos só nos momentos fortes (opcional "Efeitos sonoros"); os volumes o motor faz.
 - **Escolhas:** o cartão Cores tem a linha "Fundo" (a cor da tela de cor); a prévia do celular mostra cartões "sua imagem aqui" trocando no ritmo do estilo, com a legenda e a tela de cor (`motor/previa_narrado.py`), nunca fotos da aba Mídias nem de outro projeto; sem título do começo.
 
+## Estilo caderno (Tutorial Caderno, pasta `tutorial-caderno`)
+
+Quando o estilo tem `"modo": "caderno"`: ela fala num quadro em cima e embaixo uma folha creme mostra um esquema que **eu** desenho pela fala, com círculos, sublinhados, setas e palavras à mão no tempo da palavra dita. As etapas são as mesmas, com estas diferenças (regras e formato no `padroes/tutorial-caderno/PLAYBOOK.md` → "Como o Claude escreve as folhas"):
+- **Escolhas:** sem Fotos e vídeos (o cartão diz que a folha é o esquema), sem zoom, sem palavras em destaque, sem efeitos da legenda e sem efeitos sonoros; a música vale. O celular mostra o vídeo dela no quadro de cima, o título na lousa e a lousa deslizando até uma folha de exemplo (`motor/caderno.py` → `previa_dados`, servidor `cadernos_padroes`).
+- **Plano (depois do "Aprovei as escolhas"):** eu leio a transcrição inteira e escrevo `edicao.json` → `caderno` (`assunto`, `titulo` com o título que ela escolheu, `folhas` com `esquema` e `marcas` no tempo das palavras). Sem aba Mídias: direto pro storyboard.
+- **Storyboard / Preview / Entrega:** `motor/storyboard.py` e os passos de sempre (`config.passos_montagem`: `som.py` se tiver música, depois `gerar.py`, que chama o `motor/caderno.py`). Um quadro do storyboard por folha, com o que é circulado e quando. Comentário num quadro = mudar aquela folha no `edicao.json` → `caderno` e refazer.
+- **Documento e final:** `caderno.documentos` (a página de texto que sobe e cobre a tela por 1 a 2 s, como uma lista de perguntas e respostas da fala) e `caderno.final` (a chamada dos últimos ~4 s, no estilo do título). Formato no PLAYBOOK.
+- **Ajuste fino:** a faixa Imagens vira **Folhas**; ela clica numa folha e muda a palavra principal, os galhos, os itens, as marcas (tipo, alvo, momento pela agulha, tirar, pôr) e onde a folha começa e termina; entra no Salvar e refazer (`ajuste.py` → tipo `folha`). O texto da legenda que ela mudar fica (`edicao.json` → `legendas_caderno`).
+- **CapCut:** o vídeo dela na faixa de cima num fundo da cor da folha, cada folha/título/documento/final como uma imagem (marcas já desenhadas, a lousa não desliza) e a legenda como texto (`caderno.capcut_dados`, só no clique).
+
 ## Vídeo já entregue (ajuste)
 
 Perguntar: **igual à versão entregue** (o de fábrica) ou **com o estilo atualizado**? → `motor/reabrir.py projetos/<slug> [--padrao-atual]` (~5–10 min) → abrir o preview. A nova entrega vira `-v2` em `editados/` (a anterior nunca é sobrescrita).

@@ -167,6 +167,8 @@ def para_cartoes(P):
         print("som: este padrão mixa o som na própria montagem")
         return None
     out = P.path("composicao", "assets", "aroll_som.mp4")
+    if S.get("modo") == "caderno":     # Tutorial Caderno: só a música (sem efeitos sonoros: não há cartões nem zooms)
+        E = dict(E, efeitos_sonoros=False)
     precisa = (E.get("musica") or {}).get("confirmada") or E.get("efeitos_sonoros") or any(
         isinstance(c, dict) and c.get("som") for c in E.get("cards") or [])     # + o som de um vídeo (2026-11-18)
     if not precisa:

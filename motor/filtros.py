@@ -30,8 +30,26 @@ while "--padrao" in args:
     i = args.index("--padrao"); PADROES.append(args[i + 1]); del args[i:i + 2]
 PADRAO = PADROES[0] if len(PADROES) == 1 else None
 P = Projeto(args[0])
-LISTAS = {p: (json.load(open(os.path.join(RAIZ, "padroes", p, "padrao.json"), encoding="utf-8")).get("filtros") or {}).get("lista", [])
-          for p in PADROES} or {None: (P.S.get("filtros") or {}).get("lista", [])}
+
+
+def lista_do_sistema():
+    """os filtros de quem não tem lista própria: os do estilo base do sistema (são iguais em todos os estilos de fábrica)."""
+    import glob
+    fs = [os.path.join(RAIZ, "padroes", "amanda-dinamico", "padrao.json")] + sorted(glob.glob(os.path.join(RAIZ, "padroes", "*", "padrao.json")))
+    for f in fs:
+        try:
+            lst = (json.load(open(f, encoding="utf-8")).get("filtros") or {}).get("lista")
+        except Exception:
+            continue
+        if lst:
+            return lst
+    return [{"id": "original", "nome": "Original", "ffmpeg": None}]
+
+
+# estilo sem "filtros" no padrao.json (o estilo que a cliente está criando, "em criação", nasce sem: Amanda, 2026-12-02,
+# cliente do Editor Reels: "não dá opção de nenhum filtro e não deixa avançar") usa a lista do sistema
+LISTAS = {p: (json.load(open(os.path.join(RAIZ, "padroes", p, "padrao.json"), encoding="utf-8")).get("filtros") or {}).get("lista")
+          or lista_do_sistema() for p in PADROES} or {None: (P.S.get("filtros") or {}).get("lista") or lista_do_sistema()}
 bruto = os.path.join(RAIZ, "brutos", (P.p.get("brutos") or [P.p["bruto"]])[0])
 dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", bruto],
                            capture_output=True, text=True).stdout.strip() or 10)
@@ -159,7 +177,7 @@ def um(cv):
         r = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", quadro, "-frames:v", "1", "-vf", cv, "-q:v", "3", destino],
                            capture_output=True, text=True, stdin=subprocess.DEVNULL)
         if r.returncode or not os.path.exists(destino):
-            print(f"⚠️  filtro {cv[:40]}: não consegui aplicar ({r.stderr.strip()[-150:]})")
+            print(f"⚠️  filtro {cv[:40]}: não consegui aplicar ({r.stderr.strip()[-150:]})", file=sys.stderr)   # nunca na saída: o "[" do ffmpeg quebrava a lista e a pergunta sumia (2026-12-02)
             return None
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", base, "-map", "0:v", "-map", "0:a?", "-c:a", "copy", "-vf", cv, "-c:v", "libx264", "-preset", "ultrafast",
                         "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart", vid], capture_output=True, stdin=subprocess.DEVNULL)
@@ -203,16 +221,25 @@ perguntas = []
 for pd, lst in LISTAS.items():
     opcoes = []
     for f in lst:
-        r = feito.get(cadeia(f)) if vale(f) else None
+        if not vale(f):
+            continue
+        r = feito.get(cadeia(f))
+        # miniatura que não saiu (quadro estragado, disco cheio): o filtro continua na lista, só sem a foto. A pergunta
+        # nunca fica vazia e obrigatória (Amanda, 2026-12-02: "não dá opção de nenhum filtro e não deixa avançar")
+        op = {"id": f["id"], "texto": f["nome"]}
         if r:
-            op = {"id": f["id"], "texto": f["nome"], "imagem": r[0]}
+            op["imagem"] = r[0]
             if r[1]:
                 op["video"] = r[1]
             if pd in NARR:
                 vn = um_narrado(cadeia(f), NARR[pd])
                 if vn:
                     op["video"] = vn
-            opcoes.append(op)
+        else:
+            print(f"⚠️  filtro {f['id']}: sem miniatura (a opção continua, só sem a foto)", file=sys.stderr)
+        opcoes.append(op)
+    if not opcoes:                       # estilo sem lista de filtros: pelo menos o Original
+        opcoes = [{"id": "original", "texto": "Original"}]
     q = {"id": "filtro", "titulo": "Filtro", "explica": "Vale pro vídeo inteiro.", "tipo": "um", "opcoes": opcoes,
          "resposta": "corrigir_lavado" if lavado else None}
     if pd and PADROES:

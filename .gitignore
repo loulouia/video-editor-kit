@@ -62,6 +62,7 @@ padroes/*/analise/**/*.wav
 padroes/*/referencias/
 # Padrões da autora que ainda não vão pros clientes
 padroes/produzido/
+padroes/tutorial-caderno/
 
 # Marcador da pasta de trabalho da autora (o atualizador por zip se recusa a rodar nela)
 .autora

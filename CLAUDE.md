@@ -33,7 +33,7 @@ Setup incompleto → **rodar eu mesmo** o fluxo do `/video-editor-configurar` (a
 
 ## Nomes dos estilos, pra nunca confundir
 
-"estilo Amanda" = pasta `amanda-dinamico`; "Amanda 2" = pasta `amanda`; "Shelby Sapp (TikTok)" = `topo-livre`; "Elegante" = `basico`; "Narrado" = `produzido` (`padrao.json` → `apresentacao.nome`; as pastas não mudam). "Padrão amanda" no texto antigo é a pasta `amanda` (o Amanda 2), nunca o estilo Amanda. **"Estilo", nunca "padrão", em tudo que ela lê** (páginas, avisos do motor, janelas) e no chat; no código, nas pastas e nos arquivos continua `padroes/`, `padrao.json` (seção completa: "Estilo, nunca padrão, no dashboard").
+"estilo Amanda" = pasta `amanda-dinamico`; "Amanda 2" = pasta `amanda`; "Shelby Sapp (TikTok)" = `topo-livre`; "Elegante" = `basico`; "Narrado" = `produzido`; "Tutorial Caderno" = `tutorial-caderno` (`padrao.json` → `apresentacao.nome`; as pastas não mudam). "Padrão amanda" no texto antigo é a pasta `amanda` (o Amanda 2), nunca o estilo Amanda. **"Estilo", nunca "padrão", em tudo que ela lê** (páginas, avisos do motor, janelas) e no chat; no código, nas pastas e nos arquivos continua `padroes/`, `padrao.json` (seção completa: "Estilo, nunca padrão, no dashboard").
 
 ## O motor do estilo Amanda não se mexe (obrigatório)
 

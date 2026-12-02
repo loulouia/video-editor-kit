@@ -46,6 +46,11 @@
             "type": "command",
             "command": "cd \"$CLAUDE_PROJECT_DIR\" && sh motor/python.sh -I motor/legenda_livre.py conferir --hook",
             "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && sh motor/python.sh -I motor/pedidos.py --hook",
+            "timeout": 30
           }
         ]
       }

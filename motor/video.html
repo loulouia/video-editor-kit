@@ -407,6 +407,23 @@ main{max-width:1500px;margin:0 auto;padding:4px 32px 140px}
    desenhada pequena, o navegador arredondava a largura das letras e a quebra das linhas podia sair diferente do vídeo;
    o movimento das palavras (px) também fica na proporção do vídeo */
 .lsp-full{position:absolute;left:calc(50% - 28.125cqh);top:0;width:1080px;height:1920px;transform-origin:0 0;transform:scale(var(--tk,.228));pointer-events:none;z-index:1}
+/* MODO CADERNO (Tutorial Caderno, 2026-12-02): a folha creme por cima do vídeo dela, com a janela do quadro de cima;
+   tudo em 1080×1920 (as contas do motor/caderno.py, servidor -> cadernos_padroes), reduzido inteiro como a legenda */
+.ph.ph-cad .ph-vid{transform:translateY(calc(var(--cad-dy,0) / 1920 * -100%))}
+.cad-full{font-family:'CadInter','Inter',sans-serif;overflow:hidden}
+.cad-pano{position:absolute;left:0;width:1080px;background:var(--cad-f)}
+.cad-jan{position:absolute;left:0;width:1080px;overflow:hidden;background:var(--cad-f)}
+.cad-lousa{position:absolute;left:0;width:1080px;height:1920px;will-change:transform}
+.cad-folha{position:absolute;width:1080px;height:1920px}
+.cad-full .it{position:absolute;white-space:nowrap;text-transform:uppercase;font-weight:600}
+.cad-full .pil{position:absolute;white-space:nowrap;background:var(--cad-t);color:var(--cad-f);border-radius:999px;padding:11px 24px;text-transform:uppercase;font-weight:600}
+.cad-full .ch,.cad-full .marcas{position:absolute;left:0;top:0}
+.cad-full .mao{position:absolute;font-family:'CadMao',cursive;white-space:nowrap;padding:.1em .35em .2em 0;transform-origin:left center;-webkit-text-stroke:var(--cad-mg,1.4px) currentColor}
+.cad-full .mao span{display:inline-block}
+.cad-tit{position:absolute;width:875px;line-height:1.22;font-weight:400;text-transform:none}
+.cad-tit .i{font-family:'CadSerifa',serif;font-style:italic;font-size:var(--pxi);line-height:.8}
+.cad-rod{position:absolute;font-weight:500;letter-spacing:.01em}
+.cad-full .estrela{position:absolute}
 .lsp b.pw{display:inline-block;font-weight:inherit}
 .lsp-r{white-space:nowrap}
 .lsp-img{position:absolute;top:0;height:100cqh;width:56.25cqh;left:calc(50% - 28.125cqh);z-index:1;pointer-events:none}
@@ -1080,6 +1097,11 @@ main.sai{animation:sai .23s ease-in forwards}
 .aj-vbts button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .aj-rolo{flex:1;overflow-x:auto;overflow-y:hidden;position:relative;scrollbar-width:thin}
 .aj-faixas{position:relative}
+.aj-in{width:100%;box-sizing:border-box;border:1px solid var(--linha2);border-radius:10px;padding:7px 10px;font:inherit;font-size:13px;margin:3px 0;background:#fff}
+.aj-fg{border-left:2px solid var(--linha2);padding-left:10px;margin:6px 0 10px}
+.aj-fm{display:flex;align-items:center;gap:8px;margin:4px 0}.aj-fm b{font-size:12.5px;min-width:86px}.aj-fm .aj-in{flex:1;margin:0}
+.aj-ft{font-variant-numeric:tabular-nums;font-size:12.5px;cursor:pointer;text-decoration:underline}
+.aj-lk{border:0;background:none;color:var(--tinta3);font:inherit;font-size:12.5px;cursor:pointer;text-decoration:underline;padding:2px 4px}
 .aj-rg{position:relative;height:30px;padding-top:4px;box-sizing:border-box;font-size:10.5px;color:var(--tinta2);border-bottom:1px solid var(--linha2);margin-bottom:6px;cursor:pointer}
 .aj-rg span{position:absolute;top:3px;transform:translateX(-50%);white-space:nowrap}
 .aj-tr{position:relative;height:21px;margin:3px 0;border-radius:9px;background:rgba(20,20,20,.035)}
@@ -1620,6 +1642,9 @@ function abaPlano(c, r) {
     // as palavras-chave têm o cartão próprio "Palavras em destaque" (2026-11-19): saem dos Opcionais (a resposta continua lá)
     if (q.id === 'opcionais' && !P.legado && !(q.opcoes || []).some(o => !OPC_PROPRIOS.includes(o.id))) return;
     if (q.id === 'musica' && !P.legado && /pasta de músicas|toque no ▶/.test(q.explica || '')) q.explica = 'com música: escolha uma da sua biblioteca ou envie a sua';
+    // filtro sem nenhuma opção (as miniaturas não saíram no computador dela): nunca vazio e obrigatório; entra o Original,
+    // já marcado (Amanda, 2026-12-02: "não dá opção de nenhum filtro e não deixa avançar")
+    if (q.id === 'filtro' && !P.legado && !(q.opcoes || []).length) { q.opcoes = [{id: 'original', texto: 'Original'}]; if (q.resposta == null) q.resposta = 'original'; }
     if (q.id === 'musica' && !P.legado && !(q.opcoes || []).some(o => o.id === 'com')) q.opcoes = [(q.opcoes || [])[0] || {id: 'sem', texto: 'Sem música'}, {id: 'com', texto: 'Com música'}].concat((q.opcoes || []).slice(1));
     itens.push([q.id, num => {
     const varios = q.tipo === 'varios', resp = q.resposta;
@@ -1664,6 +1689,9 @@ function abaPlano(c, r) {
   if (!P.legado && livrePL(P)) LIVRE_ITENS.forEach(k => itens.push(['l_' + k, n => livreCard(P, k, n, AUTO)]));
   if (!P.legado) itens.push(['v_destaque', n => destaqueCard(P, n, AUTO)], ['v_efeitos', n => efeitosCard(P, n, AUTO)]);
   if (!P.legado && !livrePL(P)) itens.push(['v_zooms', n => zoomsCard(P, n, AUTO)]);      // no sem estilo é o item dele
+  if (!P.legado && cadPL(P)) itens.push(['midias', n => `<div class="esc ent"><h4>${n} · Fotos e vídeos no seu vídeo?</h4><span class="salvo on">✓ salvo</span>
+    <div class="ex">Neste estilo a folha embaixo de você mostra um esquema que eu desenho pela sua fala, com círculos e notas à mão. Não entram fotos nem vídeos.</div>
+    <div class="esc-ops"><div class="esc-op on desl"><span>Esquema na folha, sem fotos e vídeos</span></div></div></div>`]);
   if (!P.legado) itens.push(['v_cores', n => coresCard(P, n, AUTO)], ['v_fonte', n => fonteCard(P, n, AUTO)], ['v_peso', n => pesoCard(P, n, AUTO)], ['v_tamanho', n => tamanhoCard(P, n, AUTO)], ['v_movimento', n => movimentoCard(P, n, AUTO)], ['v_velocidade', n => velocidadeCard(P, n, AUTO)]);
   if (!P.legado) itens.push(['v_lugar', n => lugarCard(P, n, AUTO)]);    // lugar da legenda (2026-12-01): todo estilo e o sem estilo
   itens.sort((a, b) => ordemEsc(a[0], P) - ordemEsc(b[0], P));     // a mesma ordem em todo vídeo (ORDEM_ESC)
@@ -1805,6 +1833,8 @@ const ICO_AJUSTES = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none"
 // plano.py já leem). O estilo que não tem (o Amanda e o narrado: config.tem_palavras_destaque, enviado em
 // destaque_padroes) mostra o cartão com "Este estilo não tem palavras em destaque", sem dar pra marcar.
 const temDestaque = P => !livrePL(P) && !!(V.destaque_padroes || {})[padraoPL(P)];
+// modo caderno (Tutorial Caderno, 2026-12-02): a folha é um esquema que o Claude desenha pela fala — sem fotos e vídeos
+const cadPL = P => !livrePL(P) && (V.cadernos_padroes || {})[padraoPL(P)];
 const opcQ = P => (P.perguntas || []).find(q => q.id === 'opcionais' && (!q.padrao || q.padrao === padraoPL(P)));
 const destaquePL = P => { const q = opcQ(P); return temDestaque(P) && !!q && (q.resposta || []).includes('palavras_chave'); };
 // ZOOMS DINÂMICOS EM TODO ESTILO (Amanda, 2026-11-19: "precisa aparecer sempre no dashboard, se o padrão selecionado não
@@ -1824,7 +1854,7 @@ function zoomsCard(P, num, AUTO) {
   const t = zoomsTipo(P), v = zoomVal(P), pode = t !== 'nao';
   const op = (k, txt, mk) => `<div class="esc-op ${mk ? 'on' : ''} ${pode ? '' : 'desl'} ${AUTO ? 'auto' : ''}"${pode && !AUTO ? ` data-zoom="${k}"` : ''}><span>${txt}</span></div>`;
   let ex, ops;
-  if (t === 'nao') { ex = 'Este estilo não tem zoom (o vídeo é só a sua voz com as imagens).'; ops = op('estilo', 'Com zooms', false) + op('sem', 'Sem zoom', true); }
+  if (t === 'nao') { ex = cadPL(P) ? 'Este estilo não tem zoom (você aparece inteira no quadro de cima).' : 'Este estilo não tem zoom (o vídeo é só a sua voz com as imagens).'; ops = op('estilo', 'Com zooms', false) + op('sem', 'Sem zoom', true); }
   else if (t === 'sempre') {
     ex = 'Com zooms: zoom em cada corte e zoom animado nas frases longas, do jeito deste estilo. Sem zoom: o vídeo todo sem zoom.';
     ops = op('estilo', 'Com zooms', v !== 'sem') + op('sem', 'Sem zoom', v === 'sem');
@@ -2206,6 +2236,7 @@ function lugarCard(P, num, AUTO) {
     ${d && !AUTO ? `<button class="tam-volta lug-volta">Voltar pro lugar de partida</button>` : ''}`;
   return `<div class="esc ent lugar"><h4>${num} · Lugar da legenda</h4><span class="salvo ${tem ? 'on' : ''}">✓ salvo</span>
     <div class="ex">${!tem ? 'Neste vídeo a legenda tem o lugar do estilo.' : ac ? 'Onde a legenda fica no vídeo todo. A legenda continua igual; Cima e Baixo só empurram o bloco inteiro aos pouquinhos. Ela nunca cobre o seu rosto nem as imagens, nem sai da área segura do Instagram (no momento em que não couber acima da cabeça, ela fica embaixo do queixo). Acima da cabeça, o Baixo pode descer por cima do cabelo e para antes da testa. A prévia do celular mostra na hora.'
+      : cadPL(P) ? 'A legenda fica no quadro de cima, embaixo de você. Cima e Baixo só empurram o bloco inteiro aos pouquinhos, sem sair do quadro. A prévia do celular mostra na hora.'
       : 'Neste estilo só a sua voz aparece. A legenda continua igual; Cima e Baixo só empurram o bloco inteiro aos pouquinhos, sem sair da área segura do Instagram. A prévia do celular mostra na hora.'}</div>
     ${ac ? `<div class="esc-ops">${op('baixo', 'Embaixo do queixo')}${op('acima', 'Acima da cabeça')}</div>` : ''}${ctl}</div>`;
 }
@@ -2282,11 +2313,47 @@ function amostraQuadro(el, t) {
   if (dy && ph) { const px = vis ? dy / 100 * ph.clientHeight : 0;
     ph.querySelectorAll('.lsp, .lsp-img, .ph-leg, .lbp').forEach(x => { const pp = x.closest('.lsp-full') ? (vis ? dy / 100 * 1920 : 0) : px, v = pp ? `0 ${pp.toFixed(1)}px` : ''; if (x.style.translate !== v) x.style.translate = v; }); }
 }
+// MODO CADERNO no celular: o título na lousa até o fim do tempo do título; a lousa arrastada como um dedo no touch até
+// a folha de exemplo (as 3 fases do motor/caderno.py -> arrastos_lousa); o círculo de caneta desenhado aos poucos e a
+// palavra à mão escrita da esquerda pra direita. Os tempos andam com o vídeo do celular (ciclo de PV_CICLO).
+const CAD_PV = {antes: .35, circ: 6.0, mao: 7.4};      // o arrasto começa logo antes do fim do título (PV_TIT)
+function cadernoQuadro(el, t) {
+  const ox = +el.dataset.ox, L = +el.dataset.l, [da, db, dc] = (el.dataset.arr || '.16,.5,.26').split(',').map(Number);
+  const pux = +el.dataset.pux || .07, pas = +el.dataset.pas || .035, t0 = PV_TIT - CAD_PV.antes;
+  const pin = x => x * x, pout = x => 1 - Math.pow(1 - x, 3), sio = x => -(Math.cos(Math.PI * x) - 1) / 2;
+  const xa = -ox * pux, xb = -ox - Math.min(60, ox * pas), x1 = -ox;
+  let x = 0;
+  if (t >= t0 + da + db + dc) x = x1;
+  else if (t >= t0 + da + db) x = xb + (x1 - xb) * sio((t - t0 - da - db) / dc);
+  else if (t >= t0 + da) x = xa + (xb - xa) * pout((t - t0 - da) / db);
+  else if (t >= t0) x = xa * pin((t - t0) / da);
+  const lz = el.querySelector('.cad-lousa'); if (lz) { const tr = `translateX(${x.toFixed(1)}px)`; if (lz.style.transform !== tr) lz.style.transform = tr; }
+  const k = el.querySelector('.cad-k'); if (k) k.setAttribute('stroke-dashoffset', (L * (1 - sio(clp((t - CAD_PV.circ) / .6)))).toFixed(1));
+  const m = el.querySelector('.cad-mao'); if (m) { const p = clp((t - CAD_PV.mao) / .6); m.style.clipPath = `inset(0 ${((1 - p) * 100).toFixed(1)}% 0 0)`; m.style.opacity = p > 0 ? 1 : 0; }
+  // a legenda não aparece enquanto o título está na lousa (como o vídeo)
+  const ph = el.closest('.ph'); if (ph) ph.querySelectorAll('.leg-full').forEach(x => { const o = t < PV_TIT ? '0' : ''; if (x.style.opacity !== o) x.style.opacity = o; });
+}
+function cadernoPrevia(P, CD, titulo) {
+  const ws = (titulo || '').replace(/^[“"]|[”"]$/g, '').trim().split(/\s+/).filter(Boolean);
+  const tit = ws.map((w, i) => i === ws.length - 1 && ws.length > 1 ? `<span class="i">${esc(w)}</span>` : esc(w.toUpperCase())).join(' ');
+  const R = CD.rodape;
+  return `<style>@font-face{font-family:'CadInter';src:url('${CD.fontes.inter}');font-weight:100 900}@font-face{font-family:'CadSerifa';src:url('${CD.fontes.serifa}');font-style:italic}@font-face{font-family:'CadMao';src:url('${CD.fontes.mao}')}</style>
+    <div class="lsp-full cad-full" data-mv="caderno" data-ciclo="${PV_CICLO}" data-ox="${CD.ox}" data-l="${CD.L}" data-arr="${CD.arrasto.join(',')}" data-pux="${CD.puxada}" data-pas="${CD.passa}"
+      style="--cad-f:${CD.fundo};--cad-t:${CD.tinta};--cad-mg:${CD.mao_grossura}px;color:${CD.tinta}">
+      <div class="cad-pano" style="top:0;height:${CD.qt}px"></div><div class="cad-pano" style="top:${CD.qb}px;height:${1920 - CD.qb}px"></div>
+      <div class="cad-jan" style="top:${CD.qb}px;height:${CD.jan_b - CD.qb}px"><div class="cad-lousa" style="top:${-CD.qb}px">
+        ${tit ? `<div class="cad-tit" style="left:${CD.titulo.x}px;top:${CD.titulo.y}px;font-size:${CD.titulo.px}px;--pxi:${CD.titulo.pxi}px">${tit}</div>` : ''}
+        <div class="cad-folha" style="left:${CD.ox}px;top:0">${CD.folha}</div></div></div>
+      ${CD.estrela}
+      <div class="cad-rod" style="left:${R.x}px;top:${R.y}px;font-size:${R.px}px">${esc(R.esq)}</div><div class="cad-rod" style="right:${R.x}px;top:${R.y}px;font-size:${R.px}px">${esc(R.dir)}</div>
+    </div>`;
+}
 function mvQuadro(el, t) {
   // cada palavra pode trazer o próprio tempo (prévia do celular): data-c0 = começo da legenda dela, data-t0 = a palavra,
   // data-t1 = fim da legenda. Sem tempo (amostras dos cartões), o ciclo antigo de 4,6 s.
   const modo = el.dataset.mv, ws = [...el.querySelectorAll('.pw')];
   if (modo === 'amostra') { amostraQuadro(el, t); return; }
+  if (modo === 'caderno') { cadernoQuadro(el, t); return; }
   // a legenda termina de sair ANTES da seguinte entrar (como o motor: saída de 0,32 s terminando no fim do clip) —
   // nunca duas legendas ao mesmo tempo na tela (Amanda, 2026-11-14: "deu overlap nas legendas")
   const fimDe = w => w.dataset.t1 != null ? +w.dataset.t1 - 0.32 : 3.7, saiDe = w => seda(clp((t - fimDe(w)) / 0.32));
@@ -2566,11 +2633,12 @@ function previaEscolhas(P) {
   const LS = !LN && !LPP && escalarL((V.legendas_simples || {})[legPL(P)], KL);   // os outros padrões: a legenda do jeito de cada um   // padrão com legenda palavra por palavra (basico): bloco próprio
   // efeitos da legenda no celular (2026-11-19): glow e negativo marcados aparecem na legenda da prévia, como no vídeo
   const EFv = efeitosDe(P), phEf = (EFv.glow && opcMarcada(P, 'glow') && !LPP ? ' ph-glow' : '') + (EFv.negativo && opcMarcada(P, 'efeito_negativo') ? ' ph-neg' : '');
-  return `<div class="ph${phEf}" style="${img ? `background-image:url('${img}')` : ''}">${vsrc ? `<video class="ph-vid" src="${arq(vsrc)}" autoplay muted loop playsinline
-      onloadedmetadata="if(window.__phZera){window.__phZera=false;window.__phT=0}else if(window.__phT)this.currentTime=window.__phT;this.muted=!window.__phSom;phVel(this)" ontimeupdate="phVel(this);if(this.isConnected&&!window.__phZera)window.__phT=this.currentTime"></video>` : ''}${LN ? '' : amostraHTML(P)}${IG()}${LN ? '' : '<span class="ph-amo-tag"></span>'}
+  const CD = cadPL(P);      // modo caderno: a folha creme por cima, o vídeo dela só na janela de cima (cadernoPrevia)
+  return `<div class="ph${phEf}${CD ? ' ph-cad' : ''}" style="${img ? `background-image:url('${img}')` : ''}${CD ? `;--cad-dy:${CD.dy}` : ''}">${vsrc ? `<video class="ph-vid" src="${arq(vsrc)}" autoplay muted loop playsinline
+      onloadedmetadata="if(window.__phZera){window.__phZera=false;window.__phT=0}else if(window.__phT)this.currentTime=window.__phT;this.muted=!window.__phSom;phVel(this)" ontimeupdate="phVel(this);if(this.isConnected&&!window.__phZera)window.__phT=this.currentTime"></video>` : ''}${CD ? cadernoPrevia(P, CD, titulo) : ''}${LN || CD ? '' : amostraHTML(P)}${IG()}${LN || CD ? '' : '<span class="ph-amo-tag"></span>'}
       <span class="ph-pill">${LN ? 'Ritmo do estilo · as imagens do vídeo vêm de cada assunto' : 'Seu vídeo' + (dur ? ' · ' + fmt(dur) : '')}</span>
       <div class="ph-mv" data-ciclo="${PV_CICLO}" data-mv="${P.legado ? '' : (P.movimento || 'suave')}">
-      ${fontePV(P, `${LN ? '' : titulo && (gTit(P).encher) ? titEncher(gTit(P), titulo, famV, ctx, cl('texto'), P, gq && gq.subtitulo) : titulo ? `<div class="ph-tit ${cl('texto')}" style="font-family:${famV},'Inter',sans-serif;color:${ctx};${(() => { const g = gTit(P);
+      ${fontePV(P, `${LN || CD ? '' : titulo && (gTit(P).encher) ? titEncher(gTit(P), titulo, famV, ctx, cl('texto'), P, gq && gq.subtitulo) : titulo ? `<div class="ph-tit ${cl('texto')}" style="font-family:${famV},'Inter',sans-serif;color:${ctx};${(() => { const g = gTit(P);
         return (g.px ? `--g-px:${g.px};` : '') + (g.lados != null ? `--g-lados:${g.lados};` : '') + (g.esq != null ? `--g-esq:${g.esq};` : '') + (g.dir != null ? `--g-dir:${g.dir};` : '') + (g.topo != null ? `--g-topo:${g.topo};` : '')
           + (g.entrelinha ? `--g-lh:${g.entrelinha};` : '') + `--g-fw:${g.peso || 800};` + (g.espacamento != null ? `--g-ls:${g.espacamento}em;` : '') + (g.maiusculas ? 'text-transform:uppercase;' : ''); })()}">${esc(titulo.replace(/^[“"]|[”"]$/g, '')).split(' ').map(w => `<span class="pw" data-g="t" data-t1="${PV_TIT}" data-txt="${w}">${w}</span>`).join(' ')}</div>` : ''}
       ${LN || LPP ? '' : LS ? legSimplesPrevia(P, LS, famV, ctx, cds, Q) : amostra.length >= 2 ? `<div class="ph-leg" style="font-family:${famV},'Inter',sans-serif">
@@ -3155,7 +3223,8 @@ const nomeEstilo = o => ((V.estilos_info || {})[o.id] || {}).nome || o.texto;   
 const padraoPL = P => { const q = (P.perguntas || []).find(q => q.id === 'padrao'); return q ? q.resposta : V.projeto.padrao; };
 const valePL = P => { const p = padraoPL(P), l = legPL(P), sem = livrePL(P);
   // sem estilo: as perguntas da legenda (efeitos de legenda) são as do estilo da legenda escolhido; o resto, do sistema
-  return q => !q.padrao || (sem && LEG_PERGUNTAS.includes(q.id) ? q.padrao === l : q.padrao === p); };
+  const cad = cadPL(P);      // modo caderno: a pergunta Fotos e vídeos não vale (a folha é o esquema; cartão próprio, cadernoMidiasCard)
+  return q => !(cad && q.id === 'midias') && (!q.padrao || (sem && LEG_PERGUNTAS.includes(q.id) ? q.padrao === l : q.padrao === p)); };
 // SEM ESTILO (Amanda, 2026-11-19; motor/sem_estilo.py): ela escolhe item por item (legenda, zooms dinâmicos, layout) e o
 // resto segue o sistema. Por dentro a pergunta do estilo fica com a BASE do sistema (as perguntas, filtros e a velocidade
 // são as dela); a legenda e a fonte da prévia vêm do estilo da legenda escolhido (legPL).
@@ -3166,7 +3235,8 @@ const LIVRE_ITENS = ['zooms', 'layout'];
 const faltaLivreItem = (P, k) => { const L = P.livre || {};
   return k === 'zooms' ? typeof L.zooms !== 'boolean' : !SEMEST().layouts.some(o => o.codigo === L.layout); };
 const faltaLivre = P => livrePL(P) ? LIVRE_ITENS.filter(k => faltaLivreItem(P, k)).length : 0;
-const faltaPL = P => faltaLivre(P) + (P.perguntas || []).filter(valePL(P)).filter(q => (q.tipo !== 'varios' && q.resposta == null)
+// pergunta sem nenhuma opção nunca conta como falta: ela não teria o que clicar (filtro vazio, 2026-12-02)
+const faltaPL = P => faltaLivre(P) + (P.perguntas || []).filter(valePL(P)).filter(q => (q.tipo !== 'varios' && q.resposta == null && (q.opcoes || []).length)
   || (q.id === 'musica' && q.resposta === 'com' && !q.arquivo)
   || (q.opcoes || []).some(o => o.escrever && q.resposta === o.id && !(q.texto || '').trim())).length;
 const nComentPL = P => Object.keys(P.notas || {}).length + (P.geral ? 1 : 0);
@@ -4367,7 +4437,13 @@ function ajFaixas() {
     : b0(0, 4, '', '+ título', S.k === 'titulo', false, `onclick="ajSel({k:'titulo'})"`, 'background:transparent;border:1.5px dashed var(--linha2);color:var(--tinta3)');
   const TT = ajTempos();
   // todo momento do vídeo aparece aqui — também a tela preta e "só você falando" — pra ela poder trocar o jeito ou pôr mídia
-  const img = AJ.trechos.map(t => {
+  // MODO CADERNO (Tutorial Caderno, 2026-12-02): a faixa Imagens vira Folhas — um bloco por folha, clique pra mexer no
+  // esquema e nas marcas à mão (ajInspFolha); entra no vídeo no Salvar e refazer (ajuste.py -> tipo "folha")
+  if (AJ.caderno) { const nm = document.querySelector('.aj-nomes > div:nth-child(3)'); if (nm && nm.textContent !== 'Folhas') nm.textContent = 'Folhas'; }
+  const img = AJ.caderno ? AJ.caderno.map(F0 => { const F = ajFolha(F0.n);
+      const raiz = ((F.esquema || {}).raiz) || 'folha';
+      return b(F.de, F.ate, 'pux', '📝 ' + esc(raiz), S.k === 'folha' && S.n === F0.n, !!ajUlt('folha', {n: F0.n}), `onclick="ajSel({k:'folha',n:${F0.n}})"`); }).join('')
+    : AJ.trechos.map(t => {
     const m = t.midias[0], rs = ajNoRasc(x => x.i === t.i && ['midia', 'jeito', 'inteira', 'tempo', 'caixa', 'midia_sua', 'mov_foto'].includes(x.tipo)).length;
     const mS = ajUlt('midia_sua', {i: t.i}), jS = ajUlt('jeito', {i: t.i});
     const [de, ate] = TT[t.i] || [t.de, t.ate];
@@ -5098,6 +5174,7 @@ function ajSel(s) {
   }
   AJsel = s;
   if (s.k === 'vid' || s.k === 'vsai') { if (!(AJt >= s.de - .01 && AJt < s.ate)) { ajMsg({viva: 'pause'}); ajIr(s.de + .02); } ajFaixas(); ajInspetor(); return; }
+  if (s.k === 'folha') { const F = ajFolha(s.n); if (!(AJt >= F.de - .01 && AJt < F.ate)) { ajMsg({viva: 'pause'}); ajIr(F.de + .05); } ajFaixas(); ajInspetor(); return; }
   const t = s.k === 'vazio' ? s.de : s.k === 'img' ? AJ.trechos.find(x => x.i === s.i).de : s.k === 'leg' ? AJ.legendas[s.n].de : s.k === 'zoom' || s.k === 'sons' ? (s.t != null ? s.t : s.de) : s.k === 'som' ? AJ.sons[s.s].t : s.k === 'titulo' ? 0.2 : null;
   if (s.t != null && (s.k === 'sons' || s.k === 'zoom')) { ajMsg({viva: 'pause'}); ajIr(s.t); }      // a linha vermelha vai pro ponto do clique
   else if (t != null && !(AJt >= t - .01 && AJt < (s.k === 'img' ? AJ.trechos.find(x => x.i === s.i).ate : s.k === 'leg' ? AJ.legendas[s.n].ate : s.k === 'zoom' || s.k === 'sons' ? s.ate : t + .5))) { ajMsg({viva: 'pause'}); ajIr(t + 0.05); }
@@ -5242,10 +5319,55 @@ function ajZoomDoPedaco(S) {
     <div class="rot">Zoom animado</div><div class="aj-pills">${['sem', 'in', 'out'].map(k => `<button class="${an === k ? 'on' : ''}" onclick="${zp(c, k)}">${{sem: 'sem', in: 'zoom in', out: 'zoom out'}[k]}</button>`).join('')}</div>
     ${r ? ajTag('zoom trocado', `ajTirar('zoom',{de:${p.de}})`) : ''}`;
 }
+// a folha como está agora: a do vídeo com a mudança dela por cima (rascunho "folha")
+function ajFolha(n) { const F0 = (AJ.caderno || []).find(x => x.n === n) || {}, r = ajUlt('folha', {n});
+  return JSON.parse(JSON.stringify(Object.assign({}, F0, r ? {esquema: r.esquema, marcas: r.marcas, de: r.de, ate: r.ate} : {}))); }
+const AJ_MARCA = {circulo: 'Círculo', sublinhado: 'Sublinhado', seta: 'Seta', mao: 'Escrita à mão'};
+function ajFolhaAlvos(F) { const E = F.esquema || {galhos: []}, out = [['raiz', E.raiz || 'palavra principal']];
+  (E.galhos || []).forEach((g, gi) => { out.push([`g${gi + 1}`, g.texto || `galho ${gi + 1}`]);
+    (g.itens || []).forEach((it, k) => out.push([`g${gi + 1}.${k + 1}`, it])); });
+  return out; }
+async function ajFolhaMudar(n, fn) {
+  const F = ajFolha(n); if (!F.esquema) return;
+  fn(F);
+  F.esquema.galhos = (F.esquema.galhos || []).filter(g => (g.texto || '').trim() || (g.itens || []).length).slice(0, 3);
+  F.marcas = (F.marcas || []).filter(m => m.tipo === 'mao' ? (m.texto || '').trim() : m.tipo === 'seta' || ajFolhaAlvos(F).some(a => a[0] === m.alvo))
+    .sort((a, b) => a.t - b.t);
+  await ajPor({tipo: 'folha', n, esquema: F.esquema, marcas: F.marcas, de: F.de, ate: F.ate});
+  ajInspetor();
+}
+function ajInspFolha(el, n) {
+  const F = ajFolha(n), E = F.esquema, r = ajUlt('folha', {n}), T = +AJt.toFixed(2);
+  if (!E) { el.innerHTML = `<div class="rot">Folha · ${fmt(F.de)} – ${fmt(F.ate)}</div><p class="tm">Esta folha foi feita do jeito antigo. Pra mudar, deixe um comentário pro Claude ao lado.</p>`; return; }
+  const alvos = ajFolhaAlvos(F);
+  const gal = (E.galhos || []).map((g, gi) => `<div class="aj-fg"><input class="aj-in" value="${esc(g.texto || '')}" placeholder="galho ${gi + 1}"
+      onchange="ajFolhaMudar(${n}, F => F.esquema.galhos[${gi}].texto = this.value.trim())">
+    <textarea class="aj-in" rows="3" placeholder="um item por linha (até 3)" onchange="ajFolhaMudar(${n}, F => F.esquema.galhos[${gi}].itens = this.value.split('\\n').map(x => x.trim()).filter(Boolean).slice(0, ${(E.galhos || []).length > 2 ? 3 : 6}))">${esc((g.itens || []).join('\n'))}</textarea>
+    <button class="aj-lk" onclick="ajFolhaMudar(${n}, F => F.esquema.galhos.splice(${gi}, 1))">tirar este galho</button></div>`).join('');
+  const marcas = (F.marcas || []).map((m, k) => `<div class="aj-fm"><b>${AJ_MARCA[m.tipo] || m.tipo}</b>
+      ${m.tipo === 'mao' ? `<input class="aj-in" value="${esc(m.texto || '')}" onchange="ajFolhaMudar(${n}, F => F.marcas[${k}].texto = this.value.trim())">`
+        : m.tipo === 'seta' ? '' : `<select class="aj-in" onchange="ajFolhaMudar(${n}, F => F.marcas[${k}].alvo = this.value)">${alvos.map(([id, tx]) => `<option value="${id}" ${id === m.alvo ? 'selected' : ''}>${esc(tx)}</option>`).join('')}</select>`}
+      <span class="aj-ft" onclick="ajIr(${m.t})" title="ir pra esse momento">${fmt(m.t)}</span>
+      <button class="aj-lk" onclick="ajFolhaMudar(${n}, F => F.marcas[${k}].t = Math.min(Math.max(${T}, F.de), F.ate - .3))" title="a marca entra no ponto da linha vermelha">pra agulha</button>
+      <button class="aj-lk" onclick="ajFolhaMudar(${n}, F => F.marcas.splice(${k}, 1))" aria-label="tirar a marca">✕</button></div>`).join('');
+  const dentro = T >= F.de && T < F.ate;
+  el.innerHTML = `<div class="rot">Folha · ${fmt(F.de)} – ${fmt(F.ate)}${r ? ` <span class="aj-mudou">você mudou · <a href="#" onclick="ajTirar('folha',{n:${n}});return false">voltar ao de antes</a></span>` : ''}</div>
+    <div class="rot">Palavra principal</div><input class="aj-in" value="${esc(E.raiz || '')}" onchange="ajFolhaMudar(${n}, F => F.esquema.raiz = this.value.trim() || F.esquema.raiz)">
+    <div class="rot">Galhos e itens</div>${gal}${(E.galhos || []).length < 3 ? `<button class="aj-lk" onclick="ajFolhaMudar(${n}, F => F.esquema.galhos.push({texto: 'novo galho', itens: []}))">+ galho</button>` : ''}
+    <div class="rot">Marcas à mão</div>${marcas || '<p class="tm">Nenhuma marca nesta folha.</p>'}
+    <div class="aj-pills">${dentro ? `<button onclick="ajFolhaMudar(${n}, F => F.marcas.push({t: ${T}, tipo: 'circulo', alvo: '${(alvos[1] || alvos[0])[0]}'}))">+ círculo aqui</button>
+      <button onclick="ajFolhaMudar(${n}, F => F.marcas.push({t: ${T}, tipo: 'sublinhado', alvo: '${(alvos[2] || alvos[0])[0]}'}))">+ sublinhado aqui</button>
+      <button onclick="ajFolhaMudar(${n}, F => F.marcas.push({t: ${T}, tipo: 'mao', texto: 'anotação', x: 520, y: 1580, px: 70}))">+ escrita à mão aqui</button>`
+      : '<p class="tm">Pra pôr uma marca nova, leve a linha vermelha pra dentro desta folha.</p>'}</div>
+    <div class="aj-pills"><button onclick="ajFolhaMudar(${n}, F => F.de = Math.min(${T}, F.ate - .8))">a folha começa na agulha</button>
+      <button onclick="ajFolhaMudar(${n}, F => F.ate = Math.max(${T}, F.de + .8))">a folha termina na agulha</button></div>
+    <p class="tm">As mudanças da folha entram no vídeo quando você clicar em <b>Salvar e refazer</b>. O lugar de cada coisa na folha eu acerto sozinho.</p>`;
+}
 function ajInspetor() {
   const el = document.getElementById('aj-ins'), S = AJsel; if (!el) return;
   ajLixo();
   if (S && S.k === 'vazio') { ajInspVazio(el, S); return; }
+  if (S && S.k === 'folha') { ajInspFolha(el, S.n); return; }
   if (!S) { el.innerHTML = `<div class="rot">O que mudar</div><div class="tt">Clique num bloco da linha do tempo</div>
       <p class="tm">Vídeo, imagem, legenda, zoom, som, título ou música: o painel abre aqui. Cada mudança fica guardada e só entra no vídeo quando você clicar em <b>Salvar e refazer</b>.</p>`; return; }
   if (S.k === 'img') {

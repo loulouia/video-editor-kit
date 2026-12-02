@@ -58,7 +58,7 @@ _COM_LAYOUTS = bool(P.S.get("layouts") and "trechos" in _E)
 from config import passos_montagem
 from config import precisa_momentos
 from config import passos_cartoes
-_PASSOS = passos_montagem(P.S, _E) if (P.S.get("modo") == "narrado" or _COM_LAYOUTS) else passos_cartoes(P.S, _E, P.dir)
+_PASSOS = passos_montagem(P.S, _E) if (P.S.get("modo") in ("narrado", "caderno") or _COM_LAYOUTS) else passos_cartoes(P.S, _E, P.dir)
 for _passo in _PASSOS:
     _r = subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), _passo), P.dir])
     if _r.returncode:

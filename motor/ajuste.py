@@ -620,6 +620,9 @@ def linha(pj):
         "video": _video(P, E.get("duracao") or (W[-1]["e"] if W else 0)),
         "rascunho": a["rascunho"], "versoes": a["versoes"], "estado": a.get("estado"), "erro": a.get("erro"),
         "pede_claude": a.get("pede_claude") or [],
+        # modo caderno (2026-12-02): as folhas, pra mexer no esquema e nas marcas (faixa Folhas)
+        "caderno": [{"n": k, "de": F["de"], "ate": F["ate"], "esquema": F.get("esquema"), "marcas": F.get("marcas") or []}
+                    for k, F in enumerate((E.get("caderno") or {}).get("folhas") or [])] if P.S.get("modo") == "caderno" else None,
     }
 
 
@@ -1264,6 +1267,16 @@ def _aplicar_simples(P, rascunho):
             if E.get("titulo"):
                 E["titulo"]["ate"] = round(max(E["titulo"]["de"] + 0.8, m["ate"]), 3)
                 feitas += 1
+        elif tp == "folha" and isinstance(E.get("caderno"), dict):   # modo caderno (2026-12-02): o esquema e as marcas da folha
+            fs = E["caderno"].get("folhas") or []
+            n = m.get("n")
+            if isinstance(n, int) and 0 <= n < len(fs):
+                F = {k: v for k, v in fs[n].items() if k not in ("itens", "chaves")}    # o motor põe tudo no lugar de novo
+                for k in ("esquema", "marcas", "de", "ate"):
+                    if k in m:
+                        F[k] = m[k]
+                fs[n] = F
+                feitas += 1
         else:
             quando = m.get("de", m.get("t", m.get("t0")))
             pede.append((f"{fmt(quando)}: " if isinstance(quando, (int, float)) else "") +
@@ -1321,7 +1334,7 @@ def _remontar(P):
     _Ea = P.edicao()
     from config import passos_cartoes
     _simples = passos_cartoes(P.S, _Ea, P.dir)
-    for passo in (passos_montagem(P.S, _Ea) if (P.S.get("layouts") or P.S.get("modo") == "narrado") else _simples):
+    for passo in (passos_montagem(P.S, _Ea) if (P.S.get("layouts") or P.S.get("modo") in ("narrado", "caderno")) else _simples):
         with _medir(passo):
             r = subprocess.run(PY + [os.path.join(AQUI, passo), P.dir], capture_output=True, text=True)
         if r.returncode:
@@ -1385,7 +1398,7 @@ def previa_texto(pj):
     # cartões, narrado): o último passo "gerar…" é a camada de texto (2026-11-18: o narrado tem "layouts" e caía no errado)
     from config import passos_montagem, passos_cartoes
     _E = Q.edicao()
-    _ps = passos_montagem(Q.S, _E) if (Q.S.get("layouts") or Q.S.get("modo") == "narrado") else passos_cartoes(Q.S, _E, Q.dir)
+    _ps = passos_montagem(Q.S, _E) if (Q.S.get("layouts") or Q.S.get("modo") in ("narrado", "caderno")) else passos_cartoes(Q.S, _E, Q.dir)
     passo = next((x for x in reversed(_ps) if x.startswith("gerar")), "gerar.py")
     r = subprocess.run(PY + [os.path.join(AQUI, passo), nova], capture_output=True, text=True)
     if r.returncode:

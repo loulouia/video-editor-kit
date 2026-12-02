@@ -55,7 +55,7 @@ def perguntas_estilo(p, Sp, filtro, multi=True):
         if multi:
             q["padrao"] = p
         qs.append(q)
-    if Sp.get("modo") != "narrado" or (Sp.get("audio") or {}).get("efeitos_sonoros"):   # todo padrão (2026-11-17)
+    if (Sp.get("modo") != "narrado" or (Sp.get("audio") or {}).get("efeitos_sonoros")) and Sp.get("modo") != "caderno":   # todo padrão (2026-11-17); o caderno não tem sons
         q = {"id": "efeitos", "titulo": "Efeitos sonoros", "explica": "whoosh, pop e impacto nos momentos fortes", "tipo": "um",
              "opcoes": [{"id": "sim", "texto": "Sim"}, {"id": "nao", "texto": "Não"}], "resposta": None}
         if multi:
