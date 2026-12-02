@@ -231,5 +231,16 @@ elif cmd == "padrao":
     print(f"REFAZER: a velocidade é a da aba Escolhas pro {escolhido} — rodar motor/plano.py {sys.argv[1]} visual (grava a "
           f"velocidade pelo motor/velocidade.py) e o cortes.py de novo (os cortes continuam os mesmos). O plano detalhado, as "
           f"mídias e o storyboard já saem no padrão novo.")
+    # trocou o estilo com o vídeo já montado (Amanda, 2026-12-01, no IMG_1252: Elegante → Amanda saiu sem palavra grande e
+    # com o mapa do rosto da velocidade antiga): o passo a passo inteiro, sempre
+    print("TROCA DE ESTILO — nesta ordem: (1) cortes.py <pj> <bruto> --rascunho SEM --manter-mapas (a velocidade mudou: o "
+          "mapa do rosto e os recortes velhos têm que sair); (2) transcrever o vídeo cortado (transcrever.py <pj> "
+          "composicao/assets/aroll.mp4 aroll) e reaplicar as correções de grafia já feitas (cache/aroll.words.antes-grafia.json "
+          "× a transcrição corrigida); (3) respiros.py <pj> --aplicar; no estilo pelo tom, sincronizar.py; (4) legendas.py <pj> "
+          "--gravar e, no estilo com legenda composta (o estilo Amanda), marcar as palavras grandes e médias (|1/|2; o "
+          "storyboard recusa sem elas: config.falta_palavra_grande); (5) o plano do estilo novo no edicao.json (trechos), "
+          "sem as escolhas do Ajuste fino do estilo de antes que apontam pra tempos ou legendas velhas (zooms_forcados, "
+          "legendas_tempo, legendas_negativo, legendas_texto, palavras_chave de outro estilo) — guardar o edicao.json de antes "
+          "em cache/; (6) storyboard.py. A versão de antes fica no Ajuste fino (Versão N) e o Desistir das mudanças volta tudo.")
 else:
     sys.exit("comando: perguntas | automatico | ler | visual | padrao")

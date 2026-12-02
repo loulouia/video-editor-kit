@@ -33,10 +33,12 @@ inicios = [k for k in range(1, n) if ativo[k] and not ativo[k - 1]]       # sil�
 inicios_t = np.array([t[k] for k in inicios]) if inicios else np.array([])
 
 
-def inicio_perto(s0):
+def inicio_perto(s0, teto=None):
+    """teto: o começo da palavra seguinte (menos 0,05 s): um início de voz depois dele é o DELA, nunca desta
+    (Amanda, 2026-12-01, "a legenda está atrasada": o "deu" pegava o início do "tudo" e entrava 0,24 s depois)."""
     if not len(inicios_t):
         return None
-    perto = inicios_t[(inicios_t >= s0 - 0.2) & (inicios_t <= s0 + 0.45)]
+    perto = inicios_t[(inicios_t >= s0 - 0.2) & (inicios_t <= min(s0 + 0.45, teto if teto is not None else 1e9))]
     return float(perto[np.argmin(np.abs(perto - (s0 + 0.1)))]) if len(perto) else None
 
 
@@ -47,7 +49,7 @@ def proxima_voz(x):
     return float(t[min(k, n - 1)])
 
 
-achados = {k: inicio_perto(w["s0"]) for k, w in enumerate(W)}
+achados = {k: inicio_perto(w["s0"], W[k + 1]["s0"] - 0.05 if k + 1 < len(W) else None) for k, w in enumerate(W)}
 dif = [v - W[k]["s0"] for k, v in achados.items() if v is not None]
 atraso = float(min(0.2, max(0.0, np.median(dif)))) if dif else 0.0
 
@@ -57,8 +59,12 @@ for k, w in enumerate(W):
     s = achados[k] if achados[k] is not None else w["s0"] + atraso
     s = min(s, max(w["s0"], w["e"] - 0.05))     # o atraso estimado não passa do fim da palavra
     s = max(s, ant + (ESCADA if k else 0))       # palavras empurradas pro mesmo ponto entram uma depois da outra
-    if not ativo[idx(s)]:                       # regra mais forte: nunca em silêncio/respiro, espera a voz
-        s = proxima_voz(s)
+    if not ativo[idx(s)]:                       # regra mais forte: nunca em silêncio/respiro
+        base = max(w["s0"], ant + (ESCADA if k else 0))
+        voz_antes = [j for j in range(idx(base), idx(s)) if ativo[j]]
+        # a voz da palavra já tinha começado (o atraso a jogou no silêncio depois dela): volta pro começo dessa voz;
+        # senão (o Whisper adiantou pro silêncio antes da palavra), espera a voz
+        s = float(t[voz_antes[0]]) if voz_antes else proxima_voz(s)
     s = max(s, ant + (ESCADA if k else 0))
     movidas += abs(s - w["s0"]) > 0.02
     w["s"] = round(s, 3)

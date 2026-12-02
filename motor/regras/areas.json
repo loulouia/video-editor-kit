@@ -274,7 +274,10 @@
    "velocidade.py"
   ],
   "palavras": [],
-  "arquivo": "motor/regras/tempo.md"
+  "arquivo": [
+   "motor/regras/tempo.md",
+   "motor/regras/tempo-casos.md"
+  ]
  },
  "efeitos_visuais": {"nome": "Efeitos visuais nos quadros \"Só você falando\"", "secoes": ["Efeitos visuais no storyboard"], "arquivos": ["motor/efeitos_visuais"], "comandos": ["efeitos_visuais"], "palavras": ["bancoEfeitos", "LINK_EFEITOS", "temEfeito"], "arquivo": "motor/regras/efeitos-visuais.md"},
   "so_midia": {

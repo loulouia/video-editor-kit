@@ -58,6 +58,12 @@ if "--atualizar" not in sys.argv and _gq and _gq[0].get("resposta") == "sem" and
         ((E.get("titulo") or {}).get("linhas") or (E.get("gancho") or {}).get("texto")):
     sys.exit("PARADO: ela escolheu \"Sem título\" na aba Escolhas, mas o edicao.json tem título do começo. Tirar o \"titulo\" "
              "(e o \"gancho\") do edicao.json antes do storyboard.")
+# estilo com legenda composta sem nenhuma palavra grande (Amanda, 2026-12-01): o Claude marca antes (config.falta_palavra_grande)
+from config import falta_palavra_grande as _fpg
+if "--atualizar" not in sys.argv and _fpg(S, E):
+    sys.exit("PARADO: o estilo pede palavras grandes e médias na legenda e nenhuma foi marcada. Marcar no edicao.json → "
+             "\"legendas\" (|1 média, |2 grande, ' / ' entre grupos; PLAYBOOK §3.1 do estilo: o número, a virada e a conclusão "
+             "de cada frase, uns 10 a 15% dos blocos) e rodar o storyboard de novo.")
 # velocidade da fala (aba Escolhas, 2026-11-18; motor/velocidade.py): a escolhida (ou a do estilo) tem que estar no
 # projeto e no vídeo cortado — senão o storyboard sairia noutra velocidade que a que ela ouviu na prévia
 if _pl.get("perguntas") and not _pl.get("legado"):

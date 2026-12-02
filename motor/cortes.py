@@ -76,6 +76,39 @@ for _ins in sorted(P.p.get("insertos") or [], key=lambda x: x["t"]):
         a, b = keep[_k]
         keep[_k:_k + 1] = [(a, round(_ins["t"], 3)), (_v0, round(_v0 + _d, 3))] + ([(round(_ins["t"], 3), b)] if b > _ins["t"] else [])
 
+# PEDAÇOS NO QUADRO EXATO (Amanda, 2026-12-01, no IMG_1252: o corte dos respiros comeu o começo do "Numa", do "clica" e
+# do "Eu"): cada pedaço de imagem tem um número inteiro de quadros e a junção espera o quadro inteiro acabar; o som do
+# pedaço era mais curto e ganhava um silêncio de até 1 quadro em cada emenda. Somado (0,12 s em 23 emendas), o som do
+# vídeo cortado ficava atrasado em relação à conta do editor (to_final / para_bruto), e o corte medido no vídeo cortado
+# caía em cima do começo da palavra na gravação. Agora as pontas dos pedaços caem nos quadros da gravação (no máximo
+# meio quadro de diferença), e imagem, som e conta andam juntos. Só nos vídeos novos ou já feitos assim
+# (timeline.json -> "quadro_exato"): um vídeo em andamento do jeito antigo continua igual, sem mudar o tempo das legendas.
+try:
+    _tl_antes = json.load(open(P.path("timeline.json"), encoding="utf-8"))
+except (OSError, ValueError):
+    _tl_antes = None
+QUADRO_EXATO = _tl_antes is None or bool(_tl_antes.get("quadro_exato"))
+if QUADRO_EXATO:
+    def _fps(arq):
+        if arq is None:
+            return 30.0
+        r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=avg_frame_rate",
+                            "-of", "csv=p=0", arq], capture_output=True, text=True).stdout.strip()
+        try:
+            n_, d_ = r.split("/")
+            return float(n_) / float(d_) if float(d_) else 30.0
+        except ValueError:
+            return 30.0
+    FPS = [_fps(a_) for a_ in ARQS]
+
+    def _no_quadro(t):
+        for f_, (i0, d0) in enumerate(zip(INI, DURS)):
+            if i0 - 1e-6 <= t <= i0 + d0 + 1e-6:
+                return round(i0 + round((t - i0) * FPS[f_]) / FPS[f_], 3)
+        return t
+    keep = [(x_, y_) for x_, y_ in ((_no_quadro(a_), _no_quadro(b_)) for a_, b_ in keep) if y_ - x_ > 0.02]
+
+
 def to_final(x):
     """Tempo do bruto -> tempo final (depois dos cortes, da ordem e da aceleracao)."""
     acc = 0.0
@@ -92,10 +125,6 @@ total = sum(b - a for a, b in keep) / SPEED
 # os tempos mudaram (cortes novos, outra velocidade) e quem chamou não vai remapear (o respiros.py remapeia e passa
 # --manter-mapas): o mapa do rosto e os recortes apontam pros tempos velhos e saem — o storyboard faz o mapa rápido de
 # novo (auditoria 2026-11-17: legenda e fotos ficavam encaixadas no rosto do lugar errado)
-try:
-    _tl_antes = json.load(open(P.path("timeline.json"), encoding="utf-8"))
-except (OSError, ValueError):
-    _tl_antes = None
 if _tl_antes and ([list(k) for k in _tl_antes.get("keep", [])] != [list(k) for k in keep] or _tl_antes.get("speed") != SPEED) \
         and "--manter-mapas" not in sys.argv:
     import shutil as _sh
@@ -106,6 +135,8 @@ if _tl_antes and ([list(k) for k in _tl_antes.get("keep", [])] != [list(k) for k
     print("tempos novos: mapa do rosto e recortes velhos apagados (refeitos na montagem)")
 # o timeline.json só é gravado com o vídeo pronto (2026-11-24: falhando no meio, ficava o novo ao lado do vídeo velho)
 _TL = {"speed": SPEED, "keep": keep, "duration": round(total, 3), "words": final_words}
+if QUADRO_EXATO:
+    _TL["quadro_exato"] = True
 _acc, _ins_tl = 0.0, []
 for a, b in keep:                    # onde cada insert ficou no vídeo cortado (só quando há algum)
     if a >= REAL and a in _ID:

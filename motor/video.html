@@ -4347,7 +4347,10 @@ async function ajNota() {
   P.notas.push({t: Math.round(AJt * 10) / 10, texto: tx}); P.aprovado = null;
   document.getElementById('pnota').value = ''; await salvar({preview: P}); abaPreview(document.getElementById('conteudo'), document.getElementById('acao'));
 }
-function ajZoom(d) { AJpx = Math.max(4, Math.min(60, AJpx * (d > 0 ? 1.5 : 1 / 1.5))); ajFaixas(); ajAgulha(true); }
+// até 360 px por segundo (Amanda, 2026-12-01: "nao está deixando aumentar o zoom clicando no ícone de '+'"): o limite de
+// 60 px/s parava o + antes de dar pra ver e cortar um pedaço de 0,04 s (AJ_VID_MIN)
+const AJ_PX_MAX = 360;
+function ajZoom(d) { AJpx = Math.max(4, Math.min(AJ_PX_MAX, AJpx * (d > 0 ? 1.5 : 1 / 1.5))); ajFaixas(); ajAgulha(true); }
 function ajFaixas() {
   const D = AJdur || 1, Wt = Math.ceil(D * AJpx), px = t => t * AJpx;
   const b0 = (a, z, cls, inner, sel, rs, extra = '', st = '') => `<button class="aj-tb ${cls} ${sel ? 'sel' : ''} ${rs ? 'rs' : ''}" style="left:${px(a)}px;width:${Math.max(px(z) - px(a) - 2, 4)}px;${st}" ${extra}><span class="tx">${inner}</span></button>`;
@@ -4504,12 +4507,15 @@ function ajArrastar(ev) {
     const vz = ajVazioEm(t0); if (vz) { ajSel(vz); return; }
   }
   ev.preventDefault();
-  const divs = ajDivisoes(), mv = e => ajIr(ajImaCorte(tempo(e), divs));      // a agulha gruda nas divisões do vídeo
+  const divs = ajDivisoes(), mv = e => ajIr(ajImaCorte(tempo(e), divs, AJ_VID_MIN));      // a agulha gruda nas divisões do vídeo
   const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); };
   addEventListener('pointermove', mv); addEventListener('pointerup', up);
 }
 // ---- faixa Vídeo (Amanda, 2026-11-18): o vídeo dela separado em cada corte, editável
 let AJdiv = [], AJouvir = null;
+// o menor pedaço da faixa Vídeo (Amanda, 2026-12-01: "Ele nao me deixa cortar quando o trecho é pequeno [...] precisa ser
+// maior do que o limite implementado"): ~1 quadro; vale pra aparar pela ponta, marcar arrastando e o Cortar na agulha
+const AJ_VID_MIN = .04;
 function ajTiradas() {
   const r = (AJ.rascunho || []).filter(m => m.tipo === 'video_tirar').map(m => [+m.de, +m.ate]).sort((x, y) => x[0] - y[0]), o = [];
   for (const [a, b] of r) { if (o.length && a <= o[o.length - 1][1] + .005) o[o.length - 1][1] = Math.max(o[o.length - 1][1], b); else o.push([a, b]); }
@@ -4593,14 +4599,16 @@ function ajVidPedacos() {
 // quando eu estiver arrastando [...] mas sem travar se eu quiser soltar ela em outro lugar tbm. o mesmo vale para as mídias"):
 // a até ~8 px de uma divisão da faixa Vídeo, a agulha (e a ponta da mídia arrastada) gruda nela; mais longe, fica solta
 const ajDivisoes = () => [...new Set(ajVidPedacos().flatMap(p => [p.de, p.ate]))];
-function ajImaCorte(t, divs) {
-  let best = t, d = 8 / AJpx;
+// max (segundos): a agulha nunca é puxada de mais longe que o menor pedaço (2026-12-01), senão ela gruda na emenda e o
+// Cortar perto dela não acontece; a ponta das mídias continua com os 8 px
+function ajImaCorte(t, divs, max) {
+  let best = t, d = Math.min(8 / AJpx, max ?? Infinity);
   for (const x of divs || ajDivisoes()) { const dd = Math.abs(x - t); if (dd < d) { d = dd; best = x; } }
   return best;
 }
 // ímã: perto do começo ou do fim de uma palavra (ou de um corte), encaixa ali — nunca corta uma palavra no meio sem querer
 function ajIma(t) {
-  let best = t, d = 8 / AJpx;
+  let best = t, d = Math.min(8 / AJpx, AJ_VID_MIN);
   const c = []; (AJ.palavras || []).forEach(w => c.push(w.s, w.e)); ((AJ.video || {}).trechos || []).forEach(([a, b]) => c.push(a, b));
   for (const x of c) { const dd = Math.abs(x - t); if (dd < d) { d = dd; best = x; } }
   return best;
@@ -4613,7 +4621,7 @@ function ajArrVideo(ev, blk, vp, tempo) {
     if (!mexeu && Math.abs(e.clientX - x0) < 3) return; mexeu = true;
     const t = Math.max(a, Math.min(z, ajIma(tempo(e)))); ajIr(t);
     let p, q;
-    if (vp) { if (vp.dataset.vponta === 'ini') { p = a; q = Math.min(t, z - .1); } else { p = Math.max(t, a + .1); q = z; } }
+    if (vp) { if (vp.dataset.vponta === 'ini') { p = a; q = Math.min(t, z - AJ_VID_MIN); } else { p = Math.max(t, a + AJ_VID_MIN); q = z; } }
     else { p = Math.min(t0, t); q = Math.max(t0, t); }
     if (!ov) { ov = document.createElement('div'); ov.className = 'aj-vsel' + (vp ? ' corta' : ''); tr.appendChild(ov); }
     ov.style.left = ajVis(p) * AJpx + 'px'; ov.style.width = Math.max(2, (q - p) * AJpx) + 'px'; ov.dataset.p = p; ov.dataset.q = q;
@@ -4622,7 +4630,7 @@ function ajArrVideo(ev, blk, vp, tempo) {
     removeEventListener('pointermove', mv); removeEventListener('pointerup', up);
     if (!mexeu || !ov) { ajSel({k: 'vid', de: a, ate: z}); return; }
     const p = +(+ov.dataset.p).toFixed(3), q = +(+ov.dataset.q).toFixed(3);
-    if (q - p < .04) { ov.remove(); return; }
+    if (q - p < AJ_VID_MIN) { ov.remove(); return; }
     if (vp) { AJsel = {k: 'vsai', de: p, ate: q}; ajPor({tipo: 'video_tirar', de: p, ate: q}); }
     else ajSel({k: 'vid', de: p, ate: q, parte: true});
   };
@@ -4702,7 +4710,8 @@ async function ajDevolver(a, b) {
   AJsel = null; await ajGravar(); ajDesenhar(); toast('trecho devolvido');
 }
 async function ajDividir() {
-  const p = ajVidPedacos().find(x => !x.sai && x.de + .05 < AJt && AJt < x.ate - .05); if (!p) return;
+  const p = ajVidPedacos().find(x => !x.sai && x.de + AJ_VID_MIN < AJt && AJt < x.ate - AJ_VID_MIN);
+  if (!p) { toast('a agulha está colada na emenda · afaste um pouquinho (ou aumente o zoom no +) e corte de novo'); return; }
   AJdiv.push(+AJt.toFixed(3)); AJsel = {k: 'vid', de: +AJt.toFixed(3), ate: p.ate}; ajFaixas(); ajInspetor(); toast('cortado na agulha');
   await ajGravar(); ajDesenhar();      // o corte na agulha vira um passo do Desfazer (e o botão acende)
 }
@@ -5290,7 +5299,7 @@ function ajInspetor() {
   } else if (S.k === 'vid' || S.k === 'vsai') {
     const ws = (AJ.palavras || []).filter(w => { const m = (w.s + w.e) / 2; return m >= S.de && m < S.ate; }).map(w => w.w).join(' ');
     const novo = AJdur - ajTiradas().reduce((s, [a, b]) => s + b - a, 0);
-    const dentro = S.k === 'vid' && ajVidPedacos().some(x => !x.sai && x.de + .05 < AJt && AJt < x.ate - .05);
+    const dentro = S.k === 'vid' && ajVidPedacos().some(x => !x.sai && x.de + AJ_VID_MIN < AJt && AJt < x.ate - AJ_VID_MIN);
     el.innerHTML = S.k === 'vsai'
       ? `<div class="rot">Vídeo · ${fmt(ajVis(S.de))} – ${fmt(ajVis(S.de) + S.ate - S.de)}</div><div class="tt">Este trecho sai do vídeo</div>
         <p class="tm">${ws ? `Sai a fala: “${esc(ws)}”` : 'Sem fala neste trecho (pausa ou respiro).'}</p>

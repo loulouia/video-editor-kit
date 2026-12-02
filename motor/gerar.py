@@ -8,6 +8,7 @@ import cv2
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import Projeto, tela_segura
+import config as _c
 from config import tempo_legenda as _tempo_legenda
 
 P = Projeto(sys.argv[1])
@@ -743,7 +744,7 @@ if PP is not None:
              "  // cada palavra aparece no instante em que é falada, saindo do desfocado; as anteriores ficam\n"
              "  capLayout(sel);\n"
              "  document.querySelectorAll(sel + \" .cw\").forEach((w) => {\n"
-             f"    tl.fromTo(w, {{ opacity: 0, filter: \"blur({ent.get('desfoque_px', 0)}px)\" }}, {{ opacity: 1, filter: \"blur(0px)\", duration: {ent.get('duracao', 0.12)}, ease: \"power2.out\" }}, parseFloat(w.dataset.t));\n"
+             f"    tl.fromTo(w, {{ opacity: 0, filter: \"blur({ent.get('desfoque_px', 0)}px)\" }}, {{ opacity: 1, filter: \"blur(0px)\", duration: {ent.get('duracao', 0.12)}, ease: \"power2.out\" }}, Math.max(0, parseFloat(w.dataset.t) - {_c.legenda_entrada_antes(ent.get('duracao', 0.12))}));\n"
              "  });\n" + saida_js + "}\n")
     if TC:
         CSS_PP += ("\n.tela-cheia { position: absolute; inset: 0; background: #000; }"
@@ -933,7 +934,7 @@ function tighten(block, mainSize) {{
 {JS_PP}function kwWords(sel) {{
   document.querySelectorAll(sel + " .w").forEach((w) => {{
     tl.fromTo(w, {{ opacity: 0, y: {KE["sobe_px"]}, filter: "blur({KE["desfoque_px"]}px)" }},
-      {{ opacity: 1, y: 0, filter: "blur(0px)", duration: {KE["duracao"]}, ease: "power2.out" }}, parseFloat(w.dataset.t));
+      {{ opacity: 1, y: 0, filter: "blur(0px)", duration: {KE["duracao"]}, ease: "power2.out" }}, Math.max(0, parseFloat(w.dataset.t) - {_c.legenda_entrada_antes(KE["duracao"])}));
   }});
 }}
 document.fonts.ready.then(() => {{

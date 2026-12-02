@@ -4278,7 +4278,9 @@ def _():
     # simples primeiro (Amanda, 2026-11-22): a regra escrita e o corte sem caso especial por tipo de gravação
     assert "**Simples primeiro:**" in open(os.path.join(AQUI, "regras", "motor.md"), encoding="utf-8").read()
     _cs = open(os.path.join(AQUI, "cortes.py"), encoding="utf-8").read()
-    assert not _re.search(r"r_frame_rate|avg_frame_rate|codec_name", _cs), "o corte não escolhe caminho pelo tipo de gravação"
+    # a taxa de quadros só serve pra pôr as pontas no quadro exato (2026-12-01), um caminho só pra toda gravação
+    _cs_sem = _cs.replace(corpo(_cs, "    def _fps(arq):"), "")
+    assert not _re.search(r"r_frame_rate|avg_frame_rate|codec_name", _cs_sem), "o corte não escolhe caminho pelo tipo de gravação"
 
 
 @teste("pedidos: avançar, enviar e refazer começam com o clique na página e só andam com a confirmação no chat; cancelar volta como estava; sem vigia (Amanda, 2026-11-22)")
@@ -5293,8 +5295,8 @@ def _():
 def _():
     vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
     for x in ("const ajDivisoes = () => [...new Set(ajVidPedacos().flatMap(p => [p.de, p.ate]))];",
-              "function ajImaCorte(t, divs) {\n  let best = t, d = 8 / AJpx;",
-              "const divs = ajDivisoes(), mv = e => ajIr(ajImaCorte(tempo(e), divs));",
+              "function ajImaCorte(t, divs, max) {\n  let best = t, d = Math.min(8 / AJpx, max ?? Infinity);",
+              "const divs = ajDivisoes(), mv = e => ajIr(ajImaCorte(tempo(e), divs, AJ_VID_MIN));",
               "c1 = ajImaCorte(d0, divs), f = ajImaCorte(d0 + dur, divs);",
               "const tv = tempo(e), ti = divs ? ajImaCorte(tv, divs) : tv;"):
         assert x in vh, "Ajuste fino sem: " + x[:60]
@@ -6156,6 +6158,97 @@ def _():
     assert "A etapa 5 **sempre é oferecida**" in sk and "Seguir no Mac por agora" in sk and "A Amanda combinou o Google Drive comigo" not in sk and "O de fábrica é o **modo local**" not in sk, \
         "a configuração das clientes oferece o Drive sempre, aceita seguir no Mac e não pergunta do combinado"
 
+
+
+@teste("pedaços do vídeo cortado no quadro exato: o som não atrasa nas emendas (Amanda, 2026-12-01)")
+def _():
+    cs = open(os.path.join(AQUI, "cortes.py"), encoding="utf-8").read()
+    assert 'QUADRO_EXATO = _tl_antes is None or bool(_tl_antes.get("quadro_exato"))' in cs, "vídeo novo voltou a não cortar no quadro exato"
+    assert "round(i0 + round((t - i0) * FPS[f_]) / FPS[f_], 3)" in corpo(cs, "    def _no_quadro("), "a ponta do pedaço saiu do quadro"
+    assert '_TL["quadro_exato"] = True' in cs, "o timeline.json não marca o vídeo feito no quadro exato"
+    assert cs.index("QUADRO_EXATO =") < cs.index("def to_final(x):"), "as pontas têm que estar no quadro antes da conta do tempo"
+    # vídeo em andamento do jeito antigo (timeline sem a marca) não muda
+    assert "_tl_antes is None or" in cs
+    r = open(os.path.join(AQUI, "regras", "tempo-casos.md"), encoding="utf-8").read()
+    assert "Pedaços no quadro exato" in r and "quadro_exato" in r
+
+
+@teste("estilo Amanda nunca sai sem palavra grande, e a troca de estilo tem o passo a passo inteiro (Amanda, 2026-12-01)")
+def _():
+    import config, copy
+    S = json.load(open(os.path.join(RAIZ, "padroes", "amanda-dinamico", "padrao.json"), encoding="utf-8"))
+    L = [["frase um dois", 0, 2]] * 12
+    assert config.falta_palavra_grande(S, {"legendas": L}), "o estilo Amanda sem palavra grande voltou a passar"
+    assert not config.falta_palavra_grande(S, {"legendas": L[:-1] + [["frase um|1 dois|2", 0, 2]]})
+    assert not config.falta_palavra_grande(S, {"legendas": L[:5]}), "vídeo curto não precisa"
+    for st in ("amanda", "basico", "topo-livre", "produzido"):
+        S2 = json.load(open(os.path.join(RAIZ, "padroes", st, "padrao.json"), encoding="utf-8"))
+        assert not config.falta_palavra_grande(S2, {"legendas": L}), f"a trava das palavras grandes pegou o estilo {st}"
+    sb = open(os.path.join(AQUI, "storyboard.py"), encoding="utf-8").read()
+    assert 'if "--atualizar" not in sys.argv and _fpg(S, E):' in sb, "o storyboard voltou a montar o estilo Amanda sem palavra grande"
+    pl = open(os.path.join(AQUI, "plano.py"), encoding="utf-8").read()
+    assert "TROCA DE ESTILO" in pl and "SEM --manter-mapas" in pl and "falta_palavra_grande" in pl and "grafia" in pl
+    r = open(os.path.join(AQUI, "regras", "legenda.md"), encoding="utf-8").read()
+    assert "Palavra grande no estilo Amanda nunca falta" in r
+    assert "TROCA DE ESTILO" in open(os.path.join(AQUI, "regras", "escolhas.md"), encoding="utf-8").read()
+
+
+@teste("o menor pedaço da faixa Vídeo é ~1 quadro: aparar pela ponta, marcar arrastando e Cortar na agulha (Amanda, 2026-12-01)")
+def _():
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    assert "const AJ_VID_MIN = .04;" in vh, "o menor pedaço da faixa Vídeo mudou ou sumiu"
+    av = corpo(vh, "function ajArrVideo(")
+    assert "z - AJ_VID_MIN" in av and "a + AJ_VID_MIN" in av and "q - p < AJ_VID_MIN" in av and "z - .1" not in av and "a + .1" not in av, \
+        "aparar pela ponta voltou a deixar no mínimo 0,1 s (ela não consegue cortar pedaço pequeno)"
+    assert "x.de + AJ_VID_MIN < AJt && AJt < x.ate - AJ_VID_MIN" in corpo(vh, "async function ajDividir("), "o Cortar na agulha voltou a pedir 0,05 s"
+    assert "toast(" in corpo(vh, "async function ajDividir("), "o Cortar voltou a não fazer nada calado com a agulha na emenda"
+    assert "const AJ_PX_MAX = 360;" in vh and "Math.min(AJ_PX_MAX, AJpx" in corpo(vh, "function ajZoom("), \
+        "o + da linha do tempo voltou a parar cedo (não dá pra ver um pedaço de 0,04 s)"
+    assert "ajImaCorte(tempo(e), divs, AJ_VID_MIN)" in vh and "Math.min(8 / AJpx, AJ_VID_MIN)" in corpo(vh, "function ajIma("), \
+        "o ímã voltou a puxar a agulha de longe (ela não consegue cortar perto da emenda)"
+    r = open(os.path.join(AQUI, "regras", "ajuste-casos.md"), encoding="utf-8").read()
+    assert "AJ_VID_MIN" in r
+
+
+@teste("a legenda guardada fica na caixa em que o vídeo mostra: nada de MAIÚSCULAS na linha do tempo sem ela escolher (Amanda, 2026-12-01)")
+def _():
+    lg = open(os.path.join(AQUI, "legendas.py"), encoding="utf-8").read()
+    assert 'if tem_layouts_proprios(P.S) and "minusculas" not in L:' in lg and "L = dict(L, minusculas=True)" in lg, \
+        "o legendas.py voltou a guardar a legenda do estilo com layouts em MAIÚSCULAS (o vídeo mostra em minúsculas)"
+    gl = open(os.path.join(AQUI, "gerar_layouts.py"), encoding="utf-8").read()
+    assert 'CAP.get("minusculas", True)' in gl, "o padrão da legenda desenhada mudou: conferir o legendas.py junto"
+    import legendas_texto as _LT
+    W = [{"w": "Tudo"}, {"w": "certo"}]
+    assert _LT.fmt(W, {"minusculas": True}) == "tudo certo"
+    # com a caixa escolhida (ABC) o Projeto zera as regras do estilo: o texto guardado é o falado e o vídeo põe a caixa
+    import config
+    assert config.caixa_txt("tudo certo", "maiusculas") == "TUDO CERTO"
+    c = open(os.path.join(AQUI, "config.py"), encoding="utf-8").read()
+    assert 'self.S[k]["minusculas"] = False' in corpo(c, "class Projeto"), "a caixa escolhida voltou a não zerar as regras do estilo"
+    r = open(os.path.join(AQUI, "regras", "legenda.md"), encoding="utf-8").read()
+    assert "na caixa em que o vídeo mostra" in r
+
+
+@teste("a legenda não chega atrasada: a palavra surge um tiquinho antes da fala e nunca pega o começo da seguinte (Amanda, 2026-12-01)")
+def _():
+    import config
+    assert 0.03 <= config.LEGENDA_ENTRADA_ANTES <= 0.1, "a entrada da palavra voltou a começar só no instante da fala (legenda atrasada)"
+    g = open(os.path.join(AQUI, "gerar.py"), encoding="utf-8").read()
+    cw = corpo(g, "function capWords(")
+    assert "parseFloat(w.dataset.t) - {_c.legenda_entrada_antes(ent.get('duracao', 0.12))}" in cw and "import config as _c" in g, \
+        "o fade da palavra (capWords) voltou a começar no instante da fala"
+    assert "parseFloat(w.dataset.t) - {_c.legenda_entrada_antes(KE[\"duracao\"])}" in corpo(g, "function kwWords(sel) {{"), \
+        "o fade das palavras em destaque (kwWords) voltou a começar no instante da fala"
+    assert config.legenda_entrada_antes(0.25) == config.LEGENDA_ENTRADA_ANTES and config.legenda_entrada_antes(0.08) == 0.04 \
+        and config.legenda_entrada_antes(0) == 0, "palavra sem fade passou a entrar antes da fala (nunca mais que metade do fade)"
+    # nada depende do nome do estilo: vale pra todo estilo atual e futuro
+    assert "padrao" not in corpo(open(os.path.join(AQUI, "config.py"), encoding="utf-8").read(), "def legenda_entrada_antes(")
+    sc = open(os.path.join(AQUI, "sincronizar.py"), encoding="utf-8").read()
+    assert 'W[k + 1]["s0"] - 0.05' in sc and "teto" in corpo(sc, "def inicio_perto("), \
+        "o acerto pela voz voltou a poder prender a palavra no começo da palavra seguinte"
+    assert "voz_antes" in sc, "a palavra jogada no silêncio depois da voz dela voltou a esperar a próxima voz"
+    r = open(os.path.join(AQUI, "regras", "legenda.md"), encoding="utf-8").read()
+    assert "LEGENDA_ENTRADA_ANTES" in r and "começo da palavra seguinte" in r
 
 
 @teste("a legenda nunca atrasa a fala: segurar a última palavra não empurra o bloco seguinte (Amanda, 2026-11-30)")

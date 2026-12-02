@@ -152,7 +152,7 @@ No passo a passo, na aba Escolhas (`motor/filtros.py`). Aprovado → `projeto.js
 
 ### 7. Os cortes e a velocidade
 
-**As regras e os passos desta etapa estão em `motor/regras/tempo.md`** (cortes do começo validados pela energia, estilo com corte pelo tom, a velocidade da aba Escolhas pelo `motor/velocidade.py`, sempre o `respiros.py --aplicar` depois do vídeo cortado, a mensagem e os botões).
+**As regras e os passos desta etapa estão em `motor/regras/tempo.md` e `motor/regras/tempo-casos.md`** (cortes do começo validados pela energia, estilo com corte pelo tom, a velocidade da aba Escolhas pelo `motor/velocidade.py`, sempre o `respiros.py --aplicar` depois do vídeo cortado, a mensagem e os botões).
 
 **No direto ao resultado:** transcrever, cortes de pausa pela energia (`energia.py … --sugerir --gravar`) + repetições e inícios falsos, validar pela energia, velocidade do estilo → `cortes.py … --rascunho` → transcrever o vídeo cortado → `respiros.py --aplicar` (faz o vídeo de verdade). Nunca o `refinar_cortes.py` (fora do fluxo).
 

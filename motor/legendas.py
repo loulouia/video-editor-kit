@@ -10,7 +10,7 @@ Uso: python motor/legendas.py projetos/<video> [--de <indice> --ate <indice>] [-
 import json, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from config import Projeto
+from config import Projeto, tem_layouts_proprios
 
 P = Projeto(sys.argv[1])
 if P.S["legenda"].get("palavras_por_linha"):     # legenda em blocos com destaques (padrão basico): motor/legendas_blocos.py
@@ -18,6 +18,12 @@ if P.S["legenda"].get("palavras_por_linha"):     # legenda em blocos com destaqu
     runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "legendas_blocos.py"), run_name="__main__")
     sys.exit(0)
 L = P.S["legenda"]
+# o texto guardado na caixa em que o vídeo mostra (Amanda, 2026-12-01: "as legendas estão aparecendo como se fosse tudo
+# em uppercase"): a legenda desenhada dos estilos com layouts sai em minúsculas sem escolha nos Detalhes da fonte
+# (gerar_layouts.py: CAP.get("minusculas", True)); sem isto o edicao.json, a linha do tempo e o Ajuste fino ficavam em
+# MAIÚSCULAS. Com a caixa escolhida (ABC, abc, Abc) o Projeto já zera as regras do estilo e nada aqui muda.
+if tem_layouts_proprios(P.S) and "minusculas" not in L:
+    L = dict(L, minusculas=True)
 MAXC = L.get("caracteres_por_linha", 30) * L.get("linhas_max", 2)
 PMAX = L.get("palavras_max", 99)
 W = json.load(open(P.path("transcricao/aroll.words.json"), encoding="utf-8"))

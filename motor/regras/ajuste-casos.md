@@ -26,3 +26,6 @@ Parte da área "Preview / Ajuste fino" (o principal: `ajuste.md`). Aqui ficam as
 
 ## O botão de baixo da Preview (2026-12-01)
 - Com qualquer mudança ou comentário por salvar, por menor que seja, o botão de baixo já é **Salvar e refazer** no lugar de **Aprovar o vídeo**, na hora da mudança (`rodapePV`, chamado pelo `ajGravar`: toda mudança, desfazer, refazer e descartar).
+
+## O menor pedaço da faixa Vídeo (2026-12-01)
+- Aparar pela ponta, marcar um pedaço arrastando e o **Cortar** na agulha aceitam pedaços de até `AJ_VID_MIN` (0,04 s, ~1 quadro) no `video.html`: um limite só pros três (antes a ponta deixava no mínimo 0,1 s e o Cortar pedia 0,05 s de cada lado). O ímã da agulha e da marcação nunca puxa de mais longe que esse mínimo (`ajImaCorte(…, AJ_VID_MIN)`, `ajIma`; a ponta das mídias continua com os 8 px), e o Cortar com a agulha colada na emenda avisa em vez de não fazer nada. O + da linha do tempo vai até `AJ_PX_MAX` (360 px por segundo; antes parava em 60).

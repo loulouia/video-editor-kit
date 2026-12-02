@@ -25,7 +25,7 @@ Só o que vale agora. A área tem quatro arquivos: este (as perguntas e o fluxo)
 
 ## Aprovar e o que o Claude faz depois
 - Botão **Aprovar escolhas** (travado enquanto falta algo: `faltaPL`). Ler com `motor/plano.py projetos/<slug> ler` (mostra só as do estilo marcado e avisa o que fazer):
-  - "PADRÃO TROCADO" → `plano.py <pj> padrao` (grava no projeto e no registro) e o que ele mandar refazer;
+  - "PADRÃO TROCADO" → `plano.py <pj> padrao` (grava no projeto e no registro) e o que ele mandar refazer, na ordem do "TROCA DE ESTILO" que ele imprime (o corte sem `--manter-mapas`, a grafia reaplicada, as palavras grandes no estilo Amanda, o plano novo sem as escolhas do Ajuste fino do estilo de antes; 2026-12-01);
   - "CORES/FONTE NOVAS" ou qualquer visual → `plano.py <pj> visual` (grava em `projeto.json`: cores, fonte, grossura, itálico, maiúsculas, tamanho, movimento, divisão da legenda, glow, zooms dinâmicos, cantos, velocidade, sem estilo); "REFAZER VELOCIDADE" → a partir do `cortes.py`; "REFAZER LEGENDAS" → `motor/legendas.py <pj> --gravar` com os destaques revisados;
   - "ELA QUER UM ESTILO PRÓPRIO" → perguntar no chat e seguir o `/video-editor-novo-padrao` (ver `escolhas-estilos.md`).
 - O `storyboard.py` recusa enquanto o estilo, o visual ou a velocidade do projeto forem diferentes do escolhido (`painel.visual_igual` compara).

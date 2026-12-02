@@ -406,6 +406,27 @@ def legenda_atraso_max(S):
     return min(LEGENDA_ATRASO_MAX, float((S.get("legenda") or {}).get("atraso_max_s", LEGENDA_ATRASO_MAX)))
 
 
+# a palavra começa a surgir um tiquinho antes da fala (Amanda, 2026-12-01: "a legenda está atrasada. tudo, do início
+# ao fim."): o fade da entrada começava no instante da fala e ela só ficava legível ~0,1 s depois. Com isto ela está
+# pela metade quando a voz começa, como os movimentos de texto (suave, palavra) já faziam. Porta única do gerar.py.
+LEGENDA_ENTRADA_ANTES = 0.06
+
+
+def falta_palavra_grande(S, E):
+    """estilo com legenda composta (os com layouts próprios, hoje o estilo Amanda) sem nenhuma palavra grande ou média
+    marcada (|1/|2) — a marcação é editorial, do Claude (PLAYBOOK §3.1), e nenhum motor faz sozinho (Amanda, 2026-12-01:
+    "o vídeo veio sem nenhuma palavra grande [...] que é algo que o estilo deveria entregar"). Vídeo curto (menos de 10
+    legendas) não conta."""
+    L = (E or {}).get("legendas") or []
+    return tem_layouts_proprios(S) and S.get("modo") != "narrado" and len(L) >= 10 and not any("|" in (l[0] or "") for l in L)
+
+
+def legenda_entrada_antes(duracao):
+    """quanto o fade de uma palavra começa antes da fala: nunca mais que metade do fade (palavra que entra sem fade
+    continua entrando no instante da fala, nunca antes). Vale pra legenda e palavras em destaque, em todo estilo."""
+    return round(min(LEGENDA_ENTRADA_ANTES, max(0.0, float(duracao)) / 2), 3)
+
+
 # Efeitos da legenda (Amanda, 2026-11-19): Glow e Negativo em todo estilo de cartão. O estilo Amanda (layouts próprios)
 # tem só o negativo (o motor dela não muda); o narrado não tem nenhum.
 GLOW_UNIVERSAL = "0 0 4px rgba(255,255,255,.9), 0 0 12px rgba(255,255,255,.65), 0 0 26px rgba(255,255,255,.4)"   # o do Elegante
