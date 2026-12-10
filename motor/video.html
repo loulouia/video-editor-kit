@@ -1571,6 +1571,12 @@ function espera(id) {
   // esta aba ela já fez e o Claude está numa aba SEGUINTE (Amanda, 2026-12-09: com o Preview sendo montado, o Storyboard
   // dizia "Esta etapa ainda não está pronta", mas ele já estava aprovado): diz isso e leva pra aba onde ele está
   if (T && T.texto && kT > k && feita(id)) return cartaoTrava(T.aba, T, false);      // o mesmo cartão das abas fechadas
+  // ela disse "não" a fotos e vídeos nas Escolhas (Amanda, 2026-12-09: "tá bloqueada essa aba, por que?" — dizia "ainda
+  // não está pronta", como se faltasse o Claude): diz que este vídeo vai sem e onde mudar isso
+  const _mq = id === 'midias' && ((V.painel.plano || {}).perguntas || []).find(q => q.id === 'midias');
+  if (_mq && !/^sim/i.test(String(_mq.resposta || ''))) return `<div class="espera-card ent calmo"><div class="esp-t">Este vídeo está sem fotos e vídeos</div>
+    <p>Nas <b>Escolhas</b> você marcou <b>Não</b> em “Fotos e vídeos no seu vídeo?”, então esta aba fica de fora. Pra pôr fotos e vídeos, mude essa resposta nas Escolhas.</p>
+    <button class="ir" onclick="irPara('plano')">Ver Escolhas →</button></div>`;
   if (antes) return `<div class="espera-card ent calmo"><div class="esp-t">Esta etapa vem depois de <b>${esc(antes[1])}</b></div>
     <p>Quando chegar a vez dela, ela aparece aqui sozinha.</p></div>`;
   // tudo antes já resolvido por ela: a vez é do Claude (ex.: preview aprovado, a entrega ainda não saiu)

@@ -1,6 +1,6 @@
 # Aba Mídias
 
-As fotos e vídeos de cada momento. Abre depois das Escolhas aprovadas, só com "Fotos e vídeos no seu vídeo?" = sim. Objetivo das mídias: **retenção**. Como buscar em cada site (o passo a passo): `motor/regras/midias-busca.md`, ler antes de buscar.
+As fotos e vídeos de cada momento. Abre depois das Escolhas aprovadas, só com "Fotos e vídeos no seu vídeo?" = sim; com "Não", a aba diz que o vídeo vai sem fotos e vídeos e leva às Escolhas pra mudar (2026-12-09, "tá bloqueada essa aba, por que?"). Objetivo das mídias: **retenção**. Como buscar em cada site (o passo a passo): `motor/regras/midias-busca.md`, ler antes de buscar.
 
 ## O que eu busco
 - Ler o que cada frase afirma (pessoa, ligação, número, acontecimento, ferramenta). Buscar pelo nome + o assunto da frase, nunca o nome solto.
@@ -29,6 +29,7 @@ As fotos e vídeos de cada momento. Abre depois das Escolhas aprovadas, só com 
 - **Desfazer/Refazer** no título fixo, só do que é dela.
 
 ## Comentários dela
+- **A observação de cada momento é só dela** (2026-12-09): eu nunca escrevo nela (o que eu acho do momento vai no título das opções ou no chat); texto ali é sempre pedido dela.
 - Comentário num momento = buscar **só pra aquele momento**, sem refazer os outros nem o projeto. As novas entram no fim da lista com a etiqueta "nova"; ela envia de novo.
 - Comentário pendente libera o "Enviar escolhas" mesmo sem mídia e a aba fica nela ("Estou buscando o que você pediu…"), nunca pula pro storyboard.
 

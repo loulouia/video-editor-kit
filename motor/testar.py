@@ -10772,6 +10772,24 @@ def _():
     assert f.index("kT > k && feita(id)") < f.index('<div class="esp-t">Esta etapa ainda não está pronta')
 
 
+@teste("aba Mídias: a observação de cada momento é só dela; o Claude monta o momento com ela vazia (conserto, 2026-12-09, IMG_1265)")
+def _():
+    import midias_pedidos as MP, inspect
+    rb = open(os.path.join(AQUI, "regras", "midias-busca.md"), encoding="utf-8").read()
+    assert '`"nota": ""` sempre' in rb, "o passo a passo deixa o Claude escrever na observação dela"
+    # texto na observação é sempre pedido dela: vira comentário pendente até o Claude atender
+    assert "n != (l.get(\"nota_atendida\") or \"\").strip()" in inspect.getsource(MP)
+
+
+@teste("a aba Mídias de um vídeo com \"Não\" em fotos e vídeos diz que ele vai sem e leva às Escolhas (Amanda, 2026-12-09)")
+def _():
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    i = vh.index("function espera(id) {"); f = vh[i:vh.index("\n}", i)]
+    assert "if (_mq && !/^sim/i.test(String(_mq.resposta || ''))) return" in f and "Este vídeo está sem fotos e vídeos" in f, \
+        "o IMG_1252 (Não nas Escolhas) dizia 'Esta etapa ainda não está pronta' na aba Mídias"
+    assert f.index("Este vídeo está sem fotos e vídeos") < f.index("if (antes) return")
+
+
 @teste("o \"só a mídia\" tirado sai na hora da linha do tempo e do vídeo, como um trecho tirado (Amanda, 2026-12-09)")
 def _():
     vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
