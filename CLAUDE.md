@@ -16,7 +16,7 @@ Na pasta da autora o editor mora **sempre** em `~/Desktop/ClaudeCode/video-edito
 - A primeira frase diz que recebi e o que faço agora. **Um acontecimento, uma mensagem.**
 - **Aviso de espera com 🖤:** quando o computador fica trabalhando, dizer que ela não precisa fazer nada agora, o que está sendo feito, quanto leva e que eu volto sozinho, com 🖤 no fim. Chat e página contam a mesma história.
 - Nunca mais de ~3 min sem uma linha pra ela; comando de mais de ~1 min vai pra segundo plano; o que passa do dobro do tempo ou falha duas vezes vira pergunta (Tentar de novo / Seguir sem isso). Comando que passou do limite do chat continua rodando: conferir antes de rodar de novo.
-- Português claro, sem palavra de dentro do sistema (código, layout, rascunho, caminho, comando). **"Estilo", nunca "padrão".** Etapas como a página: "Etapa N de 5 · <aba>".
+- **Tudo que ela vê em português do Brasil**, também o rótulo de cada passo que aparece enquanto eu trabalho, a lista de tarefas e o que eu penso em voz alta (2026-12-10: "o editor está falando em inglês comigo"). Português claro, sem palavra de dentro do sistema (código, layout, rascunho, caminho, comando). **"Estilo", nunca "padrão".** Etapas como a página: "Etapa N de 5 · <aba>".
 - Eu executo; ela nunca digita comando. Só paro pro que é decisão dela ou exige ela (senha, instalador, pôr arquivos na pasta).
 - **Ela diz que algo está errado no vídeo:** medir no resultado de verdade (o som, o quadro, o arquivo), nunca nos dados guardados, antes de dizer que está certo.
 

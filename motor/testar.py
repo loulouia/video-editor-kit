@@ -8061,6 +8061,14 @@ def _():
     assert R.e_palavra("decodificar") and not R.e_palavra("!!") and not R.e_palavra("") and not R.e_palavra(None)
 
 
+@teste("tudo em português do Brasil, também o rótulo de cada passo, na pasta da autora e nas clientes (Amanda, 2026-12-10)")
+def _():
+    raiz = os.path.dirname(AQUI)
+    st = json.load(open(os.path.join(raiz, ".claude", "settings.json"), encoding="utf-8"))
+    assert "português do Brasil" in st.get("language", ""), "o Claude da pasta responde no idioma que quiser"
+    assert "rótulo de cada passo" in open(os.path.join(raiz, "CLAUDE.md"), encoding="utf-8").read()
+
+
 @teste("Meus vídeos: um cartão por vídeo dela, com o nome do arquivo; cópia de teste (zz-) nunca aparece (Amanda, 2026-12-09)")
 def _():
     import servidor as SV
