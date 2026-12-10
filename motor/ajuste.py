@@ -24,6 +24,10 @@ Mudanças do rascunho (lista; a última de cada item vale):
   {"tipo": "zoom",     "de": s, "ate": s, "corte": "sem|medio|forte", "animado": "sem|in|out"}
   {"tipo": "sons",     "de": s, "ate": s, "sons": [{"som": "whoosh", "t": s}, ...]}   sons daquele corte, cada um no tempo dele ([] = nenhum)
   {"tipo": "titulo",   "texto": "..."}                                  título do começo ("" = sem título)
+  {"tipo": "titulo_escala", "valor": 1.2}                               tamanho do título do começo, só neste vídeo (0,6 a 1,6;
+                                       projeto.json -> titulo_escala e as Escolhas; 2026-12-09, "Opção na página")
+  {"tipo": "titulo_peso", "delta": 100}                                 grossura só do título, de 100 em 100 (projeto.json ->
+                                       titulo_peso_delta e as Escolhas; 2026-12-09, "Grossura só do título")
   {"tipo": "musica",   "arquivo": "_audio/musicas/x.mp3" | null}
   {"tipo": "legenda_tirar", "n": <legenda>}                              apagar essa legenda (lixeira/Delete; Amanda 2026-11-23)
   {"tipo": "legenda_unir", "n": <legenda>}                               juntar a legenda n com a seguinte (2026-11-25)
@@ -97,7 +101,25 @@ def _trazer_opcao(lug, m, L):
     return L
 
 
-def _unir_legendas(E, ns, tirar=()):
+def _meta_unida(ma, mb, linhas_max):
+    """as linhas e os destaques da legenda juntada (2026-12-09: ficava só a meta da 1ª, com linhas que não cobriam o bloco):
+    uma palavra grande só, a da 1ª (a 2ª perde a marca; sem destaque na 1ª, vale o da 2ª, 2026-11-25); as linhas das duas
+    só se couberem no máximo do estilo, senão a montagem refaz as linhas."""
+    if not isinstance(ma, dict) and not isinstance(mb, dict):
+        return None
+    ma, mb = ma if isinstance(ma, dict) else {}, mb if isinstance(mb, dict) else {}
+    m = {k: v for k, v in ma.items() if k not in ("linhas", "destaques", "sozinha")}
+    fonte = ma if ma.get("destaques") else mb
+    for k in ("destaques", "sozinha"):
+        if fonte.get(k):
+            m[k] = list(fonte[k])
+    ls = list(ma.get("linhas") or []) + list(mb.get("linhas") or [])
+    if ls and linhas_max and len(ls) <= linhas_max and ma.get("linhas") and mb.get("linhas"):
+        m["linhas"] = ls
+    return m
+
+
+def _unir_legendas(E, ns, tirar=(), linhas_max=None):
     """JUNTAR LEGENDAS (Amanda, 2026-11-25: "incluir a opção de unificar blocos de legendas"): cada n de `ns` junta a
     legenda n com a seguinte (n+1), se as palavras forem seguidas: texto emendado (uma palavra grande só: a 2ª perde a
     marca), da 1ª palavra da n à última da n+1. Junta do fim pro começo (n com n+1 já juntada vira um bloco só). Devolve
@@ -109,7 +131,9 @@ def _unir_legendas(E, ns, tirar=()):
         ta, tb = L[n][0], L[n + 1][0]
         if re.search(r"\|\d", ta) and re.search(r"\|\d", tb):
             tb = re.sub(r"\|\d", "", tb)
-        L[n] = [ta + " " + tb, L[n][1], L[n + 1][2]] + list(L[n][3:])
+        ma, mb = (L[n][3] if len(L[n]) > 3 else None), (L[n + 1][3] if len(L[n + 1]) > 3 else None)
+        meta = _meta_unida(ma, mb, linhas_max)
+        L[n] = [ta + " " + tb, L[n][1], L[n + 1][2]] + ([meta] if meta is not None else list(L[n][3:]))
         sai.append(n + 1)
     return sai
 
@@ -164,7 +188,9 @@ def _trecho_dela(P, L, o, m, dur):
     if erro:
         return erro
     import armazem; armazem.enviar_fundo_processo(f"insercoes/{os.path.basename(ins)}/{nome}")   # modo Drive: sobe pro Drive
-    o.update({"local": os.path.relpath(dest, RAIZ), "arquivo": nome, "inicio": 0, "trecho_baixado": ini})
+    o.update({"arquivo": nome, "inicio": 0, "trecho_baixado": ini})
+    if re.match(r"https?://", o["link"] or ""):      # o vídeo DELA continua inteiro no "local" (o player mostra ele todo)
+        o["local"] = os.path.relpath(dest, RAIZ).replace(os.sep, "/")
     return ""
 
 
@@ -253,19 +279,11 @@ def _salva_ajuste(P, a):
         pn["ajuste"] = a
 
 
-def _layouts(S):
-    """padrão sem layouts (amanda, topo-livre, basico) devolve {} — o Ajuste fino usa o caminho simples (_trechos_simples)."""
-    if not S.get("layouts"):
-        return {}
-    from config import layouts_de   # + Topo/Embaixo maior (universais)
-    return {it["codigo"]: it for g in ("bases", "insercao") for it in layouts_de(S).get(g, [])}
-
-
 def _layouts_todos(S):
     """os jeitos de mostrar de QUALQUER padrão (Amanda, 2026-11-17: "isso precisa valer para todos os padrões! É do
-    dashboard e do preview, não do padrão"): os do padrão ou os universais (padrões de cartões: + "Cartão do padrão")."""
-    from config import layouts_de
-    return {it["codigo"]: it for g in ("bases", "insercao") for it in layouts_de(S).get(g, [])}
+    dashboard e do preview, não do padrão"): os do padrão ou os universais, com o Cartão do estilo em todo estilo."""
+    from config import jeitos_por_codigo
+    return jeitos_por_codigo(S)
 
 
 def _arrastavel(L):
@@ -306,47 +324,6 @@ def _opcoes(P, L, url_p):
              "trecho": o.get("trecho"), "inicio": o.get("inicio"), "inicio_dela": o.get("inicio_dela"), "vertical": o.get("vertical"),
              "thumb": url_p(o["thumb"]) if o.get("thumb") else None,
              "local": bool(_arquivo_local(P, o)), "seu": bool(o.get("seu"))} for j, o in enumerate((L or {}).get("opcoes") or [])]
-
-
-def _trechos_simples(P, E, lug, url_p=lambda r: r, url_img=lambda r: r, LAYT=None):
-    """Ajuste fino nos padrões SEM layouts (C0286 basico, 2026-11-14: "Não consegui abrir a linha do tempo"): os momentos
-    são os cards (foto/vídeo embaixo dela, edicao.json -> cards) e, entre eles, ela falando. Cada um com "card" = índice
-    no edicao.json -> cards (None = só ela falando)."""
-    dur = E.get("duracao") or 0
-    cards = sorted(enumerate(E.get("cards") or []), key=lambda x: x[1]["de"])
-    out, t = [], 0.0
-
-    def add(de, ate, k=None, c=None):
-        if ate - de < 0.05:
-            return
-        ms, L = [], None
-        jeito = "B1"
-        if c and c.get("jeito") != "B1":
-            arq = c.get("arquivo")
-            ms = [{"ph": "card", "arquivo": arq, "url": url_img(arq) if arq else None, "inteira": c.get("ajuste") == "conter",
-                   "video": bool(arq and arq.lower().endswith(VIDEO_EXT)), "som": bool(c.get("som")), "mov": c.get("mov")}]
-            jeito = c.get("jeito") or "CARD"
-        L = _lugar_do_trecho(lug, {"de": de, "ate": ate})
-        LJ_ = (LAYT or {}).get(jeito) or {}
-        # o Ajuste fino é do dashboard (2026-11-17): jeito de mostrar, arrastar e as pontas do bloco em todo padrão
-        _an, _sel = _selecao((c or {}).get("animacao"), L, url_p) if ms else (None, [])
-        out.append({"i": len(out), "de": round(de, 3), "ate": round(ate, 3), "layout": jeito, "card": k,
-                    "animacao": _an, "selecionadas": _sel,
-                    "simples": False, "arrastavel": bool(ms) and (_anim_bloco((c or {}).get("animacao")) if (c or {}).get("animacao")
-                                                   else _arrastavel(LJ_) and not (c or {}).get("extras")),
-                    "grupo": _anim_bloco((c or {}).get("animacao")),
-                    "bloco_imgs": [url_img(x) for x in [(c or {}).get("arquivo")] + list((c or {}).get("extras") or [])
-                                   + list((c or {}).get("animacao_midias") or []) if x] if _anim_bloco((c or {}).get("animacao")) else [],
-                    "caixa_dela": (c or {}).get("caixa_anim") if (c or {}).get("animacao") else (c or {}).get("caixa"),
-                    "nome": LJ_.get("nome_simples") or ("Foto ou vídeo abaixo de você" if ms else "Você falando"), "midias": ms,
-                    "lugar": L["id"] if L else None, "fala": (L or {}).get("fala", ""), "escolha": (L or {}).get("escolha"),
-                    "opcoes": _opcoes(P, L, url_p) if L else [], "alternativas": []})
-    for k, c in cards:
-        add(t, c["de"])
-        add(max(t, c["de"]), c["ate"], k, c)
-        t = max(t, c["ate"])
-    add(t, dur)
-    return out
 
 
 NARRADO_JEITOS = [("L01", "Tela inteira (do estilo)"), ("B1", "Só a sua voz (tela preta)"), ("L08", "Celular entrando"),
@@ -390,52 +367,26 @@ def _narrado_jeitos(P, S, E, trechos, lug):
     return estilos, trechos
 
 
-def _telas_simples(P, trechos):
-    """onde cada coisa está na tela nos padrões de cartões (pra clicar e arrastar a foto no vídeo): os momentos montados
-    à parte (cache/momentos.json) e o cartão do padrão (cache/cartoes.json, gravado pelo gerar.py); o rosto pelo
-    mapa do rosto daquele trecho."""
-    import statistics
-    rf = next((P.path(f) for f in ("cache/rosto.json", "cache/rosto_rapido.json") if os.path.exists(P.path(f))), None)
-    FACE = (_j(rf, {}) or {}).get("rostos") or [] if rf else []
+def _telas_sem_montagem(P, trechos):
+    """onde cada coisa está na tela sem a montagem dela (cache/layouts.json): o Tutorial Caderno. O rosto pelo mapa do
+    rosto daquele trecho; sem imagem (a folha é da composição dele)."""
+    FACE = __import__("config").mapa_do_rosto(P.dir)      # o mapa do rosto de todo leitor
     def rosto(a, b):
-        fs = [f[1:5] for f in FACE if a - 0.2 <= f[0] <= b + 0.2]
-        return [round(statistics.median(v), 4) for v in zip(*fs)] if fs else None
-    MOM = {m.get("card"): m for m in (_j(P.path("cache", "momentos.json"), {}) or {}).get("momentos", [])}
-    EXT = (_j(P.path("cache", "cartoes.json"), {}) or {}).get("cartoes") \
-        or (_j(P.path("cache", "capcut_camadas.json"), {}) or {}).get("extras") or []    # vídeo montado antes de 2026-11-22
-    out = []
-    for t in trechos:
-        m = MOM.get(t.get("card")) if t.get("card") is not None else None
-        if m:
-            mt = m.get("midias_tela") or []
-            out.append({"de": t["de"], "ate": t["ate"], "i": t["i"], "midias": _uniao(mt) if t.get("grupo") else mt,
-                        "itens": mt if t.get("grupo") else [],
-                        "rosto": m.get("rosto_tela") or rosto(t["de"], t["ate"]), "leg": m.get("legenda_centro")})
-            continue
-        mt = []
-        if t.get("card") is not None:
-            x = next((x for x in EXT if abs(x.get("de", -9) - t["de"]) < 0.05 and (x.get("camada") or {}).get("caixa")), None)
-            if x:
-                bx, by, bw, bh = x["camada"]["caixa"]
-                mt = [[round(bx / 1080, 4), round(by / 1920, 4), round((bx + bw) / 1080, 4), round((by + bh) / 1920, 4)]]
-        out.append({"de": t["de"], "ate": t["ate"], "i": t["i"], "midias": mt, "rosto": rosto(t["de"], t["ate"]), "leg": None})
-    return out
+        r = __import__("config").rosto_no_trecho(FACE, a, b, perto_se_vazio=False)     # a conta única
+        return [round(v, 4) for v in r] if r else None
+    return [{"de": t["de"], "ate": t["ate"], "i": t["i"], "midias": [], "rosto": rosto(t["de"], t["ate"]), "leg": None} for t in trechos]
 
 
-def _zooms_simples(E):
-    """zoom dos padrões sem layouts: edicao.json -> zoom.trechos (onde tem zoom no corte); o resto, sem zoom."""
+def _zooms_sem_montagem(E):
+    """zoom antes da primeira montagem (o Tutorial Caderno, que não tem zoom): o vídeo inteiro sem zoom."""
     dur = E.get("duracao") or 0
-    zt = (E.get("zoom") or {}).get("trechos") or []
-    pts = sorted({0.0, dur, *[x for a, b in zt for x in (a, b) if 0 <= x <= dur]})
-    return [{"de": a, "ate": b, "corte": "medio" if any(za <= (a + b) / 2 < zb for za, zb in zt) else "sem", "animado": "sem"}
-            for a, b in zip(pts, pts[1:]) if b - a > 0.05]
+    return [{"de": 0.0, "ate": dur, "corte": "sem", "animado": "sem"}] if dur > 0.05 else []
 
 
-def _nivel_zoom(S, z):
-    niv = ((S.get("ritmo") or {}).get("zooms") or {}).get("enquadramentos", [1.0, 1.35, 1.7])
-    if not z or z <= niv[0] + 0.01:
-        return "sem"
-    return "forte" if abs(z - niv[-1]) < abs(z - niv[min(1, len(niv) - 1)]) else "medio"
+def _plano(E):
+    """os trechos do plano único (config.plano_unico), de 0 a D; plano sem trechos (o Tutorial Caderno) = ela falando o
+    tempo todo, um momento só."""
+    return E.get("trechos") or [{"de": 0.0, "ate": E.get("duracao") or 0, "layout": "B1"}]
 
 
 def _lugar_do_trecho(lugares, t):
@@ -446,8 +397,251 @@ def _lugar_do_trecho(lugares, t):
     return None
 
 
+# SÓ O PEDAÇO QUE ELA MUDOU (Amanda, 2026-12-08, "pode montar, de um jeito limpo [...] sem ferrar o que ja funciona" →
+# "Pode seguir"): mudar o jeito, a mídia ou o som de UM pedaço no Ajuste fino gravava no momento INTEIRO da aba Mídias
+# (no C0290 de teste, o momento unido de 0:18–0:27 passou por Embaixo, Topo mesclado, tela inteira e "só você falando",
+# um pedaço de cada vez, e a aba ficou com o último nos 9 s). Agora a mudança vai só pro momento daquele pedaço:
+# 1) o momento é só dele: como sempre; 2) é uma união da aba Mídias: a união se desfaz SÓ na aba (como o "separar", sem
+# voltar o vídeo de antes), cada momento volta com as opções dele e com o que o vídeo tem no pedaço dele; 3) cobre vários
+# pedaços: divide ali (o pedaço ganha o momento dele, as mesmas opções na mesma ordem; o resto fica como estava, e a parte
+# que não tem a mídia do momento vira "só você falando", pra o aplicar_midias nunca pôr nada no vídeo). Pedaço de menos
+# de 0,25 s (lasca) não conta. Nunca muda o vídeo além do que ela mudou; nunca tira nem reordena opção.
+_LASCA_MOMENTO = 0.25
+_CAMPOS_UNIAO = ("uniao", "de0", "ate0", "fala0", "escolhidas0")
+_PREVIA = ("quadro", "quadro_chave", "recorte", "recorte_cheio")
+
+
+def _ligados(t):
+    """os momentos a que o pedaço está ligado (a mídia dele, a guardada no "só você falando" e o _lugar)."""
+    ids = {v.get("lugar") for d in (t.get("midias") or {}, t.get("_midias_antes") or {}) for v in d.values()
+           if isinstance(v, dict) and v.get("lugar")}
+    return ids | ({t["_lugar"]} if t.get("_lugar") else set())
+
+
+def _religar(t, de, para):
+    for k in ("midias", "_midias_antes"):
+        for ph, v in list((t.get(k) or {}).items()):
+            if isinstance(v, dict) and v.get("lugar") == de:
+                t[k][ph] = dict(v, lugar=para)
+    if t.get("_lugar") == de:
+        t["_lugar"] = para
+
+
+def _chave_opcao(o):
+    return o.get("link") or o.get("local") or o.get("arquivo") or o.get("thumb") or json.dumps(o, sort_keys=True)
+
+
+def _espelhar(X, p, lugares):
+    """o momento X mostra o que o vídeo tem no pedaço p: o jeito e a(s) mídia(s). "Só você falando" sem mídia fica como
+    está (nunca ganha jeito: continua livre pra aba Mídias juntar)."""
+    lay, atual = p.get("layout"), X.get("estilo_escolhido") or X.get("codigo")
+    arqs = [os.path.basename(v.get("arquivo") if isinstance(v, dict) else str(v)) for k, v in (p.get("midias") or {}).items() if "#" not in k]
+    arqs += [os.path.basename(v.get("arquivo") if isinstance(v, dict) else str(v)) for k, v in (p.get("midias") or {}).items() if "#" in k]
+    links = [v.get("link") for v in (p.get("midias") or {}).values() if isinstance(v, dict) and v.get("link")]
+    base = lambda c: str(c or "").startswith("B")
+    if not arqs:
+        if base(lay) and not (base(atual) or X.get("so_falando")):
+            X["estilo_escolhido"] = "B1" if lay == "B1" else lay
+        return
+    if lay and lay != atual:
+        X["estilo_escolhido"] = lay
+    ops = X.setdefault("opcoes", [])
+    es = []
+    for a in arqs:
+        j = next((j for j, o in enumerate(ops) if o.get("arquivo") and os.path.basename(o["arquivo"]) == a), None)
+        if j is None and links:      # a que ela trouxe de outro momento: pelo link, com o arquivo do pedaço
+            j = next((j for j, o in enumerate(ops) if o.get("link") in links), None)
+            if j is not None:
+                ops[j] = dict(ops[j], arquivo=a)
+        if j is None:
+            o0 = next((o for L in lugares for o in L.get("opcoes") or [] if (o.get("arquivo") and os.path.basename(o["arquivo"]) == a)
+                       or (links and o.get("link") in links)), None)
+            ops.append(dict({k: v for k, v in (o0 or {}).items() if k not in ("nova", "pedido_nota", "veio_de")}, arquivo=a,
+                            **({} if o0 else {"titulo": "do Ajuste fino", "tipo": "video" if a.lower().endswith((".mp4", ".mov", ".webm", ".m4v")) else "imagem"})))
+            j = len(ops) - 1
+        if j not in es:
+            es.append(j)
+    X["escolha"] = es[0]
+    if len(es) > 1:
+        X["escolhas"] = es
+    else:
+        X.pop("escolhas", None)
+
+
+def _id_novo(lug, base, t):
+    i, n = f"{base}p{int(round(t * 100))}", 2
+    while i in lug:
+        i, n = f"{base}p{int(round(t * 100))}_{n}", n + 1
+    return i
+
+
+def _lugar_so_deste_pedaco(MJ, E, t, lug, W, narrado=False):
+    """o momento da aba Mídias SÓ deste pedaço (o que a mudança do Ajuste fino deve gravar). Ver acima."""
+    lugares = MJ.get("lugares") or []
+    L = _lugar_do_trecho(lugares, t)
+    if not L or narrado or L.get("so_midia") or L.get("grupo"):
+        return L
+    sobre = lambda p, a, b: min(b, p["ate"]) - max(a, p["de"])
+    fala = lambda a, b: " ".join(w["w"] for w in W if a - 0.01 <= w.get("s", -1) < b - 0.01).strip()
+    tempo = lambda a, b: f"{a:.1f}–{b:.1f} s".replace(".", ",")
+    pecas = lambda a, b: [p for p in E.get("trechos") or [] if sobre(p, a, b) > _LASCA_MOMENTO]
+    if not [p for p in pecas(L["de"], L["ate"]) if p is not t]:
+        return L                                                   # 1) o momento é só deste pedaço
+    if L.get("uniao"):                                             # 2) união da aba Mídias: desfaz só na aba
+        membros = [lug[i] for i in L["uniao"][1:] if i in lug]
+        ks = set(L.get("escolhidas0") or [])
+        L["opcoes"] = [o for o in L.get("opcoes") or [] if not o.get("veio_de")]
+        es = [j for j, o in enumerate(L["opcoes"]) if _chave_opcao(o) in ks]
+        L["escolha"] = es[0] if es else None
+        if len(es) > 1:
+            L["escolhas"] = es
+        else:
+            L.pop("escolhas", None)
+        if L.get("de0") is not None:
+            L.update(de=L["de0"], ate=L["ate0"], fala=L.get("fala0") or L.get("fala"))
+        for k in _CAMPOS_UNIAO:
+            L.pop(k, None)
+        for x in membros:
+            x.pop("oculto_por", None)
+        (E.get("unioes") or {}).pop(L["id"], None)                 # sem voltar o vídeo de antes (o de agora é o que vale)
+        if not E.get("unioes"):
+            E.pop("unioes", None)
+        for X in [L] + membros:          # cada um mostra o pedaço dele no vídeo: o tempo, o jeito e a mídia
+            meus = [p for p in E.get("trechos") or [] if X["id"] in _ligados(p)]
+            if len(meus) == 1:
+                a, b = round(meus[0]["de"], 3), round(meus[0]["ate"], 3)
+                X.update(de=a, ate=b, fala=fala(a, b) or X.get("fala", ""), tempo=tempo(a, b))
+                _espelhar(X, meus[0], lugares)
+        dono = next((X for X in [L] + membros if X["id"] in _ligados(t)), None) or _lugar_do_trecho([L] + membros, t)
+        if dono is None or not [p for p in pecas(dono["de"], dono["ate"]) if p is not t]:
+            return dono
+        return _dividir(MJ, E, t, dono, lug, W, pecas, fala, tempo)
+    return _dividir(MJ, E, t, L, lug, W, pecas, fala, tempo)       # 3) cobre vários pedaços: divide neste
+
+
+def _midias_da_sua(MJ, E, t, lug, W, m, narrado=False):
+    """a foto ou o vídeo que ela mandou pelo "+" no Ajuste fino vira a opção escolhida do momento daquele pedaço na aba
+    Mídias (2026-12-08, "prossiga": a aba mostrava a foto de antes). O vídeo não muda."""
+    X = _lugar_so_deste_pedaco(MJ, E, t, lug, W, narrado)
+    if not X or narrado:
+        return
+    nome = os.path.basename(m["arquivo"])
+    ops = X.setdefault("opcoes", [])
+    if not any(o.get("arquivo") and os.path.basename(o["arquivo"]) == nome for o in ops):
+        ops.append(dict({"tipo": "video" if m.get("video") or nome.lower().endswith(VIDEO_EXT) else "imagem",
+                         "titulo": "Seu arquivo (do Ajuste fino)", "fonte": "Seu arquivo", "seu": True, "arquivo": nome},
+                        **({"thumb": m["thumb"]} if m.get("thumb") else {}), **({"link": m["link"]} if m.get("link") else {})))
+    for k in ("midias", "_midias_antes"):          # o pedaço fica ligado ao momento (o aplicar_midias acha os dois)
+        for ph, v in list((t.get(k) or {}).items()):
+            if isinstance(v, dict) and os.path.basename(v.get("arquivo") or "") == nome:
+                t[k][ph] = dict(v, lugar=X["id"])
+    if t.get("midias"):
+        _espelhar(X, t, MJ.get("lugares") or [])
+    else:                                          # pedaço só ela falando: a foto fica guardada, escolhida no momento
+        X["escolha"] = next(j for j, o in enumerate(ops) if o.get("arquivo") and os.path.basename(o["arquivo"]) == nome)
+        X.pop("escolhas", None)
+
+
+def _midias_do_tempo(MJ, E, t, lug, W, antes):
+    """a imagem que ela esticou ou encolheu no Ajuste fino: o momento dela na aba Mídias fica do tamanho dela, e o vizinho
+    "só você falando" cresce ou encolhe junto, como no vídeo (2026-12-08, "prossiga"). O momento que a imagem cobriu
+    inteiro sai do vídeo (tempo zero: some da aba; voltar uma Versão traz de volta)."""
+    lugares = MJ.get("lugares") or []
+    import midias_arquivo as _MA
+    vivo = lambda l: l.get("de") is not None and not l.get("oculto_por") and not l.get("so_midia") and not _MA.fora_do_video(l)
+    X = next((l for l in lugares if vivo(l) and l["id"] in _ligados(t)), None) or _lugar_do_trecho(lugares, antes)
+    if not X or X.get("so_midia") or X.get("grupo"):
+        return
+    fala = lambda a, b: " ".join(w["w"] for w in W if a - 0.01 <= w.get("s", -1) < b - 0.01).strip()
+    tempo = lambda a, b: f"{a:.1f}–{b:.1f} s".replace(".", ",")
+    a, b = round(t["de"], 3), round(t["ate"], 3)
+    velho = (X["de"], X["ate"])
+    X.update(de=a, ate=b, fala=fala(a, b) or X.get("fala", ""), tempo=tempo(a, b))
+    for Y in [l for l in lugares if l is not X and vivo(l)]:
+        if min(b, Y["ate"]) - max(a, Y["de"]) <= 0.07:
+            continue
+        if Y["de"] < a - 0.07:
+            Y["ate"] = a
+        elif Y["ate"] > b + 0.07:
+            Y["de"] = b
+        else:
+            Y["de"] = Y["ate"] = b
+        Y.update(fala=fala(Y["de"], Y["ate"]) or Y.get("fala", ""), tempo=tempo(Y["de"], Y["ate"]))
+    fala_pura = lambda l: l.get("so_falando") or str(l.get("estilo_escolhido") or l.get("codigo") or "").startswith("B")
+    for g0, g1 in ((velho[0], a), (b, velho[1])):          # o espaço que a imagem deixou: o vizinho falando cresce
+        if g1 - g0 <= 0.07:
+            continue
+        Y = next((l for l in lugares if l is not X and vivo(l) and fala_pura(l) and (abs(l["ate"] - g0) < 0.1 or abs(l["de"] - g1) < 0.1)), None)
+        if Y:
+            Y.update(de=min(Y["de"], g0), ate=max(Y["ate"], g1))
+            Y.update(fala=fala(Y["de"], Y["ate"]) or Y.get("fala", ""), tempo=tempo(Y["de"], Y["ate"]))
+        else:
+            novo = {"id": _id_novo(lug, "F", g0), "de": round(g0, 3), "ate": round(g1, 3), "so_falando": True, "codigo": "B1",
+                    "layout": "Só você falando", "opcoes": [], "escolha": None, "fala": fala(g0, g1), "tempo": tempo(g0, g1)}
+            lugares.append(novo)
+            lug[novo["id"]] = novo
+    lugares.sort(key=lambda l: (l.get("de") is None, l.get("de") or 0, not l.get("so_midia")))
+
+
+def _dividir(MJ, E, t, L, lug, W, pecas, fala, tempo):
+    import copy as _cp
+    lugares = MJ["lugares"]
+    if L.get("juntou"):          # momento que a união do storyboard juntou: volta aos de antes (o "desfazer" de sempre)
+        import regras as _rg
+        MJ["lugares"] = _rg.lugares_unidos(lugares, [], [{"de": L["de"], "ate": L["ate"]}])
+        lugares[:] = MJ["lugares"]
+        lug.clear(); lug.update({x["id"]: x for x in lugares})
+        L2 = _lugar_do_trecho(lugares, t)
+        if L2 is None or L2.get("juntou") or not [p for p in pecas(L2["de"], L2["ate"]) if p is not t]:
+            return L2
+        L = L2
+    antes = _cp.deepcopy(L)
+    ps = sorted(pecas(L["de"], L["ate"]), key=lambda p: p["de"])
+    k = ps.index(t) if t in ps else None
+    if k is None:
+        return L
+    tg = [t]
+    grupos = [g for g in (ps[:k], tg, ps[k + 1:]) if g]
+    # o nome do momento fica com a parte que tem a mídia dele; sem nenhuma, com a primeira (as observações dela ficam no começo)
+    dono_de_L = next((g for g in grupos if any(L["id"] in _ligados(p) for p in g)), grupos[0])
+    out = None
+    for g in grupos:
+        a, b = max(antes["de"], g[0]["de"]), min(antes["ate"], g[-1]["ate"])     # o tempo de ANTES do momento (o L já mudou)
+        if g is dono_de_L:
+            X = L
+            if g is not tg and len(g) == 1:       # o resto que é dele: mostra o que o vídeo tem no pedaço dele
+                _espelhar(X, g[0], lugares)
+        else:
+            X = {k_: v for k_, v in _cp.deepcopy(antes).items() if k_ not in ("nota", "nota_atendida", "nota_resposta", "nota_resposta_em", "juntou", "aparado") + _PREVIA}
+            X["id"] = _id_novo(lug, antes["id"], a)
+            for p in g:
+                _religar(p, antes["id"], X["id"])
+            if g is not tg and not any(p.get("midias") for p in g):
+                # a parte sem mídia: só você falando (o aplicar_midias nunca põe nada no vídeo por ela)
+                X.update(so_falando=True, codigo="B1", escolha=None)
+                for k_ in ("estilo_escolhido", "escolhas", "animacao", "som_video", "inteira"):
+                    X.pop(k_, None)
+            elif g is not tg and len(g) == 1:   # a parte com a mídia de um pedaço: o que o vídeo tem nele
+                X.pop("so_falando", None)
+                _espelhar(X, g[0], lugares)
+            lugares.append(X)
+            lug[X["id"]] = X
+        X.update(de=round(a, 3), ate=round(b, 3), fala=fala(a, b) or X.get("fala", ""), tempo=tempo(a, b))
+        if g is tg:                          # o momento do pedaço mudado mostra sempre o que o vídeo tem nele
+            out = X
+            _espelhar(X, t, lugares)
+    lugares.sort(key=lambda l: (l.get("de") is None, l.get("de") or 0, not l.get("so_midia")))
+    return out
+
+
 def _arquivo_local(P, o):
-    """caminho (absoluto) de uma opção já no computador, ou None se precisa baixar."""
+    """caminho (absoluto) de uma opção já no computador, ou None se precisa baixar. Com o trecho dela já cortado, vale o
+    pedaço ("arquivo"), nunca o vídeo inteiro dela ("local", que o player usa pra ela escolher; 2026-12-08)."""
+    if o.get("trecho_baixado") is not None and o.get("arquivo"):
+        for f in (os.path.join(RAIZ, "insercoes", os.path.splitext(P.p.get("bruto", ""))[0], os.path.basename(o["arquivo"])),
+                  P.path("composicao", "assets", "img", os.path.basename(o["arquivo"]))):
+            if os.path.exists(f):
+                return f
     for k in ("local", "guardada"):
         if o.get(k):
             f = o[k] if os.path.isabs(o[k]) else os.path.join(RAIZ, o[k])
@@ -470,9 +664,9 @@ def _arquivo_local(P, o):
 def _area(S):
     """margens que o motor usa nas imagens à frente (config.AREA_SEGURA via tela_segura) e o limite de baixo da imagem
     acima da legenda de 1 linha (montar_layouts.py: seguro_base − folga − altura da legenda − folga_rosto)."""
-    from config import tela_segura
+    from config import tela_segura, altura_legenda_1linha
     T = tela_segura(S)
-    leg = (S.get("legenda") or {}).get("tamanho_px", 62) * 1.4 / 1920
+    leg = altura_legenda_1linha(S)      # a mesma conta da montagem (no Elegante a linha tem a palavra em destaque)
     return {"esq": T["midia_esquerda"], "dir": T["midia_direita"],
             "lim": round(T["seguro_base"] - T.get("folga_base_texto", 0) - leg - T["folga_rosto"], 4)}
 
@@ -481,8 +675,8 @@ def _area(S):
 def linha(pj):
     P = Projeto(pj)
     S, E = P.S, P.edicao()
-    SIMPLES = not S.get("layouts")          # padrão de cartões: momentos = cards + ela falando
-    LAY = _layouts_todos(S) if SIMPLES else _layouts(S)
+    LAY = _layouts_todos(S)       # o plano é o mesmo em todo estilo (config.plano_unico, 2026-12-04)
+    from config import jeito_imagem_nova, nivel_zoom
     W = _j(P.path("transcricao", "aroll.words.json"), []) or []
     LJ = _j(P.path("cache", "layouts.json"), {}) or {}
     MJ = _j(P.path("midias.json"), {}) or {}
@@ -495,7 +689,7 @@ def linha(pj):
         (Amanda, 2026-11-12: a prévia saía fora das margens e sem os cantos arredondados): caixa (ou a zona embaixo do rosto
         nos layouts em fila), cantos (raio_pct, % da largura), sombra, moldura do celular e fundo. A página aplica as
         margens das mídias e o limite acima da legenda (regras.encaixar_lateral / encolher_acima) com o rosto daquele corte."""
-        L = LAY.get(cod) or {}
+        L = LAY.get(cod) or {}     # o Cartão do estilo: o mesmo em todo estilo (config.layout_cartao)
         cams = L.get("camadas") or []
         ms = [c for c in cams if c.get("tipo") == "midia"]
         if not ms:
@@ -512,16 +706,18 @@ def linha(pj):
     from config import estilos_de
     estilos = [{"codigo": e["codigo"], "nome": e.get("curto") or e.get("nome"), "pendente": bool(e.get("pendente")),
                 "previa": previa(e["codigo"]), "recorte": bool((LAY.get(e["codigo"]) or {}).get("recorte"))}     # tela verde: ela recortada só no Salvar
-               for e in ((estilos_de(S) if SIMPLES else S.get("estilos_painel")) or [])]
+               for e in (estilos_de(S) or []) if e.get("pendente") or e.get("codigo") in LAY]
+    # a MESMA lista da aba Mídias em todo estilo (2026-12-03: no estilo Amanda o Ajuste fino lia a lista crua do estilo,
+    # sem Topo maior e Embaixo maior)
     # jeito que saiu da lista (ex.: "Na sua frente", L19, 2026-11-17) continua no vídeo antigo que já usa ele
     _tem = {e["codigo"] for e in estilos}
     for _c in dict.fromkeys(t.get("layout") for t in E.get("trechos") or []):
         if _c and _c not in _tem and _c in LAY and previa(_c):
-            estilos.append({"codigo": _c, "nome": {"L19": "Na sua frente"}.get(_c, LAY[_c].get("nome_simples") or _c),
+            estilos.append({"codigo": _c, "nome": LAY[_c].get("nome_simples") or _c,
                             "pendente": False, "previa": previa(_c)})
 
-    trechos = _trechos_simples(P, E, lug, url_p, url_img, LAY) if SIMPLES else []
-    for i, t in enumerate([] if SIMPLES else E.get("trechos", [])):
+    trechos = []
+    for i, t in enumerate(_plano(E)):
         lay = LAY.get(t.get("layout"), {})
         ms = []
         for ph, src in (t.get("midias") or {}).items():
@@ -531,6 +727,7 @@ def linha(pj):
                        "inteira": isinstance(src, dict) and src.get("ajuste") == "conter",
                        "video": bool(arq and arq.lower().endswith((".mp4", ".mov", ".webm", ".m4v"))),
                        "som": isinstance(src, dict) and bool(src.get("som")),
+                       "som_vol": src.get("som_vol") if isinstance(src, dict) and isinstance(src.get("som_vol"), (int, float)) else 100,
                        "mov": src.get("mov") if isinstance(src, dict) else None})
         L = _lugar_do_trecho(lug, t)
         ops = []
@@ -539,7 +736,7 @@ def linha(pj):
         esc_real, atual = _midia_de_agora(L, lug, t, url_p)
         cam = next((c for c in lay.get("camadas", []) if c.get("tipo") == "midia"), {})
         cx = (cam.get("caixa") or [0, 0, 100, 100])
-        arrastavel = bool(ms) and not cam.get("moldura_pct") and (cx[2] - cx[0]) < 95
+        arrastavel = bool(ms) and (lay.get("cartao") or (not cam.get("moldura_pct") and (cx[2] - cx[0]) < 95))   # o Cartão do estilo também (2026-12-03)
         if t.get("animacao"):        # animação: só o bloco inteiro se move (e só nas de bloco); as fotos seguem a animação
             arrastavel = bool(ms) and _anim_bloco(t["animacao"])
         _an, _sel = _selecao(t.get("animacao"), L, url_p) if ms else (None, [])
@@ -566,24 +763,26 @@ def linha(pj):
                          "composta": "|" in txt, "negativo": n in neg, "tempo_dela": bool(_lt),
                          "limpo": re.sub(r"\|\d", "", txt).replace(" / ", " ").replace("_", " ")})
 
-    zooms = _zooms_simples(E) if SIMPLES else []
-    for t in ([] if SIMPLES else LJ.get("trechos", [])):
+    # o zoom de cada corte dela falando como está no vídeo (cache/layouts.json: a montagem de todo estilo, 2026-12-04)
+    zooms = []
+    for t in LJ.get("trechos", []):
         if t.get("layout") in ("B1", "B3"):
-            zooms.append({"de": t["de"], "ate": t["ate"], "corte": _nivel_zoom(S, t.get("zoom")),
+            zooms.append({"de": t["de"], "ate": t["ate"], "corte": nivel_zoom(S, t.get("zoom")),
                           "animado": "sem" if not t.get("zoom_anim") else ("in" if t["zoom_anim"] > 0 else "out")})
 
-    # onde cada coisa está na tela, por corte (cache/layouts.json): clicar no vídeo seleciona a imagem ou a legenda
+    # onde cada coisa está na tela, por corte (cache/layouts.json, todo estilo): clicar no vídeo seleciona a imagem (o
+    # Cartão do estilo também, no lugar que a montagem calculou) ou a legenda; o rosto como aparece, com o zoom do corte
     telas = []
+    _pl = _plano(E)
     for t in LJ.get("trechos", []):
         meio = (t["de"] + t["ate"]) / 2
-        i = next((k for k, x in enumerate(E.get("trechos", [])) if x["de"] - 0.01 <= meio < x["ate"] + 0.01), None)
-        _gr = i is not None and _anim_bloco((E.get("trechos") or [{}] * (i + 1))[i].get("animacao"))
-        telas.append({"de": t["de"], "ate": t["ate"], "i": i, "midias": _uniao(t.get("midias_tela")) if _gr else (t.get("midias_tela") or []),
-                      "itens": (t.get("midias_tela") or []) if _gr else [],
-                      "rosto": t.get("rosto_tela"), "leg": t.get("legenda_centro")})
-
-    if SIMPLES:
-        telas = _telas_simples(P, trechos)
+        i = next((k for k, x in enumerate(_pl) if x["de"] - 0.01 <= meio < x["ate"] + 0.01), None)
+        _gr = i is not None and _anim_bloco(_pl[i].get("animacao"))
+        mt = t.get("midias_tela") or []
+        telas.append({"de": t["de"], "ate": t["ate"], "i": i, "midias": _uniao(mt) if _gr else mt,
+                      "itens": mt if _gr else [], "rosto": t.get("rosto_tela"), "leg": t.get("legenda_centro")})
+    if not LJ.get("trechos"):     # sem a montagem dela (o Tutorial Caderno): sem zoom, sem imagem
+        zooms, telas = _zooms_sem_montagem(E), _telas_sem_montagem(P, trechos)
     sons = [{"t": s["t"], "som": s.get("som"), "origem": s.get("origem")} for s in (_j(P.path("cache", "efeitos.json"), []) or [])]
     biblioteca_sons = sorted({re.split(r"-\d", f)[0] for f in os.listdir(os.path.join(RAIZ, "_audio", "efeitos"))
                               if not f.startswith(".")}) if os.path.isdir(os.path.join(RAIZ, "_audio", "efeitos")) else []
@@ -596,9 +795,13 @@ def linha(pj):
     return {
         "dur": E.get("duracao") or (W[-1]["e"] if W else 0),
         "palavras": [{"w": w.get("w") or w.get("word") or w.get("text", ""), "s": w["s"], "e": w["e"]} for w in W],
-        "titulo": E.get("gancho") if not SIMPLES else ({"de": E["titulo"]["de"], "ate": E["titulo"]["ate"],
-                                                         "texto": " ".join(E["titulo"].get("linhas") or [])} if E.get("titulo") else None),
-        "simples": SIMPLES, "trechos": trechos, "telas": telas, "legendas": legendas, "zooms": zooms, "sons": sons,
+        "titulo": {"de": E["titulo"]["de"], "ate": E["titulo"]["ate"], "texto": " ".join(E["titulo"].get("linhas") or [])}
+                  if isinstance(E.get("titulo"), dict) else None,
+        # tamanho e grossura do título (2026-12-09): o de agora e a grossura de cada passo pela conta do vídeo
+        "titulo_visual": _titulo_visual(P),
+        "trechos": trechos, "telas": telas, "legendas": legendas, "zooms": zooms, "sons": sons,
+        # a opção escolhida num momento em que ela só fala entra neste jeito (config.jeito_imagem_nova; mandar a sua: Embaixo)
+        "jeito_imagem_nova": jeito_imagem_nova(S),
         "legenda_max": (P.S.get("legenda") or {}).get("palavras_max"),     # juntar legendas: até quantas palavras sem palavra grande
         # o zoom na hora no vídeo do Ajuste fino (Amanda, 2026-11-18): os níveis e o ganho do zoom animado do estilo
         "zoom_niveis": __import__("config").niveis_zoom(P.S), "zoom_ganho": __import__("config").ganho_zoom_animado(P.S),
@@ -616,7 +819,7 @@ def linha(pj):
         "conferido": conf.get("quando"),
         "notas": (pn.get("preview") or {}).get("notas") or [],
         "area": _area(S),
-        "zooms_forcados": E.get("zooms_forcados") or [],
+        "zooms_forcados": __import__("config").zooms_dela(E),     # os que valem (sem o automático antigo dos cartões)
         "video": _video(P, E.get("duracao") or (W[-1]["e"] if W else 0)),
         "rascunho": a["rascunho"], "versoes": a["versoes"], "estado": a.get("estado"), "erro": a.get("erro"),
         "pede_claude": a.get("pede_claude") or [],
@@ -624,6 +827,17 @@ def linha(pj):
         "caderno": [{"n": k, "de": F["de"], "ate": F["ate"], "esquema": F.get("esquema"), "marcas": F.get("marcas") or []}
                     for k, F in enumerate((E.get("caderno") or {}).get("folhas") or [])] if P.S.get("modo") == "caderno" else None,
     }
+
+
+def _titulo_visual(P):
+    """o que o painel do título mostra no Ajuste fino (2026-12-09): o tamanho e a grossura só do título de agora
+    (projeto.json) e {delta: grossura} pela mesma conta do vídeo (config.pesos_do_titulo), com a faixa da fonte."""
+    from config import tem_titulo_proprio, escala_titulo, passo_peso, faixa_familia
+    if not tem_titulo_proprio(P.S) or P.S.get("modo") in ("narrado", "caderno"):
+        return {"tem": False}
+    fx = faixa_familia(P.fonte_video()[0])
+    return {"tem": True, "escala": escala_titulo(P.p.get("titulo_escala") or 1), "delta": passo_peso(P.p.get("titulo_peso_delta")),
+            "pesos": P.titulo_pesos(), "min": fx["min"], "max": fx["max"]}
 
 
 def _video(P, dur):
@@ -718,36 +932,31 @@ def previsao(rascunho, voltar=False):
 
 
 def _baixar(P, o, destino):
-    """vídeo escolhido que ainda não está no computador: baixa (como na aba Mídias). Devolve True se baixou."""
+    """vídeo escolhido que ainda não está no computador: baixa inteiro pela mesma porta da aba Mídias (o TikTok sem os
+    cookies, o formato que todo computador toca). Devolve True se baixou; sem o yt-dlp vira pedido pro Claude."""
+    import midias_trecho
     if not o.get("link"):
         return False
-    from config import ytdlp_bin
-    if not ytdlp_bin():           # sem o yt-dlp: não baixa; vira pedido pro Claude (ele pede o arquivo na pasta)
-        return False
-    cmd = [ytdlp_bin(), "-q", "--no-warnings", "-f", "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080]",
-           "--merge-output-format", "mp4", "-o", destino, o["link"]]
-    if "youtube" in o["link"] or "youtu.be" in o["link"]:
-        cmd[1:1] = ["--js-runtimes", "node"]
-    else:
-        cmd[1:1] = ["--cookies-from-browser", "chrome"]
-    for _vez in range(2):     # vídeo que não baixou tenta de novo uma vez sozinho, sem pedir nada a ela (2026-11-22)
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
-        if r.returncode == 0 and os.path.exists(destino):
-            return True
-    return False
+    if o.get("tipo") not in ("video", "youtube"):      # foto (2026-12-09: a do Pinterest não baixava pelo caminho dos vídeos)
+        try:
+            from config import _baixar as _url
+            from PIL import Image
+            _url(o["link"], destino, 120)
+            with Image.open(destino) as im:      # só uma imagem de verdade: o link de uma página (matéria, post) baixava o
+                im.verify()                      # HTML como .jpg e entrava quebrado no vídeo (2026-12-09); assim vira pedido
+            return os.path.getsize(destino) > 1000
+        except Exception:
+            if os.path.exists(destino):
+                os.remove(destino)
+            return False
+    return midias_trecho._baixar(o["link"], 0, None, destino) == "" and os.path.exists(destino)
 
 
 def _indice_no_tempo(P, E, de, ate):
-    """o trecho "só você falando" que ocupa o meio de [de, ate] (layouts: edicao.json -> trechos; cartões: os momentos
-    entre os cartões), ou None."""
+    """o trecho "só você falando" que ocupa o meio de [de, ate] (edicao.json -> trechos, todo estilo), ou None."""
     meio = (de + ate) / 2
-    if P.S.get("layouts"):
-        tr = E.get("trechos") or []
-    else:
-        MJ = _j(P.path("midias.json"), {}) or {}
-        tr = _trechos_simples(P, E, MJ.get("lugares") or [])
-    for k, t in enumerate(tr):
-        if t["de"] - 0.01 <= meio < t["ate"] + 0.01 and not t.get("midias") and t.get("card") is None:
+    for k, t in enumerate(E.get("trechos") or []):
+        if t["de"] - 0.01 <= meio < t["ate"] + 0.01 and not t.get("midias"):
             return k
     return None
 
@@ -808,21 +1017,22 @@ def _momentos_novos(P, novos):
 def aplicar(P, rascunho):
     """aplica as mudanças no edicao.json/midias.json. Devolve (feitas, pede_claude): o que não deu pra fazer sozinho
     (vídeo que não baixou, texto de legenda com outro número de palavras) vira pedido pro Claude, em português claro."""
+    # uma cópia (2026-12-09): o número da opção acertado aqui mudava a mudança dela, e a já salva voltava pra "Falta salvar"
+    rascunho = json.loads(json.dumps(rascunho))
     novos = [m for m in _ultimas(rascunho) if m.get("tipo") == "momento_novo" and (m.get("link") or m.get("arquivo"))]
     if novos or any(m.get("tipo") == "momento_novo" for m in rascunho):   # o espaço novo vem depois de tudo (2026-11-23)
         f1, p1 = aplicar(P, [m for m in rascunho if m.get("tipo") != "momento_novo"])
         f2, p2 = _momentos_novos(P, novos)
         return f1 + f2, p1 + p2
-    if not P.S.get("layouts"):
-        return _aplicar_simples(P, rascunho)
     E = P.edicao()
-    LAY = _layouts(P.S)
+    LAY = _layouts_todos(P.S)     # o plano é o mesmo em todo estilo (config.plano_unico, 2026-12-04)
     MJ = _j(P.path("midias.json"), {}) or {}
     MJ0 = json.loads(json.dumps(MJ))   # como estava: ao gravar, só o que o Ajuste fino mudou entra (2026-11-21)
     lug = {L["id"]: L for L in MJ.get("lugares") or []}
     esc_antes = {k: L.get("escolha") for k, L in lug.items()} if P.S.get("modo") == "narrado" else {}
     W = _j(P.path("transcricao", "aroll.words.json"), []) or []
     feitas, pede = 0, []
+    _tit_vis = {}       # tamanho e grossura do título (2026-12-09): vão pro projeto.json, não pro edicao.json
     fmt = lambda s: f"{int(s // 60)}:{int(s % 60):02d}"
     img_dir = P.path("composicao", "assets", "img")
     os.makedirs(img_dir, exist_ok=True)
@@ -844,12 +1054,14 @@ def aplicar(P, rascunho):
                     L["estilo_escolhido"] = m["layout"]
                 L.pop("caixa_dela", None)
             elif m.get("caixa"):
-                L["caixa_dela"] = [round(max(-20, min(120, v)), 2) for v in m["caixa"]]
+                L["caixa_dela"] = __import__("config").caixa_na_tela(m["caixa"])
             else:
                 L.pop("caixa_dela", None)
             feitas += 1
             continue
-        if tp in ("midia", "jeito", "inteira", "midia_sua", "som_midia", "mov_foto"):
+        if tp in ("midia", "jeito", "inteira", "midia_sua", "som_midia", "som_volume", "mov_foto"):
+            if not 0 <= m.get("i", -1) < len(E.get("trechos") or []):
+                continue
             t = E["trechos"][m["i"]]
             if tp == "midia_sua":
                 if not os.path.exists(P.path("composicao", "assets", m["arquivo"])):
@@ -866,10 +1078,23 @@ def aplicar(P, rascunho):
                     t["midias"] = {ph: src}
                 else:                                        # layout sem imagem (tela preta, só ela falando): guarda pra quando trocar o jeito
                     t["_midias_antes"] = {"midia": dict({"arquivo": m["arquivo"]}, **({"link": m["link"]} if m.get("link") else {}))}
+                _midias_da_sua(MJ, E, t, lug, W, m, P.S.get("modo") == "narrado")      # a aba Mídias mostra a dela
                 feitas += 1
                 continue
             if tp == "midia":
-                L = _trazer_opcao(lug, m, lug.get(m.get("lugar")))     # de outro momento: vira opção deste (2026-11-23)
+                _Lp, _L0 = lug.get(m.get("lugar")), _lugar_do_trecho(MJ.get("lugares") or [], t)
+                if _Lp is not None and _Lp is _L0:       # só o momento deste pedaço (_lugar_so_deste_pedaco, 2026-12-08)
+                    _j0 = _opcao_por_link(_L0, m)
+                    _ref = json.loads(json.dumps(_L0["opcoes"][_j0])) if 0 <= _j0 < len(_L0.get("opcoes") or []) else None
+                    _Lp = _lugar_so_deste_pedaco(MJ, E, t, lug, W, P.S.get("modo") == "narrado") or _Lp
+                    if _ref is not None:                 # a opção que ela escolheu vem junto pro momento do pedaço
+                        _ops = _Lp.setdefault("opcoes", [])
+                        _jj = next((j for j, o in enumerate(_ops) if _chave_opcao(o) == _chave_opcao(_ref)), None)
+                        if _jj is None:
+                            _ops.append({k: v for k, v in _ref.items() if k not in ("nova", "pedido_nota", "veio_de")})
+                            _jj = len(_ops) - 1
+                        m["opcao"] = _jj
+                L = _trazer_opcao(lug, m, _Lp)     # de outro momento: vira opção deste (2026-11-23)
                 m["opcao"] = _opcao_por_link(L, m)     # pelo link: o número na lista pode ter mudado (2026-11-21)
                 o = (L.get("opcoes") or [])[m["opcao"]] if L and 0 <= m["opcao"] < len(L.get("opcoes") or []) else None
                 if not o:
@@ -890,7 +1115,7 @@ def aplicar(P, rascunho):
                     shutil.copy2(dest, os.path.join(_ins, nome))
                     import armazem; armazem.enviar_fundo_processo(f"insercoes/{os.path.basename(_ins)}/{nome}")
                 elif not f and not _baixar(P, o, dest):
-                    pede.append(f"{fmt(t['de'])}: o vídeo \"{o.get('titulo', '')}\" não baixou sozinho ({o.get('link', '')})")
+                    pede.append(f"{fmt(t['de'])}: {'o vídeo' if o.get('tipo') in ('video', 'youtube') else 'a foto'} \"{o.get('titulo', '')}\" não baixou sozinho ({o.get('link', '')})")
                     continue
                 o["arquivo"] = nome
                 L["escolha"] = m["opcao"]
@@ -927,13 +1152,22 @@ def aplicar(P, rascunho):
                     t.pop("midias", None)
                 else:
                     antigas = antigas or list((t.get("_midias_antes") or {}).values())
+                    # jeito sem lugar livre: o lugar arrastado não vale mais. O Cartão tem o lugar dele pelo rosto (legenda embaixo
+                    # do queixo, cartão embaixo dela): não herda a caixa arrastada em outro jeito (2026-12-04, conferência completa:
+                    # herdava a do Topo e ia pro alto da tela); arrastar no próprio Cartão continua valendo
+                    if not _arrastavel(LAY[novo]) or LAY[novo].get("cartao"):
+                        antigas = [{k: v for k, v in x.items() if k != "caixa"} if isinstance(x, dict) else x for x in antigas]
                     t["midias"] = {ph: src for ph, src in zip(phs, antigas)} if antigas else {}
                     if not t["midias"]:
                         pede.append(f"{fmt(t['de'])}: \"{LAY[novo].get('nome_simples', novo)}\" precisa de uma imagem — escolha uma opção")
-                L = _lugar_do_trecho(MJ.get("lugares") or [], t)
+                L = _lugar_so_deste_pedaco(MJ, E, t, lug, W, P.S.get("modo") == "narrado")    # só o momento deste pedaço
                 if L:
                     L["estilo_escolhido"] = novo
                     L["layout"] = LAY[novo].get("nome_simples") or novo
+                    # as várias mídias e a animação do momento no jeito novo, pelo caminho da aba Mídias (2026-12-09: a
+                    # Órbita ficava com 1 das 4 fotos)
+                    if P.S.get("modo") != "narrado" and novo not in ("B1", "B2", "B3", "B4") and phs:
+                        pede += __import__("aplicar_midias").aplicar_varias(E, MJ, LAY, so={L.get("id")}, assets=P.assets)[0]
             elif tp == "mov_foto":      # a foto cresce ou diminui de leve (2026-11-26; montar_layouts lê "mov")
                 for ph, src in list((t.get("midias") or {}).items())[:1]:
                     src = dict(src) if isinstance(src, dict) else {"arquivo": src}
@@ -950,9 +1184,18 @@ def aplicar(P, rascunho):
                     else:
                         src.pop("som", None)
                     t["midias"][ph] = src
-                L = _lugar_do_trecho(MJ.get("lugares") or [], t)
+                L = _lugar_so_deste_pedaco(MJ, E, t, lug, W, P.S.get("modo") == "narrado")    # só o momento deste pedaço
                 if L:
                     L["som_video"] = bool(m.get("valor"))
+            elif tp == "som_volume":    # a régua do volume do som do vídeo (2026-12-08): % do de fábrica, 0 a 200
+                for ph, src in list((t.get("midias") or {}).items())[:1]:
+                    src = dict(src) if isinstance(src, dict) else {"arquivo": src}
+                    v = m.get("valor")
+                    if isinstance(v, (int, float)) and round(v) != 100:
+                        src["som_vol"] = max(0, min(200, int(round(v))))
+                    else:
+                        src.pop("som_vol", None)
+                    t["midias"][ph] = src
             else:
                 for ph, src in list((t.get("midias") or {}).items()):
                     src = dict(src) if isinstance(src, dict) else {"arquivo": src}
@@ -994,29 +1237,50 @@ def aplicar(P, rascunho):
         elif tp in ("sons", "som_mover", "som_tirar", "musica"):
             _som_no_edicao(E, m)
             feitas += 1
-        elif tp == "titulo":
+        elif tp == "titulo":       # o título do começo, o mesmo em todo estilo (edicao.json -> titulo)
             if (m.get("texto") or "").strip():
-                g = E.get("gancho") or {"de": 0.0, "ate": 4.0}
-                g["texto"] = m["texto"].strip()
-                E["gancho"] = g
+                T = E.get("titulo") or {"de": 0.0, "ate": 4.0}
+                T["linhas"] = [m["texto"].strip()]
+                T["como_escrito"] = True      # ela digitou: sai como ela escreveu (2026-12-09)
+                E["titulo"] = T
             else:
-                E.pop("gancho", None)
+                E.pop("titulo", None)
             feitas += 1
         elif tp == "tempo":
-            E["trechos"] = tempo_trecho(E["trechos"], m["i"], m["de"], m["ate"])
-            feitas += 1
+            if 0 <= m.get("i", -1) < len(E.get("trechos") or []):
+                _antes = dict(E["trechos"][m["i"]])
+                E["trechos"] = tempo_trecho(E["trechos"], m["i"], m["de"], m["ate"])
+                _t = max((x for x in E["trechos"] if _tem_midia(x)), key=lambda x: min(x["ate"], m["ate"]) - max(x["de"], m["de"]), default=None)
+                if _t is not None and _tem_midia(_antes) and P.S.get("modo") != "narrado":
+                    _midias_do_tempo(MJ, E, _t, lug, W, _antes)        # a aba Mídias fica do tamanho da imagem
+                feitas += 1
         elif tp == "legenda_tempo":
             legenda_tempo(E, m)
             feitas += 1
         elif tp == "titulo_tempo":
-            if E.get("gancho"):
-                E["gancho"]["ate"] = round(max(E["gancho"]["de"] + 0.8, m["ate"]), 3)
+            if E.get("titulo"):
+                E["titulo"]["ate"] = round(max(E["titulo"]["de"] + 0.8, m["ate"]), 3)
+                feitas += 1
+        elif tp in ("titulo_escala", "titulo_peso"):    # tamanho e grossura do título (2026-12-09): gravados no fim
+            _tit_vis["titulo_escala" if tp == "titulo_escala" else "titulo_peso_delta"] = m.get("valor" if tp == "titulo_escala" else "delta")
+            feitas += 1
+        elif tp == "folha" and isinstance(E.get("caderno"), dict):   # modo caderno (2026-12-02): o esquema e as marcas da folha
+            fs = E["caderno"].get("folhas") or []
+            n = m.get("n")
+            if isinstance(n, int) and 0 <= n < len(fs):
+                F = {k: v for k, v in fs[n].items() if k not in ("itens", "chaves")}    # o motor põe tudo no lugar de novo
+                for k in ("esquema", "marcas", "de", "ate"):
+                    if k in m:
+                        F[k] = m[k]
+                fs[n] = F
                 feitas += 1
         elif tp == "caixa":
+            if not 0 <= m.get("i", -1) < len(E.get("trechos") or []):
+                continue
             t = E["trechos"][m["i"]]
             if _anim_bloco(t.get("animacao")):      # animação: o bloco inteiro (Amanda, 2026-11-17)
                 if m.get("caixa"):
-                    t["caixa_anim"] = [round(max(-20, min(120, v)), 2) for v in m["caixa"]]
+                    t["caixa_anim"] = __import__("config").caixa_na_tela(m["caixa"])
                 else:
                     t.pop("caixa_anim", None)
                 feitas += 1
@@ -1027,7 +1291,7 @@ def aplicar(P, rascunho):
             src = t["midias"][ph]
             src = dict(src) if isinstance(src, dict) else {"arquivo": src}
             if m.get("caixa"):
-                src["caixa"] = [round(max(-20, min(120, v)), 2) for v in m["caixa"]]
+                src["caixa"] = __import__("config").caixa_na_tela(m["caixa"])
             else:
                 src.pop("caixa", None)
             t["midias"][ph] = src
@@ -1048,7 +1312,8 @@ def aplicar(P, rascunho):
             lug[lid]["escolha"] = esc
     # legenda apagada (lixeira/Delete, 2026-11-23): por último, depois das outras mudanças de legenda (usam o número de antes)
     _tir = {m.get("n") for m in _ultimas(rascunho) if m["tipo"] == "legenda_tirar"}
-    _jun = _unir_legendas(E, {m.get("n") for m in _ultimas(rascunho) if m["tipo"] == "legenda_unir"}, _tir)
+    _jun = _unir_legendas(E, {m.get("n") for m in _ultimas(rascunho) if m["tipo"] == "legenda_unir"}, _tir,
+                          (P.S.get("legenda") or {}).get("linhas_max"))
     feitas += _tirar_legendas(E, _tir | set(_jun))
     # lasca (2026-11-25: "entre essas 2 partes aparece um glitch muito rapido de alguma configuracao antiga [...] é um
     # absurdo!"): pedaço do plano com menos de 0,25 s (ali, 0,03 s de "só você falando" entre a Tela verde e a Tela
@@ -1057,10 +1322,43 @@ def aplicar(P, rascunho):
         from cortar_video import juntar_lascas
         E["trechos"] = juntar_lascas(sorted(E["trechos"], key=lambda t: t["de"]))
     _grava(P.path("edicao.json"), E)
+    if _tit_vis:
+        _gravar_titulo_visual(P, _tit_vis)
     if MJ:   # baixar um vídeo leva minutos: o que ela fez na aba Mídias enquanto isso fica
         import midias_arquivo
         midias_arquivo.salvar_juntando(P.path("midias.json"), MJ0, MJ)
     return feitas, pede
+
+
+def _gravar_titulo_visual(P, vals):
+    """TAMANHO E GROSSURA DO TÍTULO pelo Ajuste fino (Amanda, 2026-12-09: "Opção na página", "Grossura só do título"): as
+    mesmas chaves do cartão das Escolhas, no projeto.json (o que o motor usa, config.Projeto) e nas Escolhas (painel.json
+    -> plano), pra as duas abas mostrarem o mesmo e o storyboard não recusar (painel.visual_igual). 1 / 0 = o do estilo."""
+    import json_seguro
+    from config import escala_titulo, passo_peso
+    novo = {}
+    if "titulo_escala" in vals:
+        k = escala_titulo(vals["titulo_escala"])
+        novo["titulo_escala"] = k if k != 1.0 else None
+    if "titulo_peso_delta" in vals:
+        novo["titulo_peso_delta"] = passo_peso(vals["titulo_peso_delta"]) or None
+    for f, sub in ((P.path("projeto.json"), None), (P.path("painel.json"), "plano")):
+        if not os.path.exists(f):
+            continue
+        with json_seguro.editar(f) as d:
+            alvo = d if sub is None else d.get(sub)
+            if not isinstance(alvo, dict):
+                continue
+            for c, v in novo.items():
+                if v is None:
+                    alvo.pop(c, None)
+                else:
+                    alvo[c] = v
+    for c, v in novo.items():
+        if v is None:
+            P.p.pop(c, None)
+        else:
+            P.p[c] = v
 
 
 def _som_no_edicao(E, m):
@@ -1098,202 +1396,6 @@ def _som_no_edicao(E, m):
             E.pop("musica", None)
 
 
-def _aplicar_simples(P, rascunho):
-    """o Salvar e refazer nos padrões sem layouts: troca a foto do card, o texto da legenda, o zoom do corte e o título.
-    Sons, música e zoom animado (2026-11-17) também. O que ainda não sai sozinho (jeito de mostrar, arrastar a imagem,
-    palavra grande) vira pedido pro Claude."""
-    E = P.edicao()
-    MJ = _j(P.path("midias.json"), {}) or {}
-    MJ0 = json.loads(json.dumps(MJ))   # como estava: ao gravar, só o que o Ajuste fino mudou entra (2026-11-21)
-    lug = {L["id"]: L for L in MJ.get("lugares") or []}
-    TR = _trechos_simples(P, E, MJ.get("lugares") or [])
-    W = _j(P.path("transcricao", "aroll.words.json"), []) or []
-    feitas, pede = 0, []
-    fmt = lambda s: f"{int(s // 60)}:{int(s % 60):02d}"
-    img_dir = P.path("composicao", "assets", "img")
-    os.makedirs(img_dir, exist_ok=True)
-    E.setdefault("cards", [])
-    LAYT = _layouts_todos(P.S)
-
-    def card_de(t, criar=False):
-        """o cartão do trecho; num momento só falando, criar=True cria um (mídia nova ali: Amanda, 2026-11-17)."""
-        if t.get("card") is not None:
-            return E["cards"][t["card"]]
-        if not criar:
-            return None
-        c = {"de": t["de"], "ate": t["ate"], "tipo": "card"}
-        E["cards"].append(c)
-        t["card"] = len(E["cards"]) - 1
-        return c
-
-    for m in _ultimas(rascunho):
-        tp = m["tipo"]
-        if tp == "som_midia":           # o vídeo do cartão com o som dele (2026-11-18)
-            t = TR[m["i"]] if 0 <= m.get("i", -1) < len(TR) else None
-            c = card_de(t) if t else None
-            if c:
-                if m.get("valor"):
-                    c["som"] = True
-                else:
-                    c.pop("som", None)
-                L = _lugar_do_trecho(MJ.get("lugares") or [], t)
-                if L:
-                    L["som_video"] = bool(m.get("valor"))
-                feitas += 1
-            continue
-        if tp == "mov_foto":                # a foto do cartão cresce ou diminui de leve (2026-11-26)
-            t = TR[m["i"]] if 0 <= m.get("i", -1) < len(TR) else None
-            c = card_de(t) if t else None
-            if c:
-                if m.get("valor") in ("in", "out"):
-                    c["mov"] = m["valor"]
-                else:
-                    c.pop("mov", None)
-                feitas += 1
-            continue
-        if tp in ("jeito", "inteira", "caixa", "tempo"):
-            t = TR[m["i"]] if 0 <= m.get("i", -1) < len(TR) else None
-            if not t:
-                continue
-            c = card_de(t)
-            if tp == "jeito":
-                if m["layout"] not in LAYT and m["layout"] != "B1":
-                    continue
-                if not c or not c.get("arquivo"):
-                    if m["layout"] != "B1":
-                        pede.append(f"{fmt(t['de'])}: \"{(LAYT.get(m['layout']) or {}).get('nome_simples', m['layout'])}\" precisa de uma imagem — escolha uma opção ou mande a sua")
-                    continue
-                c["jeito"] = None if m["layout"] == "CARD" else m["layout"]
-                if not c["jeito"]:
-                    c.pop("jeito")
-                if m["layout"] in ("B1", "L01", "L08", "L09G", "L15G", "L12", "LTM", "LTD"):
-                    c.pop("caixa", None)            # jeito sem lugar livre: o lugar arrastado não vale mais
-                L = _lugar_do_trecho(MJ.get("lugares") or [], t)
-                if L and m["layout"] != "B1":
-                    L["estilo_escolhido"] = m["layout"]
-            elif not c:
-                continue
-            elif tp == "inteira":
-                if m.get("valor"):
-                    c["ajuste"] = "conter"
-                else:
-                    c.pop("ajuste", None)
-            elif tp == "caixa":
-                k_ = "caixa_anim" if _anim_bloco(c.get("animacao")) else "caixa"   # animação: o bloco inteiro
-                if m.get("caixa"):
-                    c[k_] = [round(max(-20, min(120, v)), 2) for v in m["caixa"]]
-                else:
-                    c.pop(k_, None)
-            elif tp == "tempo":
-                # puxar as pontas do bloco: o cartão muda de tempo, sem passar por cima de outro cartão (mínimo 0,4 s)
-                outros = [x for x in E["cards"] if x is not c and isinstance(x, dict)]
-                lo = max([x["ate"] for x in outros if x["ate"] <= c["de"] + 0.01] or [0.0])
-                hi = min([x["de"] for x in outros if x["de"] >= c["ate"] - 0.01] or [E.get("duracao") or c["ate"]])
-                a, b = round(m["de"], 3), round(m["ate"], 3)
-                a, b = max(lo, min(a, b - 0.4)), min(hi, max(b, a + 0.4))
-                c["de"], c["ate"] = a, b
-            feitas += 1
-            continue
-        if tp in ("midia", "midia_sua"):
-            t = TR[m["i"]] if 0 <= m.get("i", -1) < len(TR) else None
-            if not t:
-                continue
-            c = card_de(t, criar=True)
-            if tp == "midia_sua":
-                if not os.path.exists(P.path("composicao", "assets", m["arquivo"])):
-                    pede.append(f"{fmt(t['de'])}: o arquivo que você mandou não está mais na pasta do vídeo")
-                    continue
-                c["arquivo"] = m["arquivo"]
-            else:
-                L = _trazer_opcao(lug, m, lug.get(m.get("lugar")))     # de outro momento: vira opção deste (2026-11-23)
-                m["opcao"] = _opcao_por_link(L, m)     # pelo link: o número na lista pode ter mudado (2026-11-21)
-                o = (L.get("opcoes") or [])[m["opcao"]] if L and 0 <= m["opcao"] < len(L.get("opcoes") or []) else None
-                if not o:
-                    continue
-                _err = _trecho_dela(P, L, o, m, t["ate"] - t["de"])     # o trecho que ela escolheu no player (2026-11-23)
-                if _err:
-                    pede.append(f"{fmt(t['de'])}: o trecho de \"{o.get('titulo', '')}\" não baixou sozinho ({_err})")
-                    continue
-                f = _arquivo_local(P, o)
-                ext = os.path.splitext(f)[1] if f else (".mp4" if o.get("tipo") == "video" else ".jpg")
-                nome = os.path.basename(o.get("arquivo") or "") or f"{L['id']}_op{m['opcao']}{ext}"
-                dest = os.path.join(img_dir, nome)
-                if f and os.path.abspath(f) != os.path.abspath(dest):
-                    shutil.copy2(f, dest)
-                elif not f and not _baixar(P, o, dest):
-                    pede.append(f"{fmt(t['de'])}: o vídeo \"{o.get('titulo', '')}\" não baixou sozinho ({o.get('link', '')})")
-                    continue
-                _ins = os.path.join(RAIZ, "insercoes", os.path.splitext(P.p.get("bruto", ""))[0])
-                if os.path.isdir(_ins) and not os.path.exists(os.path.join(_ins, nome)):
-                    shutil.copy2(dest, os.path.join(_ins, nome))
-                    import armazem; armazem.enviar_fundo_processo(f"insercoes/{os.path.basename(_ins)}/{nome}")
-                o["arquivo"] = nome
-                L["escolha"] = m["opcao"]
-                if L.get("escolhas"):   # várias escolhidas: a trocada vira a 1ª, as outras continuam
-                    L["escolhas"] = [m["opcao"]] + [x for x in L["escolhas"][1:] if x != m["opcao"]]
-                c["arquivo"] = "img/" + nome
-            feitas += 1
-        elif tp == "legenda":
-            leg = E["legendas"][m["n"]]
-            novo = m["texto"].strip()
-            n_fala = leg[2] - leg[1] + 1
-            if len(novo.split()) != n_fala:
-                pede.append(f"legenda \"{leg[0]}\": o texto novo \"{novo}\" tem outro número de palavras que a fala ({n_fala})")
-                continue
-            leg[0] = novo
-            feitas += 1
-        elif tp == "zoom":
-            # zoom escolhido (Amanda, 2026-11-17: todo padrão tem sem/médio/forte/do padrão e o animado): vira
-            # zooms_forcados, como nos layouts — o gerar.py aplica só naquele corte
-            fz = [f for f in E.get("zooms_forcados", []) if not (f["de"] < m["ate"] - 0.01 and f["ate"] > m["de"] + 0.01)]
-            fz.append({"de": m["de"], "ate": m["ate"], "corte": m.get("corte", "sem"), "animado": m.get("animado", "sem")})
-            E["zooms_forcados"] = sorted(fz, key=lambda f: f["de"])
-            feitas += 1
-        elif tp in ("sons", "som_mover", "som_tirar", "musica"):     # som em todo padrão (2026-11-17): a mesma regra dos layouts
-            _som_no_edicao(E, m)
-            feitas += 1
-        elif tp == "titulo":
-            if (m.get("texto") or "").strip():
-                T = E.get("titulo") or {"de": 0.0, "ate": 4.0}
-                T["linhas"] = [m["texto"].strip()]
-                E["titulo"] = T
-            else:
-                E.pop("titulo", None)
-            feitas += 1
-        elif tp == "legenda_tempo":
-            legenda_tempo(E, m)
-            feitas += 1
-        elif tp == "titulo_tempo":
-            if E.get("titulo"):
-                E["titulo"]["ate"] = round(max(E["titulo"]["de"] + 0.8, m["ate"]), 3)
-                feitas += 1
-        elif tp == "folha" and isinstance(E.get("caderno"), dict):   # modo caderno (2026-12-02): o esquema e as marcas da folha
-            fs = E["caderno"].get("folhas") or []
-            n = m.get("n")
-            if isinstance(n, int) and 0 <= n < len(fs):
-                F = {k: v for k, v in fs[n].items() if k not in ("itens", "chaves")}    # o motor põe tudo no lugar de novo
-                for k in ("esquema", "marcas", "de", "ate"):
-                    if k in m:
-                        F[k] = m[k]
-                fs[n] = F
-                feitas += 1
-        else:
-            quando = m.get("de", m.get("t", m.get("t0")))
-            pede.append((f"{fmt(quando)}: " if isinstance(quando, (int, float)) else "") +
-                        "essa mudança ainda não sai sozinha neste estilo — o Claude faz")
-    E["cards"] = sorted([c for c in E["cards"] if isinstance(c, dict) and c.get("arquivo")], key=lambda c: c["de"])
-    # legenda apagada (lixeira/Delete, 2026-11-23): por último, depois das outras mudanças de legenda (usam o número de antes)
-    _tir = {m.get("n") for m in _ultimas(rascunho) if m["tipo"] == "legenda_tirar"}
-    _jun = _unir_legendas(E, {m.get("n") for m in _ultimas(rascunho) if m["tipo"] == "legenda_unir"}, _tir)
-    feitas += _tirar_legendas(E, _tir | set(_jun))
-    _grava(P.path("edicao.json"), E)
-    if MJ:   # baixar um vídeo leva minutos: o que ela fez na aba Mídias enquanto isso fica
-        import midias_arquivo
-        midias_arquivo.salvar_juntando(P.path("midias.json"), MJ0, MJ)
-    return feitas, pede
-
-
-# ------------------------------------------------------------------ versões e remontagem
 def _guardar_versao(P, a, nome):
     pasta = P.path("versao", "ajuste")
     os.makedirs(pasta, exist_ok=True)
@@ -1330,11 +1432,8 @@ def _remontar(P):
         falta = restaurar.restaurar(P.dir, avisar=lambda m: None)
     if falta:
         raise RuntimeError("; ".join(falta))
-    from config import passos_montagem, precisa_momentos
-    _Ea = P.edicao()
-    from config import passos_cartoes
-    _simples = passos_cartoes(P.S, _Ea, P.dir)
-    for passo in (passos_montagem(P.S, _Ea) if (P.S.get("layouts") or P.S.get("modo") in ("narrado", "caderno")) else _simples):
+    from config import passos_montagem
+    for passo in passos_montagem(P.S, P.edicao()):
         with _medir(passo):
             r = subprocess.run(PY + [os.path.join(AQUI, passo), P.dir], capture_output=True, text=True)
         if r.returncode:
@@ -1349,20 +1448,84 @@ def _remontar(P):
     from conferir_video import conferir
     with _medir("conferência"):
         conferir(P.dir, corrigir=False)
+    storyboard_em_dia(P)
+
+
+# STORYBOARD SEMPRE O VÍDEO DE AGORA (Amanda, 2026-12-07, na cópia de teste do C0290: o Storyboard mostrava o vídeo de
+# antes dos trechos tirados no Preview → "Sim, conserte"). Quando o tempo do vídeo muda (tirar, mover, duplicar, devolver,
+# só a mídia, voltar pra uma versão com outros cortes), as escolhas do storyboard de antes (por número do quadro, no
+# tempo de antes) já estão no vídeo: saem da lista (vão pra storyboard.antes_do_corte, nunca aplicadas de novo no lugar
+# errado) e os quadros são refeitos a partir do vídeo de agora. Se não der, a aba fica velha (pedidos.abas_velhas) e
+# nunca mostra quadros do vídeo de antes.
+# a mesma lista das escolhas (painel.ESCOLHAS_SB) + os comentários dela e as respostas do Claude, que também são por número
+# do quadro (2026-12-08: a resposta velha aparecia no quadro que ficou com aquele número)
+SB_ESCOLHAS = __import__("painel").ESCOLHAS_SB + ("notas", "respostas")
+
+
+def storyboard_velho(pd):
+    """o storyboard foi feito antes da última mudança de tempo do vídeo? Pelo tempo do vídeo guardado nos quadros
+    (cortar_video.tempo_do_video); quadros de antes disso, pela data (timeline.json mais novo que os quadros)."""
+    mom, tl = os.path.join(pd, "storyboard", "momentos.json"), os.path.join(pd, "timeline.json")
+    if not (os.path.exists(mom) and os.path.exists(tl)):
+        return False
+    try:
+        guardado = json.load(open(mom, encoding="utf-8")).get("tempo_do_video")
+    except (OSError, ValueError):
+        guardado = None
+    if guardado:
+        return guardado != __import__("cortar_video").tempo_do_video(pd)
+    return os.path.getmtime(tl) > os.path.getmtime(mom)
+
+
+def storyboard_em_dia(P, forcar=False):
+    """quadros do vídeo de agora. Sem mudança de tempo, o Salvar e refazer NÃO refaz os quadros (Amanda, 2026-12-08: "nao
+    precisa mudar automaticamente no storyboard [...] MAS SE ELA QUISER VOLTAR NA ABA MIDIAS OU STORYBOARD, PRECISA AVISAR
+    ELA QUE VAI TER QUE RECONSTRUIR"): só marca painel.json -> storyboard_desatualizado; o "Quero mexer no storyboard"
+    avisa e refaz (forcar=True, servidor /mexer) antes de ela mexer."""
+    import json_seguro
+    f = P.path("painel.json")
+    velho = forcar or storyboard_velho(P.dir)
+    if os.path.exists(f) and os.path.exists(P.path("storyboard", "momentos.json")):
+        with json_seguro.trava(f):
+            d = json_seguro.ler(f)
+            sb = d.get("storyboard") or {}
+            # as escolhas dos quadros de antes (por número) saem da lista e ficam guardadas: o que ela mudou no Preview é
+            # o último e vale (2026-12-08: a troca "só você falando" do quadro 9, de um storyboard antigo do C0290, parou o
+            # storyboard depois de ela pôr tela inteira ali no Preview, porque o tempo não tinha mudado)
+            velhas = {k: sb.pop(k) for k in SB_ESCOLHAS if sb.get(k)}
+            if velhas:
+                sb.setdefault("antes_do_corte", []).append(dict(velhas, quando=time.strftime("%d/%m %H:%M")))
+                d["storyboard"] = sb
+            if not velho and not d.get("storyboard_desatualizado"):
+                d["storyboard_desatualizado"] = time.strftime("%d/%m %H:%M")
+            if velhas or not velho:
+                json_seguro.gravar(f, d)
+    if not velho:
+        return
+    with _medir("storyboard do vídeo de agora"):
+        # --manter-aprovacao (2026-12-09): os quadros refeitos com o vídeo de agora continuam aprovados; antes a aprovação
+        # caía e a aba Storyboard abria sem a trava "Quero mexer"
+        r = subprocess.run(PY + [os.path.join(AQUI, "storyboard.py"), P.dir, "--atualizar", "--sem-montar", "--manter-aprovacao"],
+                           capture_output=True, text=True)
+    if r.returncode:
+        print("⚠️ o storyboard não foi refeito (a aba fica esperando): " + (r.stderr or r.stdout)[-300:])
 
 
 # TEXTO NA HORA (Amanda, 2026-11-18: "o preview é pra ele ver como de fato vai ficar"). As mudanças de texto da linha do
 # tempo (texto da legenda, palavra grande, negativo, pontas da legenda, título e até quando ele fica) aparecem no vídeo
 # do Ajuste fino em poucos segundos, sem Salvar e refazer: uma CÓPIA do projeto (clone do APFS: instantâneo e sem gastar
 # espaço; nos outros sistemas, cópia comum) em cache/_sombra recebe só essas mudanças e refaz só a camada de texto
-# (gerar_layouts.py / gerar.py / gerar_narrado.py, o mesmo de sempre, ~3 s no C0290). Nada do projeto de verdade muda:
+# (gerar.py -> gerar_layouts.py, o mesmo de sempre, ~3 s no C0290). Nada do projeto de verdade muda:
 # nem versão, nem edicao.json. O servidor mostra a composição da cópia em /previa-texto/<slug>/index.html.
-TEXTO_NA_HORA = ("legenda", "grande", "negativo", "titulo", "legenda_tempo", "titulo_tempo", "legenda_tirar", "legenda_unir")
+TEXTO_NA_HORA = ("legenda", "grande", "negativo", "titulo", "legenda_tempo", "titulo_tempo", "legenda_tirar", "legenda_unir",
+                 "video_tirar", "titulo_escala", "titulo_peso")      # tamanho e grossura do título (2026-12-09): o projeto.json da cópia
 
 
 def _clonar(orig, dest):
     if sys.platform == "darwin":
-        r = subprocess.run(["cp", "-cR", orig, dest], capture_output=True)
+        # -p (2026-12-09): as datas vão junto; sem elas, o recorte e a camada pronta de cada efeito (que levam a data do vídeo
+        # no nome) eram refeitos do zero na cópia, minutos, e a palavra grande "não respondia" no celular
+        r = subprocess.run(["cp", "-cRp", orig, dest], capture_output=True)
         if r.returncode == 0:
             return
     if os.path.isdir(orig):
@@ -1371,11 +1534,69 @@ def _clonar(orig, dest):
         shutil.copy2(orig, dest)
 
 
-def previa_texto(pj):
-    """refaz a camada de texto numa cópia, com as mudanças de texto do rascunho. Devolve a chave do que foi feito
-    (None = nenhuma mudança de texto: a cópia sai e a página volta pra composição de verdade)."""
+# OUVIR AGORA (Amanda, 2026-12-08, a régua do volume do som do vídeo: "Ouvir agora (opção 1)"): o som que ela mudou
+# (régua, som do vídeo, sons, música) entra na MESMA cópia do texto na hora, que refaz só a mistura do som (a montagem
+# reaproveita os pedaços prontos) e a versão leve; a página toca a cópia. Nada do projeto de verdade muda: o vídeo só
+# muda no Salvar e refazer. Só quando ela clica em "Ouvir agora" (som=True).
+SOM_NA_HORA = ("som_volume", "som_midia", "sons", "musica", "som_mover", "som_tirar")
+
+
+def _som_na_copia(Q):
+    """só a mistura do som, na cópia (o "Ouvir agora"): a MESMA mistura do vídeo (som.mixar, com os pedaços da última
+    montagem, cache/layouts.json), e o som novo trocado na versão leve que a página toca (a imagem fica a mesma, copiada).
+    ~15 s, em vez de montar tudo de novo (~5 min no C0290: 2026-12-08)."""
+    import som
+    AS = Q.assets
+    aroll = os.path.join(AS, "aroll_base.mp4") if os.path.exists(os.path.join(AS, "aroll_base.mp4")) else os.path.join(AS, "aroll.mp4")
+    info = (_j(Q.path("cache", "layouts.json"), {}) or {}).get("trechos")
+    W = _j(Q.path("transcricao", "aroll.words.json"), []) or []
+    tmp = Q.path("cache", "som_agora")
+    os.makedirs(tmp, exist_ok=True)
+    E = Q.edicao()
+    audio, _ = som.mixar(Q, Q.S, E, E["duracao"], aroll, tmp, info, W, aviso=lambda m: None)
+    leve = os.path.join(AS, "aroll_comp_leve.mp4")
+    if not os.path.exists(leve):
+        raise RuntimeError("a versão leve do vídeo não existe")
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", leve, "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "copy",
+                    "-c:a", "aac", "-b:a", "96k", "-shortest", "-movflags", "+faststart", leve + ".parte.mp4"], check=True)
+    os.replace(leve + ".parte.mp4", leve)
+
+
+def _sem_palavras_tiradas(P, Q, corta):
+    """o trecho tirado e ainda não salvo (a página pula ele ao tocar): as palavras dele saem da legenda da cópia, no
+    mesmo tempo, pelo mesmo caminho do Salvar e refazer (2026-12-09, Amanda: "ainda está dessincronizado o áudio com a
+    legenda!", a legenda mostrava "produtor", tirado, enquanto ela ouvia a palavra seguinte)."""
+    if not corta:
+        return
+    import cortar_video
+    tl = json.load(open(Q.path("timeline.json"), encoding="utf-8"))
+    tirados = cortar_video.juntar(cortar_video._sem_insertos([(m["de"], m["ate"]) for m in corta], tl))
+    if not tirados:
+        return
+    try:        # o som da voz do vídeo de verdade (guardado), pra palavra esticada que o tirar pega em parte
+        import voz
+        db = voz.som(P)
+    except Exception:
+        db = None
+    E = Q.edicao()
+    cortar_video.palavras_fora(Q, E, lambda W: cortar_video.palavras_tiradas(W, tirados, db), lambda t: t)
+    json.dump(E, open(Q.path("edicao.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+def previa_texto(pj, som=False):
+    """refaz a camada de texto numa cópia, com as mudanças de texto do rascunho (e as de som, com som=True: o "Ouvir
+    agora"). Devolve a chave do que foi feito (None = nenhuma mudança: a cópia sai e a página volta pra composição de
+    verdade). A cópia pela metade nunca fica no disco (2026-12-09: uma que falhou ocupava 3 GB)."""
+    try:
+        return _previa_texto(pj, som)
+    except BaseException:
+        shutil.rmtree(Projeto(pj).path("cache", "_sombra") + ".parte", ignore_errors=True)
+        raise
+
+
+def _previa_texto(pj, som=False):
     P = Projeto(pj)
-    rasc = [m for m in _ajuste(P)["rascunho"] if m.get("tipo") in TEXTO_NA_HORA]
+    rasc = [m for m in _ajuste(P)["rascunho"] if m.get("tipo") in TEXTO_NA_HORA or (som and m.get("tipo") in SOM_NA_HORA)]
     sombra = P.path("cache", "_sombra")
     chave = hashlib.md5(json.dumps(rasc, sort_keys=True).encode()).hexdigest()[:12] if rasc else None
     if not rasc:
@@ -1390,17 +1611,20 @@ def previa_texto(pj):
         if e != "cache":
             _clonar(os.path.join(P.dir, e), os.path.join(nova, e))
     for e in os.listdir(P.path("cache")):
-        if not e.startswith("_sombra"):
-            _clonar(P.path("cache", e), os.path.join(nova, "cache", e))
+        if not e.startswith(_FORA_CACHE):     # as mesmas cópias que o Salvar e refazer deixa de fora (o "Quero mexer"
+            _clonar(P.path("cache", e), os.path.join(nova, "cache", e))      # tem 1 GB+; fora do Mac seria copiado inteiro)
     Q = Projeto(nova)
-    aplicar(Q, rasc)
-    # o MESMO gerador do Salvar e refazer (_remontar), pela mesma lista de passos de cada tipo de estilo (layouts,
-    # cartões, narrado): o último passo "gerar…" é a camada de texto (2026-11-18: o narrado tem "layouts" e caía no errado)
-    from config import passos_montagem, passos_cartoes
-    _E = Q.edicao()
-    _ps = passos_montagem(Q.S, _E) if (Q.S.get("layouts") or Q.S.get("modo") in ("narrado", "caderno")) else passos_cartoes(Q.S, _E, Q.dir)
+    aplicar(Q, [m for m in rasc if m.get("tipo") != "video_tirar"])
+    _sem_palavras_tiradas(P, Q, [m for m in rasc if m.get("tipo") == "video_tirar"])
+    from config import passos_montagem
+    _ps = passos_montagem(Q.S, Q.edicao())
+    if any(m.get("tipo") in SOM_NA_HORA for m in rasc):
+        _som_na_copia(Q)
+    # o MESMO gerador do Salvar e refazer (_remontar), pela mesma lista de passos (config.passos_montagem): o último
+    # passo "gerar…" é a camada de texto (2026-11-18: o narrado tem "layouts" e caía no errado)
     passo = next((x for x in reversed(_ps) if x.startswith("gerar")), "gerar.py")
-    r = subprocess.run(PY + [os.path.join(AQUI, passo), nova], capture_output=True, text=True)
+    r = subprocess.run(PY + [os.path.join(AQUI, passo), nova], capture_output=True, text=True,
+                       env=dict(os.environ, VE_PREVIA_TEXTO="1"))      # nunca recorte nem desenho de efeito na cópia
     if r.returncode:
         shutil.rmtree(nova, ignore_errors=True)
         raise RuntimeError(f"{passo}: {(r.stderr or r.stdout)[-300:]}")
@@ -1629,13 +1853,20 @@ def refazer(pj):
                 for L in D["lugares"]:
                     if L.get("id") == m["id"]:
                         L["dur"] = m["dur"]
+                        # o começo cortado (2026-12-09, "olha a diferença entre os dois momentos/blocos"): a mídia
+                        # começa ini s mais pra frente; sem corte no começo, nada muda
+                        if m.get("ini"):
+                            L["ini"] = round(float(m["ini"]), 3)
+                        elif "ini" in m:
+                            L.pop("ini", None)
             midias_arquivo.salvar_juntando(P.path("midias.json"), D0, D)
             with _medir("mídia que pausa o vídeo"):
                 cortar_video.inserir(Projeto(pj))
             feitas += len(insm)
             _checar(P)
-        if (_j(P.path("projeto.json"), {}) or {}).get("entregas"):     # já entregue: o vídeo final precisa sair de novo
-            pede.append("este vídeo já tinha sido entregue: o vídeo final precisa ser montado de novo com estas mudanças (sai como versão nova)")
+        # já entregue: o vídeo final sai de novo com a aprovação dela (a página mostra pelo final_velho: "Aprovar e fazer o
+        # vídeo final (versão N)"). Não vira aviso "o Claude resolve" nem comentário dela (2026-12-08: o pedidos.py dizia
+        # "mandou comentários" num Preview sem comentário)
         b["pede_claude"] = pede
         # o que ela mudou enquanto refazia fica: a lista lida AGORA, não a do começo do trabalho (2026-11-26)
         b["rascunho"] = [m for m in (_ajuste(P).get("rascunho") or []) if m not in rasc]
@@ -2127,7 +2358,7 @@ if __name__ == "__main__":
     if cmd == "linha":
         print(json.dumps(linha(pj), ensure_ascii=False))
     elif cmd == "previa_texto":
-        print(previa_texto(pj) or "")
+        print(previa_texto(pj, som="--som" in sys.argv) or "")
     elif cmd == "executar":
         sys.exit(executar(pj))
     elif cmd == "devolver":     # ajuste.py <pj> devolver fim:<t>:<s> inicio:<t>:<s> …: entra no próximo Salvar e refazer

@@ -129,3 +129,7 @@ A busca de imagens e vídeos (Google Imagens, Pinterest, Instagram, TikTok) roda
 3. Entrar na conta do Claude na extensão, se pedir.
 4. **Entrar na conta do Instagram no Chrome** (instagram.com), pra o Claude conseguir ver e baixar os vídeos de lá (o download usa a sessão do Chrome dela).
 Sem a extensão, o editor segue: pede as mídias na pasta de inserções (com os botões "Já coloquei na pasta" / "Não consegui").
+
+## A pasta do editor e as anotações antigas (2026-12-09)
+- **A conversa abre sempre na pasta do editor.** Na pasta de cima fica um aviso curto (criado só se lá não houver um) que faz o Claude pedir pra abrir a pasta do editor antes de qualquer coisa.
+- **Anotações antigas:** na 1ª conversa na pasta do editor, o Claude mostra as anotações de quando ela abria a pasta de cima e pergunta (Pode / Manter): os gostos de edição vão pro `marcas/<marca>/preferencias.md`, os contornos de erro do editor antigo ficam pra trás. Nada é apagado. Pergunta uma vez só.

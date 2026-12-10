@@ -42,7 +42,8 @@ def gravar(pj, D):
 
 def pendente(l):
     n = (l.get("nota") or "").strip()
-    return bool(n) and not l.get("oculto_por") and n != (l.get("nota_atendida") or "").strip()
+    import midias_arquivo     # momento que saiu do vídeo no Preview: o comentário dele não é pedido (fora_do_video)
+    return bool(n) and not l.get("oculto_por") and not midias_arquivo.fora_do_video(l) and n != (l.get("nota_atendida") or "").strip()
 
 
 def pendentes(D):

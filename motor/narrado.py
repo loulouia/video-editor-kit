@@ -40,7 +40,7 @@ def centro_legenda(S, px, W=1080, H=1920, jeito=None):
     tela = tela_segura(S)
     cy = ((S["legenda"].get("posicao_jeitos") or {}).get(jeito) or S["legenda"]["posicao"]) * H
     dr = regras.direita_texto(tela, (cy + px * 0.6) / H)
-    return round((tela["seguro_esquerda"] + dr) / 2 * W), round(cy)
+    return round(sum(regras.faixa_legenda(tela, (cy + px * 0.6) / H)) / 2 * W), round(cy)   # no centro (2026-12-09)
 
 
 def arquivo_da_opcao(P, o):
@@ -159,9 +159,7 @@ def planejar(P):
     for k, tipo in regras.transicoes_narrado(trechos, NR.get("transicoes") or {}).items():
         trechos[k]["entrada"] = tipo
     # legenda: blocos de até 3 palavras, fechando na pontuação
-    mx = (S.get("legenda") or {}).get("palavras_max", 3)
-    legendas = [[" ".join(W[q]["w"].strip() for q in range(i, j + 1)), i, j]
-                for i, j in regras.blocos_legenda([w["w"] for w in W], mx)]
+    legendas = __import__("legendas_texto").dividir(W, S.get("legenda") or {})     # a porta única (legenda.dividir = palavras)
     E.update({"duracao": D, "trechos": trechos, "legendas": legendas})
     json.dump(E, open(P.path("edicao.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return E, avisos

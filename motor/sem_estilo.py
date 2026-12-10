@@ -19,9 +19,9 @@ import glob, json, os, sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
-from config import RAIZ, estilos_de  # noqa: E402
+from config import RAIZ, estilos_de, ESTILO_DO_SISTEMA  # noqa: E402
 
-BASE = "amanda-dinamico"        # o "sistema": divisão dos momentos, ritmo e motor de quem não marca estilo
+BASE = ESTILO_DO_SISTEMA        # o "sistema": divisão dos momentos, ritmo e motor de quem não marca estilo
 ITENS = ("zooms", "layout")
 LAYOUT_FORA = {"B1"}            # "só você falando" é o momento sem mídia, não um layout pra escolher
 
@@ -29,23 +29,6 @@ LAYOUT_FORA = {"B1"}            # "só você falando" é o momento sem mídia, n
 def _ler(f):
     with open(f, encoding="utf-8") as fh:
         return json.load(fh)
-
-
-def legendas():   # não aparece mais na aba (o bloco saiu); fica pra quem quiser listar as legendas dos estilos
-    """[{id, nome}] as legendas dos estilos da autora que dá pra escolher (nunca o narrado, nem estilo aposentado ou de cliente)."""
-    import estilo_info
-    out = []
-    for pf in sorted(glob.glob(os.path.join(RAIZ, "padroes", "*", "padrao.json"))):
-        pid = os.path.basename(os.path.dirname(pf))
-        try:
-            S = _ler(pf)
-        except Exception:  # noqa: BLE001
-            continue
-        if pid.startswith("meu-") or S.get("modo") == "narrado" or S.get("aposentado"):
-            continue
-        out.append({"id": pid, "nome": estilo_info.apresentacao(pid, S)["nome"]})
-    base = [o for o in out if o["id"] == BASE]          # a do sistema primeiro
-    return base + [o for o in out if o["id"] != BASE]
 
 
 def layouts():

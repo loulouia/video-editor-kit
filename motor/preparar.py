@@ -52,8 +52,9 @@ print(json.dumps({"bruto_local": bruto, "insercoes": copiados}, ensure_ascii=Fal
 if "--sem-escolhas" not in sys.argv and not os.path.exists(os.path.join(pj, "painel.json")):
     import subprocess
     subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "escolhas_iniciais.py"), pj])
-if "--sem-escolhas" not in sys.argv:
+import painel as _pn
+if "--sem-escolhas" not in sys.argv and not _pn.video_cortado(pj):
     # a aba Escolhas abre enquanto o computador ainda transcreve e corta (Amanda, 2026-11-16): a página diz isso, sem
-    # travar; o Claude tira o aviso (painel.py <pj> fundo "") assim que a transcrição, os cortes e o gancho ficam prontos
-    import painel as _pn
+    # travar; o aviso sai sozinho quando o vídeo cortado e os títulos ficam prontos (painel.fundo_terminou). Vídeo já
+    # cortado (reabrir um vídeo entregue) não tem esse trabalho: sem aviso (2026-12-09, ficava pra sempre)
     _pn.fundo(pj, "transcrevendo e cortando o seu vídeo", "auto")   # tempo pela duração da gravação

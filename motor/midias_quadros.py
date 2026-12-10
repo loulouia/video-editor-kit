@@ -18,7 +18,7 @@ import json, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from config import Projeto, e_thumb_youtube, layouts_de, estilos_de, tem_layouts_proprios
+from config import Projeto, e_thumb_youtube, layouts_de, jeitos_por_codigo, estilos_de, BASES_FALANDO
 
 P = Projeto(sys.argv[1])
 pj = P.dir
@@ -37,24 +37,27 @@ def gravar(d):
 
 
 E = P.edicao() or {}
-LAY = {v["codigo"]: v for g in ("bases", "insercao") for v in (layouts_de(P.S).get(g) or [])}   # os do padrão ou os universais
+LAY = jeitos_por_codigo(P.S)   # a lista única de jeitos
 AROLL = P.path("composicao", "assets", "aroll.mp4")
 SUBJ = P.path("cache", "subject.webm")
 W = json.load(open(P.path("transcricao", "aroll.words.json"), encoding="utf-8")) if os.path.exists(P.path("transcricao", "aroll.words.json")) else []
-ROSTO = (json.load(open(P.path("cache", "rosto.json"), encoding="utf-8")).get("rostos") or []) if os.path.exists(P.path("cache", "rosto.json")) else []
+ROSTO = __import__("config").mapa_do_rosto(P.dir)     # o mesmo mapa da montagem (2026-12-04: a prévia nunca discorda do vídeo)
 dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", AROLL],
                            capture_output=True, text=True).stdout.strip() or 0)
 
 
 def trecho_de(lid):
-    for t in E.get("trechos", []):
-        for ph, v in (t.get("midias") or {}).items():
-            if v == lid or (isinstance(v, dict) and v.get("lugar") == lid):
-                return t, ph
+    """o trecho do plano de cada momento, pela mesma conta da montagem (aplicar_midias.trecho_do_lugar: a mídia ligada
+    ao momento ou o "_lugar" do trecho; conserto, 2026-12-09: momento só com "_lugar" ficava sem a prévia na aba)."""
+    L = next((x for x in D.get("lugares", []) if x.get("id") == lid), None)
+    if L and not L.get("so_falando"):
+        import aplicar_midias
+        t, ph = aplicar_midias.trecho_do_lugar(E, L)
+        if t:
+            return t, ph or L.get("ph")
     # momento "só você falando" (sem mídia ligada): o trecho que contém o meio dele (pode ser um pedaço do trecho, cortado
     # nos quadros do storyboard)
-    L = next((x for x in D.get("lugares", []) if x.get("id") == lid and x.get("so_falando")), None)
-    if L:
+    if L and L.get("so_falando"):
         meio = (L["de"] + L["ate"]) / 2
         for t in E.get("trechos", []):
             if t.get("de", 9e9) - 0.01 <= meio < t.get("ate", -9) + 0.01:
@@ -65,15 +68,16 @@ def trecho_de(lid):
 # TODOS OS MOMENTOS NA ABA MÍDIAS (Amanda, 2026-11-23: "pode manter os momentos planejados como 'você falando', mas TODOS
 # OS MOMENTOS DO VÍDEO PRECISAM aparecer na aba Mídias, com mídias vazias o jeito de mostrar 'só você falando', e a opção
 # de eu carregar mídias se eu quiser ou incluir comentários para busca daquele momento"). Cada parte do vídeo sem momento
-# vira um momento "só você falando" (sem opções): nos estilos com layouts, cada trecho do plano sem mídia; nos de cartões,
-# o espaço entre cartões, em pedaços de até 4 s. O narrado já cobre o vídeo todo (lugares_narrado). Ela pode mandar a
+# vira um momento "só você falando" (sem opções): cada trecho do plano sem mídia (o mesmo plano em todo estilo). O narrado
+# já cobre o vídeo todo (lugares_narrado). Ela pode mandar a
 # dela pelo "+" ou pedir na observação (o Claude busca só ali). Roda a cada preparação das prévias, sem refazer os outros.
 def _fala(a, b):
     return " ".join(w["w"] for w in W if a - 0.01 <= w["s"] < b - 0.01).strip()
 
 
 def _mm(t):
-    return f"{int(t // 60)}:{int(t % 60):02d}"
+    from config import mmss
+    return mmss(t)      # a hora que ela lê: o segundo mais perto, igual em toda aba
 
 
 def completar_momentos():
@@ -81,21 +85,9 @@ def completar_momentos():
         return []
     vivos = [l for l in D.get("lugares", []) if l.get("de") is not None and l.get("ate") is not None]
     cobre = lambda a, b: any(min(b, l["ate"]) - max(a, l["de"]) > 0.5 * (b - a) for l in vivos)
-    partes = []
-    if E.get("trechos"):
-        partes = [(t["de"], t["ate"]) for t in E["trechos"] if t.get("de") is not None and t.get("ate") is not None
-                  and not [c for c in (LAY.get(t.get("layout")) or {}).get("camadas", []) if c.get("tipo") == "midia"]]
-    elif CARDS:
-        dur = float(E.get("duracao") or 0)
-        cs = sorted((c["de"], c["ate"]) for c in CARDS if c.get("de") is not None and c.get("ate") is not None)
-        livres, t0 = [], 0.0
-        for a, b in cs + [(dur, dur)]:
-            if a - t0 > 0.8:
-                livres.append((t0, a))
-            t0 = max(t0, b)
-        for a, b in livres:
-            n = max(1, int(-(-(b - a) // 4.0)))
-            partes += [(round(a + k * (b - a) / n, 2), round(a + (k + 1) * (b - a) / n, 2)) for k in range(n)]
+    # os trechos dela falando do plano (o mesmo em todo estilo, 2026-12-04)
+    partes = [(t["de"], t["ate"]) for t in E.get("trechos") or [] if t.get("de") is not None and t.get("ate") is not None
+              and not [c for c in (LAY.get(t.get("layout")) or {}).get("camadas", []) if c.get("tipo") == "midia"]]
     # um momento por quadro do storyboard (Amanda, 2026-11-23: "tinham frames na aba Storyboard que não aparecem na aba
     # Mídias ... deveriam aparecer TODOS os frames"): com o storyboard já feito, cada parte "só você falando" é dividida
     # nos cortes dos quadros dele (a troca de zoom corta um trecho em dois); o momento vazio feito antes também, se ela
@@ -156,9 +148,14 @@ def legenda_em(t):
 
 
 def rosto_em(t):
-    if not ROSTO:
-        return None
-    return min(ROSTO, key=lambda r: abs(r[0] - t))
+    return __import__("config").amostra_do_rosto(ROSTO, t)     # a conta única
+
+
+def cartao_previa(meio):
+    """o "Cartão do estilo" na prévia de um estilo com layouts (2026-12-03): a mesma conta do vídeo (regras.lugar_cartao,
+    a legenda embaixo do queixo e o cartão embaixo dela), com as medidas do cartão do estilo. Devolve (caixa %, estilo, leg_y)."""
+    r = rosto_em(meio)
+    return __import__("config").caixa_cartao(P.S, r[2] if r else 0.2, r[4] if r else 0.45)
 
 
 def caixa_do(lay, ph):
@@ -190,10 +187,10 @@ def caixa_sozinho(lay, ph, irmaos):
 
 
 # "Jeito de mostrar" de cada lugar (Amanda, 2026-11-11): embaixo da prévia, ela troca o estilo daquele momento entre os
-# que o padrão oferece (padrao.json -> estilos_painel: [{"codigo", "nome"}]). Grava "estilo_escolhido" no lugar; o Claude
+# da lista única (config.estilos_de: a mesma em todo estilo). Grava "estilo_escolhido" no lugar; o Claude
 # aplica no edicao.json antes do storyboard (o storyboard.py recusa enquanto não estiver aplicado).
 ESTILOS = [(e["codigo"], e.get("curto") or e["nome"]) for e in estilos_de(P.S) if e.get("codigo") in LAY and not e.get("pendente")]
-# estilos criados mas ainda sem especificação (padrao.json -> layouts_pendentes): aparecem como "em breve", sem clique
+# jeitos criados mas ainda sem especificação ("pendente" na lista): aparecem como "em breve", sem clique
 PENDENTES = [{"codigo": e["codigo"], "nome": e.get("curto") or e["nome"], "pendente": True} for e in estilos_de(P.S) if e.get("pendente")]
 
 
@@ -255,7 +252,7 @@ def um(l):
     for o in l.get("opcoes", []):
         if e_thumb_youtube(o):
             o["thumb_youtube"] = True
-    dest = (P.S.get("thumbnail_youtube") or {}).get("layout")
+    dest = __import__("config").JEITO_DA_THUMB_YOUTUBE      # o mesmo em todo estilo
     cam = next((c for c in lay.get("camadas", []) if c.get("placeholder") == ph), {})
     l.pop("alt_thumb", None)
     if dest in LAY and not irm:   # vale pro celular do plano e pro celular escolhido como estilo
@@ -265,18 +262,26 @@ def um(l):
                           "estilo": estilo_do(ld, ph2), "leg_y": ld.get("legenda_centro", l["leg_y"])}
     if os.path.exists(q):
         l["quadro"] = f"cache/midias/quadro_{l['id']}.jpg"
-    # estilos que ela pode escolher pra este lugar (padrao.json -> estilos_painel), cada um com o desenho da prévia
+    # jeitos que ela pode escolher pra este lugar (a lista única), cada um com o desenho da prévia
     l.pop("estilos", None)
     for k in ("grupo", "parte_de", "parte_ate", "parte"):
         l.pop(k, None)
-    l["layout_curto"] = next((e.get("curto") for e in (P.S.get("estilos_painel") or []) if e.get("codigo") == t["layout"] and e.get("curto")),
-                             {"L13": "Três imagens empilhadas", "L15": "Embaixo", "L19": "Na sua frente"}.get(t["layout"], lay.get("nome_simples", "")))
+    l["layout_curto"] = next((e.get("curto") for e in estilos_de(P.S) if e.get("codigo") == t["layout"] and e.get("curto")),
+                             lay.get("nome_simples", ""))
     if ESTILOS:
         # jeito que saiu da lista (ex.: "Na sua frente", L19, 2026-11-17) continua só no lugar que já usa ele (vídeo antigo)
         _em_uso = [x for x in (t["layout"], l.get("estilo_escolhido")) if x and x in LAY and x not in dict(ESTILOS)
                    and any(c.get("tipo") == "midia" for c in LAY[x].get("camadas") or [])]
-        _lista = ESTILOS + [(x, {"L19": "Na sua frente"}.get(x, LAY[x].get("nome_simples") or x)) for x in dict.fromkeys(_em_uso)]
+        _lista = ESTILOS + [(x, LAY[x].get("nome_simples") or x) for x in dict.fromkeys(_em_uso)]
         l["estilos"] = [e for e in (estilo_painel(c, nome, l["leg_y"]) for c, nome in _lista) if e] + PENDENTES
+        for e in l["estilos"]:
+            if (LAY.get(e.get("codigo")) or {}).get("cartao"):     # o Cartão do estilo, no lugar do vídeo
+                _cx, _es, _ly = cartao_previa(meio)
+                e.pop("sem_midia", None)
+                e.update({"caixa": _cx, "ajuste": "cobrir", "estilo": _es, "leg_y": _ly})
+    if lay.get("cartao"):      # o momento já está no Cartão do estilo
+        l["caixa"], l["estilo"], l["leg_y"] = cartao_previa(meio)
+        l["ajuste"] = "cobrir"
     if irm and ph is not None:   # momento com várias imagens juntas (três faixas, logos lado a lado): trocar o jeito vale pro grupo todo e
         # divide o trecho em partes seguidas, uma imagem por vez, na ordem do layout (Amanda, 2026-11-11); sem lugar de imagem
         # (ph None) não há o que dividir (2026-11-24: parava a prévia inteira)
@@ -316,73 +321,8 @@ def um(l):
             os.remove(tmp)
 
 
-# ---- padrões sem layouts (amanda, topo-livre, basico; Amanda 2026-11-17: "precisa aparecer para todos os padrões") ----
-# A foto entra como CARTÃO (gerar.py): a prévia desenha o cartão do padrão (largura, altura, cantos, sombra) por cima de um
-# quadro dela no meio do momento. Lugar do cartão: o que o motor já usou (cache/cartoes.json, gravado pelo
-# gerar.py) ou, antes da primeira montagem, a mesma conta do gerar.py (embaixo do queixo, com a legenda entre os dois).
-CARDS = [c for c in (E.get("cards") or []) if isinstance(c, dict)] if not tem_layouts_proprios(P.S) and P.S.get("modo") != "narrado" else []
-_EXATO = []
-if CARDS and os.path.exists(P.path("cache", "cartoes.json")):
-    try:
-        _EXATO = [x for x in json.load(open(P.path("cache", "cartoes.json"), encoding="utf-8")).get("cartoes") or []
-                  if (x.get("camada") or {}).get("tipo") == "midia"]
-    except (ValueError, OSError):
-        _EXATO = []
-_FACE = []
-if CARDS and os.path.exists(P.path("cache", "rosto_rapido.json")):
-    _FACE = json.load(open(P.path("cache", "rosto_rapido.json"), encoding="utf-8")).get("rostos") or []
-
-
-def um_card(l):
-    if l.get("de") is None:
-        return
-    a, b = l["de"], l["ate"]
-    c = max(CARDS, key=lambda x: min(b, x["ate"]) - max(a, x["de"]), default=None)
-    if not c or min(b, c["ate"]) - max(a, c["de"]) <= 0:
-        return
-    CD, LG = P.S.get("cards") or {}, P.S.get("legenda") or {}
-    from config import tela_segura
-    TL = tela_segura(P.S)
-    meio = (a + b) / 2
-    q = os.path.join(OUT, f"quadro_{l['id']}.jpg")
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{meio:.2f}", "-i", AROLL, "-frames:v", "1",
-                    "-vf", "scale=540:960", "-q:v", "4", q], capture_output=True, stdin=subprocess.DEVNULL)
-    raio_pct = round((CD.get("raio_px") or 0) / 1080 * 100, 2)
-    estilo = {"raio": raio_pct, "sombra": bool(CD.get("sombra") and CD.get("sombra") != "none"), "moldura": 0, "fila": False}
-    cap_h = LG.get("altura") or 0.04
-    ex = next((x for x in _EXATO if abs(x["de"] - c["de"]) < 0.05), None)
-    if c.get("tipo") == "tela-cheia":
-        caixa, pessoa, leg_y = [0, 0, 100, 100], False, 80
-    elif ex:
-        bx, by, bw, bh = ex["camada"]["caixa"]
-        caixa = [round(bx / 10.8, 2), round(by / 19.2, 2), round((bx + bw) / 10.8, 2), round((by + bh) / 19.2, 2)]
-        pessoa, leg_y = True, round((by / 1920 - TL.get("folga_rosto", 0.02) - cap_h / 2) * 100, 1)
-    else:
-        pequeno = c.get("tipo") == "card-pequeno"
-        w = CD.get("largura_pequeno" if pequeno else "largura", 0.8)
-        h = CD.get("altura_pequeno" if pequeno else "altura", 0.25)
-        chins = [r[4] for r in _FACE if a - 0.15 <= r[0] <= b + 0.15]
-        gap = TL.get("folga_rosto", 0.02)
-        regiao = max(CD.get("posicao", 0.47), (max(chins) + gap) if chins else 0)
-        topo = min(regiao + cap_h + gap, TL["seguro_base"] - h)
-        caixa = [round((0.5 - w / 2) * 100, 2), round(topo * 100, 2), round((0.5 + w / 2) * 100, 2), round((topo + h) * 100, 2)]
-        pessoa, leg_y = True, round((regiao + cap_h / 2) * 100, 1)
-    l.update({"codigo": "CARD", "ph": "card", "caixa": caixa, "ajuste": "conter" if c.get("tipo") == "noticia" else "cobrir",
-              "estilo": estilo, "irmaos": {}, "leg": legenda_em(meio), "leg_y": leg_y, "pessoa": pessoa, "recorte_layout": False,
-              "layout_curto": "Cartão do estilo"})
-    # jeitos de mostrar (Amanda, 2026-11-17, todo padrão): "Cartão do estilo" (o de sempre) + os universais; a legenda
-    # fica no lugar do padrão em todos (decisão dela: a foto desvia da legenda, nunca o contrário)
-    l["estilos"] = [{"codigo": "CARD", "nome": "Cartão do estilo", "pessoa": pessoa, "recorte": False, "leg_y": leg_y,
-                     "caixa": caixa, "ajuste": l["ajuste"], "estilo": estilo}]
-    for cod, nome in ESTILOS:
-        if cod == "CARD":
-            continue
-        e = estilo_painel(cod, nome, leg_y)
-        if e:
-            e["leg_y"] = leg_y
-            l["estilos"].append(e)
-    if os.path.exists(q):
-        l["quadro"] = f"cache/midias/quadro_{l['id']}.jpg"
+# o rosto rápido (o mapa feito logo depois do corte) quando o mapa do vídeo inteiro ainda não existe
+_FACE = ROSTO
 
 
 # --so <lugar>: só aquele lugar (a página pede o recorte dela ao escolher tela verde ou topo mesclado; 2026-11-18)
@@ -393,7 +333,7 @@ JEITOS = "--jeitos" in sys.argv
 if not SO and not JEITOS and "--recortes" not in sys.argv:
     completar_momentos()
 with ThreadPoolExecutor(6) as ex:
-    list(ex.map(um_card if CARDS else um, [] if JEITOS else [l for l in D.get("lugares", []) if (not SO or l.get("id") == SO) and not l.get("so_midia")]))
+    list(ex.map(um, [] if JEITOS else [l for l in D.get("lugares", []) if (not SO or l.get("id") == SO) and not l.get("so_midia")]))
 # o momento "só a mídia" (insert, 2026-11-24): o vídeo dela pausa, então a prévia é preta com a mídia em tela inteira
 _SM = [l for l in D.get("lugares", []) if l.get("so_midia")]
 if _SM:
@@ -452,6 +392,12 @@ if P.S.get("modo") != "narrado" and ESTILOS:
                 if e:
                     l["estilos"].append(e)
         l["estilos"].sort(key=lambda e: _ordem.index(e["codigo"]) if e.get("codigo") in _ordem else len(_ordem))
+        for e in l["estilos"]:     # o Cartão do estilo chega com o lugar do vídeo (2026-12-03), sempre pela conta do vídeo
+            # (cartao_previa): o jeito da tabela única traz a caixa genérica da fila, que não é o lugar dele no vídeo
+            if (LAY.get(e.get("codigo")) or {}).get("cartao") and l.get("de") is not None:
+                _cx, _es, _ly = cartao_previa((l["de"] + l["ate"]) / 2)
+                e.pop("sem_midia", None)
+                e.update({"caixa": _cx, "ajuste": "cobrir", "estilo": _es, "leg_y": _ly})
 # VOCÊ RECORTADA NA PRÉVIA (Amanda, 2026-11-18: "a prévia da tela verde funciona como deveria?"): desde 2026-11-17 o
 # recorte é feito só no momento, na montagem, então a prévia não tinha ela sem fundo. Agora, no lugar cujo jeito
 # escolhido recorta (tela verde, topo mesclado), o motor recorta UM quadro (o do meio do momento; ~10 s,
@@ -583,14 +529,23 @@ def recortar_quadros(pares):
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-framerate", "2", "-i", os.path.join(tmp, "f_%04d.png"),
                         "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p", mp4], capture_output=True, stdin=subprocess.DEVNULL)
         subprocess.run([*hyperframes(), "remove-background", mp4, "-o", webm], capture_output=True, text=True, stdin=subprocess.DEVNULL)
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-c:v", "libvpx-vp9", "-i", webm, "-vsync", "0",
-                        os.path.join(tmp, "r_%04d.png")], capture_output=True, stdin=subprocess.DEVNULL)
+        # um quadro do recorte pra cada quadro (sem repetir nem pular): -fps_mode no ffmpeg de hoje; o ffmpeg 9 não aceita
+        # mais o -vsync, e o recorte saía vazio sem erro (2026-12-09); ffmpeg antigo (antes do 5.1) só tem o -vsync
+        for modo in (["-fps_mode", "passthrough"], ["-vsync", "0"]):
+            r_ = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-c:v", "libvpx-vp9", "-i", webm, *modo,
+                                 os.path.join(tmp, "r_%04d.png")], capture_output=True, stdin=subprocess.DEVNULL)
+            if r_.returncode == 0:
+                break
         for k, (_, b) in enumerate(pares):
             r = os.path.join(tmp, f"r_{k + 1:04d}.png")
             if os.path.exists(r):
                 shutil.move(r, b)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    for a, b in pares:          # o que a chamada única não entregou: um por um (nunca fica faltando calado)
+        if not os.path.exists(b):
+            subprocess.run([*hyperframes(), "remove-background", a, "-o", b], capture_output=True, text=True,
+                           stdin=subprocess.DEVNULL)
 
 
 def _arq_recorte(l):
@@ -697,9 +652,7 @@ if P.S.get("modo") != "narrado":
         l.pop("anim_dur", None)
         # Topo maior / Embaixo maior: a prévia mostra ela deslizada e a foto na faixa (mesma conta da montagem)
         import regras as _rg
-        _CP = P.S.get("legenda") or {}
-        _lh = (_CP.get("altura") or 0.045) * max(1, min(_CP.get("linhas_max") or 2, 3)) if not tem_layouts_proprios(P.S) \
-            else (_CP.get("tamanho_px", 62) * 1.4 / 1920)
+        _lh = __import__("config").altura_legenda_1linha(P.S)     # a mesma conta da montagem
         for e in l.get("estilos") or []:
             _ms = (LAY.get(e.get("codigo")) or {}).get("mesclado")
             if _ms and _ms.get("divisao_pct"):   # Tela dividida: a mesma conta da montagem (regras.tela_dividida)
@@ -727,11 +680,12 @@ def pontos_insert():
     if P.S.get("modo") == "narrado":
         return []
     blocos = [(W[i]["s"], W[j]["e"]) for _, i, j, *_ in E.get("legendas", []) if j < len(W)]
-    jan = [(x["de"], x["ate"]) for c in ("texto_atras", "topo_mesclado", "caixa_topo") for x in E.get(c) or []
+    jan = [(x["de"], x["ate"]) for c in ("texto_atras",) for x in E.get(c) or []
            if isinstance(x, dict) and isinstance(x.get("de"), (int, float)) and isinstance(x.get("ate"), (int, float))]
-    jan += [(0, x["ate"]) for x in (E.get("gancho"), E.get("titulo")) if isinstance(x, dict) and isinstance(x.get("ate"), (int, float))]
+    jan += [(0, x["ate"]) for x in (E.get("titulo"),) if isinstance(x, dict) and isinstance(x.get("ate"), (int, float))]
     fim = (E.get("final_preto") or {}).get("de") or dur
-    Ls = sorted([l for l in D.get("lugares", []) if l.get("de") is not None and not l.get("oculto_por")], key=lambda l: (l["de"], not l.get("so_midia")))
+    Ls = sorted([l for l in D.get("lugares", []) if l.get("de") is not None and not l.get("oculto_por") and not _MA.fora_do_video(l)],
+                key=lambda l: (l["de"], not l.get("so_midia")))      # o que saiu do vídeo não é vizinho (o "+" sumia)
     return list(dict.fromkeys(b["id"] for a, b in zip(Ls, Ls[1:]) if not a.get("so_midia") and not b.get("so_midia")
                               and b["de"] - a["de"] > 0.3 and b.get("id") not in (a.get("grupo") or [])      # nunca dentro de um grupo
                               and 0.5 < b["de"] < fim - 0.5 and not any(s + 0.01 < b["de"] < e - 0.01 for s, e in blocos + jan)))

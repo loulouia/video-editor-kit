@@ -20,7 +20,9 @@
 .mp-caixa{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;max-width:100%;transform:translateY(10px) scale(.98);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
 .mp-fundo.on .mp-caixa{transform:none}
 .mp-video{position:relative;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 30px 80px rgba(0,0,0,.45)}
-.mp-video iframe{display:block;width:100%;height:100%;border:0}
+.mp-video iframe,.mp-video video{display:block;width:100%;height:100%;border:0;object-fit:contain;background:#000}
+.mp-falhou{position:absolute;inset:auto 14px 14px 14px;background:rgba(255,255,255,.96);color:#1a1a1a;border-radius:16px;padding:14px 16px;font-size:13px;line-height:1.45}
+.mp-falhou b{display:block;font-size:14px;margin-bottom:4px}
 .mp-video.deitado{width:min(960px,calc(100vw - 180px),calc((100vh - 230px) * 16 / 9));aspect-ratio:16/9}
 .mp-video.empe{height:min(78vh,calc(100vh - 230px));aspect-ratio:9/16}
 .mp-x{position:absolute;top:-18px;right:-60px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#111;
@@ -57,27 +59,38 @@
     let d = e.data; try { if (typeof d === 'string') d = JSON.parse(d); } catch (x) { return; }
     if (!d || typeof d !== 'object') return;
     if (/youtube\.com$/.test(new URL(e.origin || 'http://x').hostname) && d.info && typeof d.info.currentTime === 'number') AGORA = d.info.currentTime;
-    if (d['x-tiktok-player'] && d.type === 'onCurrentTime' && d.value && typeof d.value.currentTime === 'number') AGORA = d.value.currentTime;
   });
+  // o passo a passo quando nem o editor consegue baixar o TikTok (o mesmo texto no cartão da aba Mídias)
+  const MSG_TIKTOK = `<div class="mp-falhou"><b>Não consegui abrir este vídeo do TikTok.</b>Baixe o vídeo no seu computador (Mac ou PC): abra
+    <u>ssstik.io/pt</u>, cole o link do vídeo (o "abrir original") e clique em Baixar. Depois mande o arquivo pelo
+    <b style="display:inline">+ Mandar foto ou vídeo seu</b> deste momento, na aba Mídias. No seu arquivo você também escolhe o trecho.</div>`;
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-  // YouTube e Instagram (reels) tocam no mesmo player (Amanda, 2026-11-11: mídias de várias redes). TikTok não: o embed dele
-  // dá "Server error" aberto de dentro do painel (testado 2026-11-11) — no TikTok fica o "abrir original" do cartão
+  // YouTube, Instagram (reels) e TikTok tocam no mesmo player (Amanda, 2026-11-11: mídias de várias redes). O TikTok tem
+  // "escolher o trecho" (2026-12-08, "Sim, libere") e toca SEMPRE a cópia leve do editor, nunca o player do TikTok, que
+  // às vezes abre e às vezes trava na tela "Assista a este vídeo no TikTok" (2026-12-08, "Sempre a cópia")
   const ttId = u => ((u || '').match(/tiktok\.com\/@[\w.-]+\/video\/(\d+)/) || [])[1];
   const igId = u => ((u || '').match(/instagram\.com\/(?:[\w.]+\/)?(?:reel|reels|p)\/([\w-]+)/) || [])[1];
-  const tocavel = o => o && (ytId(o.link) || ((o.tipo === 'video' || o.tipo === 'youtube') && igId(o.link)));
+  // o vídeo que ELA mandou (Amanda, 2026-12-08: "vídeos carregados pelo usuário devem permitir escolher o trecho"):
+  // toca do arquivo dela, no mesmo player, e conta o tempo pelo próprio <video>
+  const arqLocal = o => o && o.tipo === 'video' && /\.(mp4|mov|m4v|webm)$/i.test(o.local || '') && !/^https?:/.test(o.local) ? o.local : '';
+  const urlLocal = a => '/' + a.replace(/\\/g, '/').replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/');   // "\\" do Windows também
+  const tocavel = o => o && (ytId(o.link) || ((o.tipo === 'video' || o.tipo === 'youtube') && (igId(o.link) || ttId(o.link) || arqLocal(o))));
   const videos = () => (cfg.opcoes || []).map((o, j) => ({o, j})).filter(x => tocavel(x.o));
   function desenhar() {
     const vs = videos(), pos = vs.findIndex(x => x.j === k), {o} = vs[pos];
     const id = ytId(o.link), [a, b] = String(o.trecho || '').split(/[–-]/);
     const ini = o.inicio_dela != null ? o.inicio_dela : (o.trecho ? segs(a) : segs(o.inicio)), fim = o.inicio_dela == null && o.trecho && b ? segs(b) : null;
     AGORA = null;
-    const conta = !!(id || ttId(o.link));      // YouTube e TikTok contam o tempo; o Instagram, não
+    const loc = !id && !ttId(o.link) && !igId(o.link) ? arqLocal(o) : '';
+    const conta = !!(id || ttId(o.link) || loc);      // YouTube, TikTok e o arquivo dela contam o tempo; o Instagram, não
     const empe = o.vertical || /shorts\//.test(o.link) || !id;
     const ja = cfg.escolhida === k || (cfg.escolhidas || []).includes(k);   // várias escolhidas: todas mostram "✓ Escolhido"
     el.innerHTML = `<div class="mp-caixa" role="dialog" aria-label="Ver o vídeo">
       <div class="mp-video ${empe ? 'empe' : 'deitado'}">
-        <iframe src="${id ? `https://www.youtube.com/embed/${id}?autoplay=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}&start=${ini}${fim ? '&end=' + fim : ''}`
-          : ttId(o.link) ? `https://www.tiktok.com/player/v1/${ttId(o.link)}?autoplay=1&rel=0` : `https://www.instagram.com/reel/${igId(o.link)}/embed/`}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></div>
+        ${loc ? `<video src="${esc(urlLocal(loc))}" controls autoplay playsinline></video>`
+        : ttId(o.link) ? '<div class="mp-falhou"><b>Abrindo o vídeo…</b>Na primeira vez leva uns segundos.</div>'
+        : `<iframe src="${id ? `https://www.youtube.com/embed/${id}?autoplay=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}&start=${ini}${fim ? '&end=' + fim : ''}`
+          : `https://www.instagram.com/reel/${igId(o.link)}/embed/`}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`}</div>
       <button class="mp-x" title="fechar (Esc)" aria-label="fechar">×</button>
       ${vs.length > 1 ? `<button class="mp-seta mp-ant" ${pos ? '' : 'disabled'} aria-label="vídeo anterior">‹</button>
         <button class="mp-seta mp-prox" ${pos < vs.length - 1 ? '' : 'disabled'} aria-label="próximo vídeo">›</button>` : ''}
@@ -101,11 +114,34 @@
       const ouvir = () => { try { fr.contentWindow.postMessage(JSON.stringify({event: 'listening', id: 1, channel: 'widget'}), '*'); } catch (x) {} };
       ouvir(); setTimeout(ouvir, 800);
     });
+    const vd = el.querySelector('.mp-video video');
+    if (vd) ligarVideo(vd, ini);        // o arquivo dela: começa no ponto e conta o tempo pelo próprio vídeo
+    if (ttId(o.link)) copiaTikTok(o, ini);
     const usar = s => { if (!(s >= 0)) return; cfg.trecho(k, Math.round(s)); o.inicio_dela = Math.round(s); desenhar(); };
     const bA = el.querySelector('.mp-agora'), bO = el.querySelector('.mp-tok'), inp = el.querySelector('.mp-tin');
     if (bA) bA.onclick = () => { if (AGORA == null) { bA.textContent = 'dê play e pause no ponto'; return; } usar(AGORA); };      // o tempo do vídeo original (o start não zera a conta)
     if (bO) bO.onclick = () => usar(segs(inp.value));
     if (inp) inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') usar(segs(inp.value)); };
+  }
+  function ligarVideo(vd, ini) {
+    vd.addEventListener('loadedmetadata', () => { if (ini && ini < vd.duration) vd.currentTime = ini; });
+    vd.addEventListener('timeupdate', () => { AGORA = vd.currentTime; });
+  }
+  // a cópia leve do TikTok (o servidor baixa uma vez, ~5 s; depois abre na hora); sem ela, o passo a passo de baixar no
+  // computador (Amanda, 2026-12-08: "precisa ter um fallback... orientando o usuário a baixar o vídeo para Mac ou PC")
+  const SLUG = () => (typeof slug !== 'undefined' && slug) || '';
+  function copiaTikTok(o, ini) {
+    const kk = k, box = el.querySelector('.mp-video');
+    const falhou = () => { if (el && k === kk) box.innerHTML = MSG_TIKTOK; };
+    if (!SLUG()) return falhou();
+    const tenta = n => fetch(`/api/projeto/${encodeURIComponent(SLUG())}/tiktok-local?link=${encodeURIComponent(o.link)}`, {cache: 'no-store'})
+      .then(r => r.json()).then(r => {
+        if (!el || k !== kk) return;
+        if (r.url) { box.innerHTML = `<video src="${esc(r.url)}" controls autoplay playsinline></video>`; ligarVideo(box.querySelector('video'), ini); return; }
+        if (r.baixando && n < 60) { setTimeout(() => tenta(n + 1), 1500); return; }
+        falhou();
+      }).catch(falhou);
+    tenta(0);
   }
   function tecla(e) { if (!el) return; if (e.target && e.target.tagName === 'INPUT' && e.key !== 'Escape') return;   // digitando o minuto: as setas não trocam de vídeo
     if (e.key === 'Escape') fechar(); if (e.key === 'ArrowRight') el._ir(1); if (e.key === 'ArrowLeft') el._ir(-1); }

@@ -55,7 +55,8 @@ def candidatos(E, S, trechos, palavras):
     ES = S.get("audio", {}).get("efeitos_sonoros") or {}
     out = []
     BASES = {"B1", "B2", "B3", "B4"}
-    niv = (S.get("ritmo", {}).get("zooms") or {}).get("enquadramentos", [1.0, 1.1, 1.25])
+    # os níveis do zoom são os do editor, iguais em todo estilo (config.ZOOM_REGRAS): "zoom forte" = o forte, nunca o médio
+    niv = __import__("config").ZOOM_REGRAS["enquadramentos"]
     for g in ES.get("gatilhos", []):
         q = g["quando"]
         add = lambda t, som=None, o=q: out.append(dict(g, t=round(t, 3), som=som or g.get("som"), origem=o))

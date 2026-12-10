@@ -35,7 +35,7 @@ P = Projeto(args[0])
 def lista_do_sistema():
     """os filtros de quem não tem lista própria: os do estilo base do sistema (são iguais em todos os estilos de fábrica)."""
     import glob
-    fs = [os.path.join(RAIZ, "padroes", "amanda-dinamico", "padrao.json")] + sorted(glob.glob(os.path.join(RAIZ, "padroes", "*", "padrao.json")))
+    fs = [os.path.join(RAIZ, "padroes", __import__("config").ESTILO_DO_SISTEMA, "padrao.json")] + sorted(glob.glob(os.path.join(RAIZ, "padroes", "*", "padrao.json")))
     for f in fs:
         try:
             lst = (json.load(open(f, encoding="utf-8")).get("filtros") or {}).get("lista")
@@ -135,9 +135,11 @@ def medir():
 
 def cortar():
     if velho(base) or velho(quadro) or curto(base) or mudou:
+        # só o 1º som da gravação (2026-12-09): o iPhone grava um 2º som, espacial, que o ffmpeg não lê, e o "todos os
+        # sons" fazia a prévia de todos os filtros falhar calada (IMG_7053: "no decoder found for apple_apac")
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{t:.3f}", "-t", str(SEG_PREVIA), "-i", FONTE_V,
                         "-filter_complex", f"[0:v]{PEQ},fps=30,split[a][b]",
-                        "-map", "[a]", "-map", "0:a?", "-c:a", "aac", "-b:a", "96k", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart", base,
+                        "-map", "[a]", "-map", "0:a:0?", "-c:a", "aac", "-b:a", "96k", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart", base,
                         "-map", "[b]", "-frames:v", "1", quadro],
                        capture_output=True, stdin=subprocess.DEVNULL)
 

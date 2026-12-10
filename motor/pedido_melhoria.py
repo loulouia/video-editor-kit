@@ -15,8 +15,6 @@ o Python e não muda nada no editor.
 import datetime, json, os, platform, sys
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NOMES_ESTILO = {"amanda-dinamico": "Amanda", "amanda": "Amanda 2", "topo-livre": "Shelby Sapp (TikTok)", "basico": "Elegante",
-                "produzido": "Narrado"}
 ETAPAS = {"plano": "Escolhas", "midias": "Mídias", "storyboard": "Storyboard", "preview": "Preview", "entrega": "Entrega"}
 
 
@@ -40,7 +38,8 @@ def do_video(slug):
         return []
     pj, pn = _ler(os.path.join(pd, "projeto.json")), _ler(os.path.join(pd, "painel.json"))
     est = pj.get("padrao") or ""
-    nome = NOMES_ESTILO.get(est) or (_ler(os.path.join(RAIZ, "padroes", est, "padrao.json")).get("nome") if est else "") or est
+    _S = _ler(os.path.join(RAIZ, "padroes", est, "padrao.json")) if est else {}     # o nome que ela lê, o do cartão do estilo
+    nome = (_S.get("apresentacao") or {}).get("nome") or _S.get("nome") or est
     return [f"Estilo do vídeo: {nome or 'não definido'}", f"Etapa: {ETAPAS.get(pn.get('etapa'), pn.get('etapa') or 'começo')}"]
 
 

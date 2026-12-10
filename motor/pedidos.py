@@ -177,11 +177,6 @@ def cancelar(pj, pid, pela="pagina"):
         return _fechar(d, p, "cancelado", "pela página" if pela != "claude" else "pelo chat")
 
 
-def ultimo_fechado(pj):
-    f = _ler(_pj(pj)).get("feitos") or []
-    return f[-1] if f else None
-
-
 # ------------------------------------------------------------------ o que ela já fez em cada etapa
 def estado(pj, etapa):
     """o que a página gravou em cada etapa (painel.json / midias.json)."""
@@ -235,6 +230,32 @@ def vez(pj):
         validas.append(e)
         piso = max(piso, q)
     return validas, (validas[-1] if validas else None)
+
+
+def abas_velhas(pj):
+    """Storyboard e Preview feitos ANTES do último "Aprovar escolhas" ou "Enviar escolhas" são da versão de antes: a
+    página não mostra os quadros nem o botão de aprovar até o Claude refazer (Amanda, 2026-12-02: "voce já liberou o
+    storyboard pra mim. por que, se tá dizendo que ainda tem que montar?")."""
+    import time
+    import ajuste
+    velho_sb = ["storyboard"] if ajuste.storyboard_velho(pj) else []     # o tempo do vídeo mudou depois dos quadros (2026-12-07)
+    ref = max(_quando(estado(pj, "escolhas").get("aprovado")), _quando(estado(pj, "midias").get("enviado")))
+    if not ref:
+        return velho_sb
+    def q(arq):
+        if not os.path.isfile(arq):
+            return None
+        t = time.localtime(os.path.getmtime(arq))
+        return (((t.tm_year * 100 + t.tm_mon) * 100 + t.tm_mday) * 100 + t.tm_hour) * 100 + t.tm_min
+    out = []
+    for aba, arq in (("storyboard", os.path.join(pj, "storyboard", "momentos.json")),
+                     ("preview", os.path.join(pj, "composicao", "preview.json"))):
+        if aba == "preview" and not os.path.isfile(arq):     # preview de antes de 2026-11-17: só o mp4
+            arq = os.path.join(pj, "composicao", "preview.mp4")
+        m = q(arq)
+        if m is not None and m < ref:
+            out.append(aba)
+    return out + [a for a in velho_sb if a not in out]
 
 
 def ver(pj):

@@ -28,11 +28,22 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import json_seguro
 
+# MOMENTO QUE SAIU DO VÍDEO (Amanda, 2026-12-08, "pode seguir com cautela e inteligencia"): o trecho dele foi tirado no
+# Preview e o tempo dele virou zero (ou menos que uma lasca, a mesma medida do cortar_video.juntar_lascas: o que é mais
+# curto que isso não tem mais nada no vídeo). Fica no arquivo (voltar uma Versão traz de volta), mas não aparece na aba
+# Mídias, não conta no Enviar escolhas nem nos pedidos de busca e não é baixado. O "só a mídia" nasce com tempo zero de
+# propósito (a duração é o "dur") e nunca conta. A MESMA conta na página: foraDoVideo (midias.html e video.html).
+LASCA = 0.07
 
-# "Só você falando" que ganha mídia (Amanda, 2026-11-23: "Ao clicar numa foto ou mandar uma sua, o jeito troca sozinho pro
-# jeito Tela Dividida, e dá pra mudar depois"). Estilo sem Tela dividida: o 1º jeito com mídia da lista do momento.
-# A MESMA conta na página (midias.html: JEITO_COM_MIDIA, semMidia, jeitoComMidia).
-JEITO_COM_MIDIA = "LTD"
+
+def fora_do_video(L):
+    return (isinstance(L, dict) and not L.get("so_midia") and isinstance(L.get("de"), (int, float))
+            and isinstance(L.get("ate"), (int, float)) and L["ate"] - L["de"] < LASCA)
+
+
+# "Só você falando" que ganha mídia (Amanda, 2026-11-23: "o jeito troca sozinho ... e dá pra mudar depois"): o jeito do
+# estilo pra imagem nova (config.jeito_imagem_nova; 2026-12-05, "O jeito do estilo": o mesmo da aba Mídias e do Ajuste
+# fino). Fora da lista do momento: o 1º jeito com mídia. A MESMA conta na página (midias.html: semMidia, jeitoComMidia).
 
 
 def sem_midia(L):
@@ -40,9 +51,10 @@ def sem_midia(L):
     return atual == "B1" or any(e.get("codigo") == atual and e.get("sem_midia") for e in L.get("estilos") or [])
 
 
-def jeito_com_midia(L):
+def jeito_com_midia(L, preferido):
+    """o jeito que o momento "só você falando" ganha com a mídia: `preferido` (config.jeito_imagem_nova do estilo)."""
     ok = [e for e in L.get("estilos") or [] if not e.get("pendente") and not e.get("sem_midia") and e.get("codigo") != "B1"]
-    return next((e["codigo"] for e in ok if e.get("codigo") == JEITO_COM_MIDIA), ok[0]["codigo"] if ok else None)
+    return next((e["codigo"] for e in ok if e.get("codigo") == preferido), ok[0]["codigo"] if ok else None)
 
 
 def ler(arq):

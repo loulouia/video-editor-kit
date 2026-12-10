@@ -1,5 +1,7 @@
-"""Monta o vídeo de um padrão com LAYOUTS (ex.: amanda-dinamico): cada trecho de edicao.json usa um layout do
-padrão, e o layout diz, em padrao.json -> layouts -> camadas, o que é desenhado e onde (nenhum valor visual aqui).
+"""Monta o vídeo de TODO estilo em que ela aparece (2026-12-04: "todo estilo é montado pelo mesmo montador do estilo
+Amanda"; o estilo só dá os valores): cada trecho de edicao.json usa um layout (jeito de mostrar), e o layout diz, em
+padrao.json -> layouts -> camadas (ou nos universais, config.layouts_de), o que é desenhado e onde (nenhum valor visual
+aqui). O plano é o mesmo em todo estilo (config.plano_unico, 2026-12-04).
 
 Tipos de camada (desenhadas em ordem):
   cor      fundo sólido ("cor"; "textura": grão leve)
@@ -34,6 +36,8 @@ edicao.json:
 Uso:    python motor/montar_layouts.py projetos/<video> [--rascunho]
         --rascunho: SÓ TESTE INTERNO do Claude (nunca mostrar à pessoa): sem cache/subject.webm o recorte vira o vídeo
                     dela reduzido, com o fundo — isso NÃO é nenhum layout do padrão
+Entrada: composicao/assets/aroll.mp4, ou o vídeo-base aroll_base.mp4 quando o compor_camadas.py juntou o fundo mesclado
+        ou o texto atrás (com o deslocamento dela em cache/camadas.json)
 Saída:  composicao/assets/aroll_comp.mp4 + cache/layouts.json (trechos finais, rosto na tela, centro da legenda)
 """
 import json, os, re, shutil, subprocess, sys
@@ -42,7 +46,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from config import cartao_momento, Projeto, RAIZ, e_thumb_youtube, tela_segura, HYPERFRAMES_VERSION, hyperframes, layouts_de, tem_layouts_proprios
+from config import cartao_momento, BASES_FALANDO, Projeto, RAIZ, e_thumb_youtube, tela_segura, HYPERFRAMES_VERSION, hyperframes, layouts_de, jeitos_por_codigo
 
 P = Projeto(sys.argv[1])
 RASCUNHO = "--rascunho" in sys.argv
@@ -53,43 +57,14 @@ W, H, FPS = 1080, 1920, 30
 D = E["duracao"]
 AS = P.assets
 AROLL, SUB = os.path.join(AS, "aroll.mp4"), P.path("cache/subject.webm")
-# ---------- MOMENTOS (padrões de cartões: amanda, basico, topo-livre; Amanda 2026-11-17) ----------
-# O vídeo deles continua o de sempre (gerar.py, cartões). Só os cartões com outro jeito de mostrar, mais de uma mídia ou
-# animação (edicao.json -> cards[i].jeito / extras / animacao) são montados aqui, com os jeitos universais
-# (config.layouts_de), em cima do vídeo-base deles (aroll_comp.mp4 do compor_camadas, com fundo mesclado etc., ou o
-# aroll.mp4), e embutidos num vídeo só: composicao/assets/aroll_mom.mp4 (o gerar.py usa esse e não desenha esses cartões).
-MOMENTOS = not tem_layouts_proprios(S) and S.get("modo") != "narrado"
-if MOMENTOS:
-    if os.path.exists(os.path.join(AS, "aroll_comp.mp4")):
-        AROLL = os.path.join(AS, "aroll_comp.mp4")
-    _LYM = layouts_de(S)
-    _PHM = {l["codigo"]: ((l.get("fila") or {}).get("placeholders") or [c["placeholder"] for c in l["camadas"] if c.get("tipo") == "midia"])[0]
-            for l in _LYM["insercao"]}
-    _moms = []
-    for _k, _c in enumerate(E.get("cards") or []):
-        if not cartao_momento(_c):
-            continue
-        _lay = _c.get("jeito") or "CARD"
-        _ph = _PHM[_lay]
-        # o lugar que ela arrastou e o "mostrar inteira" do Ajuste fino (2026-11-17, todo padrão): vale como ela pôs
-        _mid = {_ph: dict({"arquivo": _c["arquivo"]}, **{k: _c[k] for k in ("caixa", "ajuste", "inicio", "mov") if _c.get(k) is not None})}
-        for _n, _x in enumerate(_c.get("extras") or [], start=2):
-            _mid[f"{_ph}#{_n}"] = {"arquivo": _x}
-        _t = {"de": _c["de"], "ate": _c["ate"], "layout": _lay, "midias": _mid, "_mom": _k}
-        if _c.get("animacao"):
-            _t["animacao"] = _c["animacao"]
-            if _c.get("caixa_anim"):
-                _t["caixa_anim"] = _c["caixa_anim"]
-            if _c.get("animacao_midias"):
-                _t["animacao_midias"] = [{"arquivo": x} for x in _c["animacao_midias"]]
-        _moms.append(_t)
-    # o zoom escolhido no storyboard vale também nos momentos com foto (Amanda, 2026-11-17: "também não tem para Foto ou
-    # vídeo abaixo de você, inclua!"): a foto e a legenda seguem o queixo ampliado (rosto_zoom)
-    E = dict(E, trechos=_moms, jump_cut=False)
+# o vídeo-base com o fundo mesclado ou o texto atrás (compor_camadas.py), quando o plano tem: a montagem parte dele
+BASE = os.path.join(AS, "aroll_base.mp4")
+if os.path.exists(BASE):
+    AROLL = BASE
 TMP = P.path("cache/layouts")
 shutil.rmtree(TMP, ignore_errors=True)
 os.makedirs(TMP)
-LAY = {it["codigo"]: it for g in ("bases", "insercao") for it in layouts_de(S)[g]}   # os do padrão ou os universais
+LAY = jeitos_por_codigo(S)   # a lista única de jeitos
 RIT = S.get("ritmo", {})
 AVISOS = []
 
@@ -103,7 +78,7 @@ def aviso(msg):
 
 
 # ---------- rosto (enquadramento original do A-roll) ----------
-_rf = next((P.path(f) for f in ("cache/rosto.json", "cache/rosto_rapido.json") if os.path.exists(P.path(f))), None)
+_rf = __import__("config").arquivo_do_rosto(P.dir)     # o mapa do rosto (o mesmo da aba Mídias e da prévia do celular)
 FACE = json.load(open(_rf, encoding="utf-8"))["rostos"] if _rf else []
 
 
@@ -137,18 +112,14 @@ def rosto_zoom(face, t):
 
 def rosto(a, b):
     """caixa mediana do rosto [x0, y0 (topo da cabeça), x1, y1 (queixo)] no trecho, em fração do quadro."""
-    fs = [f[1:] for f in FACE if a - 0.2 <= f[0] <= b + 0.2]
-    if not fs:
-        fs = [min(FACE, key=lambda f: abs(f[0] - a))[1:]] if FACE else [[0.35, 0.22, 0.65, 0.45]]
-    return [float(v) for v in np.median(np.array(fs), axis=0)]
+    return __import__("config").rosto_no_trecho(FACE, a, b) or [0.35, 0.22, 0.65, 0.45]     # a conta única
 
 
 # ---------- thumbnail do YouTube nunca é cortada (Amanda, 2026-11-11) ----------
 # Thumbnail = a foto 16:9 de um vídeo do YouTube, com o título escrito: entra sempre inteira ("ajuste": "conter").
 # No celular entrando na tela (camada com moldura_pct) ela não cabe sem cortar: o trecho passa pro layout de
-# padrao.json -> thumbnail_youtube.layout (no amanda-dinamico, "Print ou vídeo à sua frente"), com os cantos do padrão.
+# config.JEITO_DA_THUMB_YOUTUBE (Embaixo), o mesmo em todo estilo, com os cantos do estilo.
 # Reconhece pelo edicao.json ({"arquivo", "thumb_youtube": true}) ou pela opção escolhida no midias.json.
-_TY = S.get("thumbnail_youtube") or {}
 _ty_arqs = set()
 if os.path.exists(P.path("midias.json")):
     for _l in json.load(open(P.path("midias.json"), encoding="utf-8")).get("lugares", []):
@@ -164,7 +135,7 @@ for t in E["trechos"]:
         v["ajuste"], v["thumb_youtube"] = "conter", True
         t["midias"][ph] = v
         cam = next((c for c in LAY.get(t["layout"], {}).get("camadas", []) if c.get("placeholder") == ph), {})
-        dest = _TY.get("layout")
+        dest = __import__("config").JEITO_DA_THUMB_YOUTUBE
         if cam.get("moldura_pct") and dest in LAY and len(t["midias"]) == 1:
             ph2 = next(c["placeholder"] for c in LAY[dest]["camadas"] if c.get("tipo") == "midia")
             aviso(f"trecho {t['de']:.2f}-{t['ate']:.2f}: thumbnail do YouTube não entra no celular ({t['layout']}) — vai inteira em {dest}")
@@ -178,8 +149,7 @@ for t in tre:
     if t["layout"] not in LAY:
         sys.exit(f"layout {t['layout']} não existe no padrão {S['nome']}")
     if t["de"] > t0 + 0.02:
-        if not MOMENTOS:      # nos momentos, o resto do vídeo é o de sempre (não é trecho vazio)
-            aviso(f"trecho vazio {t0:.2f}-{t['de']:.2f}: entra B1")
+        aviso(f"trecho vazio {t0:.2f}-{t['de']:.2f}: entra B1")
         cheio.append({"de": t0, "ate": t["de"], "layout": "B1"})
     cheio.append(dict(t, de=max(t["de"], t0)))
     t0 = t["ate"]
@@ -197,21 +167,27 @@ if os.path.exists(P.path("timeline.json")):
 _wp = P.path("transcricao/aroll.words.json")
 INICIOS = [w["s"] for w in json.load(open(_wp, encoding="utf-8"))] if os.path.exists(_wp) else []
 
-ZM = RIT.get("zooms")          # 3 enquadramentos alternando nos cortes (ritmo.zooms); sem isso, o jump cut antigo
+# 3 enquadramentos alternando nos cortes: as regras únicas do config (2026-12-03, os mesmos números de antes, sem a frase
+# forte), em todo estilo (2026-12-04)
+ZM = __import__("config").zoom_regras(S)
 if ZM:
     JC = ZM.get("cada_s", 2.5)
     NIV = ZM.get("enquadramentos", [1.0, 1.1, 1.25])
     _ws = json.load(open(_wp, encoding="utf-8")) if os.path.exists(_wp) else []
     FORTES = sorted(_ws[lg[1]]["s"] for lg in E.get("legendas", []) if "|2" in lg[0]) if _ws else []
     JZ = NIV[1]
-else:
-    JC, JZ = RIT.get("jump_cut_cada_s", 3.0), RIT.get("jump_cut_zoom")
+else:          # sem ela na tela (Narrado, Caderno): sem zoom automático (o zoom é do editor, nunca um valor do estilo)
+    JC, JZ = 2.5, None
 # QUADROS UNIDOS no storyboard (Amanda, 2026-11-18; edicao.json -> "quadros_unidos": [{"de", "ate"}]): quadros vizinhos
 # dela falando, sem mídia, viram UM corte — sem troca de zoom entre eles. Os trechos "só falando" dentro do mesmo
 # tempo viram um, e o corte automático do zoom não cai dentro dele (regras.dentro_de_uniao).
-QU = [(u["de"], u["ate"]) for u in E.get("quadros_unidos") or [] if u.get("ate", 0) > u.get("de", 0)]
+import regras as _rgq     # a união em que entrou uma imagem depois não vale mais (regras.unioes_que_valem)
+QU = [(u["de"], u["ate"]) for u in _rgq.unioes_que_valem(E.get("quadros_unidos"), E.get("trechos")) if u.get("ate", 0) > u.get("de", 0)]
 if QU:
     import regras as _rg
+    # o trecho do plano que passa da ponta da união é dividido ali, pra parte de dentro virar uma com as outras (2026-12-08:
+    # a união de 0:14-0:19 do C0290 continuava em dois porque o trecho de 0:15 ia até 0:21)
+    cheio = _rg.dividir_nas_unioes(cheio, QU)
     _cj = []
     for t in cheio:
         p = _cj[-1] if _cj else None
@@ -223,7 +199,7 @@ if QU:
     cheio = _cj
 trechos = []
 for t in cheio:
-    base_simples = t["layout"] == "B1" and not t.get("zoom")
+    base_simples = t["layout"] == "B1" and not t.get("zoom")   # o Cartão do estilo (CARD) fica sem o automático
     if not (JZ and E.get("jump_cut", True) and base_simples and t["ate"] - t["de"] > JC * (1.2 if ZM else 1.5)):
         trechos.append(t)
         continue
@@ -263,24 +239,32 @@ for t in cheio:
         ant = z
 
 # zoom que ela escolheu no storyboard (edicao.json -> "zooms_forcados": [{"de", "ate", "corte": "sem|medio|forte",
-# "animado": "sem|in|out"}]) vale por cima do automático, só nos cortes dela falando (B1) daquele trecho
-FZ = E.get("zooms_forcados") or []
+# "animado": "sem|in|out"}]) vale por cima do automático, só nos cortes dela falando (B1) daquele trecho, no Cartão do
+# estilo e nos cartões com foto que aceitam zoom (zoom_no_momento). Os que contam: config.zooms_dela (sem o plano
+# automático antigo, de antes do zoom igual em todo estilo). O "zoom do estilo" de antes (edicao.json -> zoom.trechos)
+# saiu no pente fino de 2026-12-05: nenhum vídeo usa.
+from config import zooms_dela, niveis_zoom, ganho_zoom_animado
+FZ = zooms_dela(E)
 if FZ:
-    _niv = (RIT.get("zooms") or {}).get("enquadramentos", [1.0, 1.1, 1.25])
-    _g = ((RIT.get("zooms") or {}).get("animado") or {}).get("ganho", 0.08)
-    _z = {"sem": 1.0, "medio": _niv[1] if len(_niv) > 2 else _niv[-1], "forte": _niv[-1]}
-    if MOMENTOS:
-        from config import niveis_zoom, ganho_zoom_animado
-        _z, _g = niveis_zoom(S), ganho_zoom_animado(S)
+    _z, _g = dict(niveis_zoom(S)), ganho_zoom_animado(S)
+    # o zoom dela vale exatamente no tempo do quadro dela: o pedaço do automático que ele corta no meio é dividido ali
+    # (no estilo Amanda os quadros do storyboard são os próprios pedaços e nada muda; nos de cartões o quadro é o corte)
+    _pts = sorted({round(x, 3) for f in FZ for x in (f["de"], f["ate"])})
+    _div = []
+    for t in trechos:
+        ps = [x for x in _pts if t["de"] + 0.1 < x < t["ate"] - 0.1] if t["layout"] in ("B1", "B3", "CARD") else []
+        _div += [dict(t, de=a, ate=b) for a, b in zip([t["de"]] + ps, ps + [t["ate"]])]
+    trechos = _div
     for t in trechos:
         meio = (t["de"] + t["ate"]) / 2
         f = next((f for f in FZ if f["de"] - 0.01 <= meio < f["ate"] + 0.01), None)
         if not f:
             continue
-        if MOMENTOS and t.get("_mom") is not None:
-            if not zoom_no_momento(t):
-                continue
-        elif t["layout"] not in ("B1", "B3"):
+        # momento com foto, em todo estilo (2026-12-04; Amanda, 2026-11-17: "também não tem para Foto ou vídeo abaixo de
+        # você, inclua!"): o zoom dela vale onde ela aparece e o jeito aceita (a mesma conta da aba Storyboard,
+        # storyboard.zoom_na_foto)
+        if t["layout"] not in ("B1", "B3", "CARD") and (not t.get("midias") or not zoom_no_momento(t)
+                                                        or not any(c.get("tipo") == "pessoa" for c in LAY[t["layout"]].get("camadas", []))):
             continue
         if t["layout"] == "B3":   # frase de impacto em que ela trocou o zoom: vira ela falando com o zoom dela
             t["layout"] = "B1"
@@ -294,8 +278,6 @@ if FZ:
             if f["animado"] != "sem":
                 t["zoom_anim"] = _g if f["animado"] == "in" else -_g
 
-if MOMENTOS:     # só os momentos (o resto do vídeo é o de sempre)
-    trechos = [t for t in trechos if t.get("_mom") is not None]
 # quadros inteiros: cada trecho começa no quadro em que o anterior termina
 for t in trechos:
     t["q0"], t["q1"] = round(t["de"] * FPS), round(t["ate"] * FPS)
@@ -309,21 +291,12 @@ _TS = tela_segura(S)
 _CAPS = S.get("legenda") or {}
 _pq = _CAPS.get("tamanho_px", 62)
 _rz = (_CAPS.get("composta") or {})
-RES_SIMPLES = _pq * 1.4 / H
+RES_SIMPLES = __import__("config").altura_legenda_1linha(S)   # a conta única (config)
 RES_COMPOSTA = _pq * (1 + _rz.get("razao_media", 1.45) + _rz.get("razao", 2.1)) * 1.1 / H
 _wl = json.load(open(_wp, encoding="utf-8")) if os.path.exists(_wp) else []
 for t in trechos:
     caps = [lg[0] for lg in E.get("legendas", []) for txt, i, j in [lg[:3]] if _wl and _wl[i]["s"] < t["ate"] and _wl[min(j, len(_wl) - 1)]["e"] > t["de"]]
-    if caps and MOMENTOS:
-        # padrões de cartões: a legenda fica no lugar do padrão (embaixo do queixo, a partir de legenda.posicao) e a foto
-        # desvia dela (Amanda, 2026-11-17: "a foto desvia"). Faixa = topo da legenda até o fim do maior bloco possível.
-        _alt = (_CAPS.get("altura") or 0.045) * max(1, min(_CAPS.get("linhas_max") or 2, 3))
-        _f = rosto_zoom(rosto(t["de"], t["ate"]), t)
-        _topo = max(_CAPS.get("posicao", 0.6) - _alt / 2, _f[3] + _TS["folga_rosto"])   # = gerar.py: posicao é o centro
-        t["_faixa_leg"] = [round(_topo, 4), round(min(_topo + _alt, _TS["seguro_base"]), 4)]
-        if t.get("zoom") or t.get("zoom_anim"):
-            t["_leg_topo"] = round(_topo, 4)    # o gerar.py põe a legenda embaixo do queixo ampliado (topo_desliza)
-    elif caps:
+    if caps:
         r_ = RES_COMPOSTA if any("|" in c for c in caps) else RES_SIMPLES
         t["_lim_midia"] = round(_TS["seguro_base"] - _TS.get("folga_base_texto", 0) - r_ - _TS["folga_rosto"], 4)
 
@@ -336,8 +309,7 @@ for t in trechos:
         continue
     t.pop("zoom", None), t.pop("zoom_anim", None)
     _caps = [lg[0] for lg in E.get("legendas", []) for txt, i, j in [lg[:3]] if _wl and _wl[i]["s"] < t["ate"] and _wl[min(j, len(_wl) - 1)]["e"] > t["de"]]
-    _lh = (_CAPS.get("altura") or 0.045) * max(1, min(_CAPS.get("linhas_max") or 2, 3)) if MOMENTOS else \
-        (RES_COMPOSTA if any("|" in c for c in _caps) else RES_SIMPLES)
+    _lh = RES_COMPOSTA if any("|" in c for c in _caps) else RES_SIMPLES
     if _ms and _ms.get("divisao_pct"):   # Tela dividida 60/40: legenda na divisão, ela embaixo
         _dy, _lt = regras.tela_dividida(rosto(t["de"], t["ate"]), _TS, _lh, _ms["divisao_pct"] / 100,
                                         _ms.get("degrade", [54, 66])[1] / 100, _ms.get("desce_max_pct", 50) / 100)
@@ -348,8 +320,6 @@ for t in trechos:
     else:
         _dy, _cx, _lt = regras.desliza_trecho(rosto(t["de"], t["ate"]), _pn, _lh, _TS)
     t["_desliza"], t["_painel"], t["_leg_topo"] = round(_dy, 4), _cx, round(_lt, 4)
-    if MOMENTOS:
-        t["_faixa_leg"] = [round(_lt, 4), round(min(_lt + _lh, _TS["seguro_base"]), 4)]
 
 
 # ---------- arquivos auxiliares (máscaras, sombras, moldura, textura) ----------
@@ -450,8 +420,6 @@ def fila(F, camadas, face, t, MID=None):
             z[1] = max(z[1], queixo + folga)
             if t.get("_lim_midia"):
                 z[3] = min(z[3], t["_lim_midia"] * 100)
-            if t.get("_faixa_leg") and z[1] < t["_faixa_leg"][1] * 100 and z[3] > t["_faixa_leg"][0] * 100:
-                z[1] = t["_faixa_leg"][1] * 100 + folga          # padrões de cartões: embaixo da legenda
         if z[3] - z[1] >= F.get("altura_min", 12):
             zona = z
             break
@@ -744,8 +712,13 @@ def anim_sobrepor(fc, entrada, cur, rot, item, bx, by, bw, bh, d, lado=None):
 
 
 
+def lay_do(t):
+    """o jeito montado no trecho: o do plano; o Cartão do estilo desenhado por cima (t["_cartao"]) é só ela falando aqui."""
+    return __import__("config").cartao_so_ela() if t.get("_cartao") else LAY[t["layout"]]
+
+
 def segmento(n, t):
-    lay = LAY[t["layout"]]
+    lay = lay_do(t)
     a, nq = t["q0"] / FPS, t["q1"] - t["q0"]
     d = nq / FPS + 0.1
     ent, fc = [], []
@@ -1020,31 +993,6 @@ def segmento(n, t):
                 else:
                     # só anotação: se a legenda acabar mesmo em cima da imagem, a conferência (conferir_video.py) acusa
                     print(f"  (nota) trecho {t['de']:.2f}-{t['ate']:.2f} ({t['layout']}): pouco espaço entre o queixo e a legenda pra imagem")
-            # padrões de cartões: a legenda fica no lugar do padrão e a foto desvia dela (Amanda, 2026-11-17)
-            _fl = t.get("_faixa_leg")
-            if _fl and not inteira and not src.get("caixa") and not t.get("caixa_anim") and not c.get("painel") \
-                    and (item is None or ANIM in ("pilha", "grade", "polaroides")) \
-                    and by < _fl[1] * H and by + bh > _fl[0] * H:
-                _g = TL.get("folga_rosto", 0.02) * H
-                _f0, _f1 = _fl[0] * H - _g, _fl[1] * H + _g
-                _baixo = TL["seguro_base"] * H - _f1
-                _nb = None
-                if by + bh / 2 < (_f0 + _f1) / 2 and _f0 - by >= 0.35 * bh:          # cabe acima da legenda, menor
-                    nbx, nw, nh = regras.encolher_acima(bx, by, bw, bh, _f0, "centro")
-                    _nb = (nbx, by, nw, nh)
-                elif _baixo >= 0.35 * bh:                                            # desce pra baixo da legenda
-                    k_ = min(1.0, _baixo / bh)
-                    nw, nh = par(bw * k_), par(bh * k_)
-                    _nb = (round(bx + (bw - nw) / 2), round(_f1), nw, nh)
-                elif _f0 - by >= 0.2 * bh:
-                    nbx, nw, nh = regras.encolher_acima(bx, by, bw, bh, _f0, "centro")
-                    _nb = (nbx, by, nw, nh)
-                if _nb:
-                    if (_nb[2], _nb[3]) != (bw, bh):
-                        fc[-1] = fc[-1].replace(f",setsar=1,fps={FPS},format=rgba[{rot}m]", f",scale={_nb[2]}:{_nb[3]},setsar=1,fps={FPS},format=rgba[{rot}m]")
-                    bx, by, bw, bh = _nb
-                else:
-                    aviso(f"trecho {t['de']:.2f}-{t['ate']:.2f} ({t['layout']}): a imagem não tem espaço fora da legenda")
             if not inteira:
                 _yb = min(by + bh, c["degrade"][0] / 100 * H) if c.get("degrade") else by + bh   # degradê: só a parte sólida conta
                 tela.setdefault("midias", []).append([round(bx / W, 4), round(by / H, 4), round((bx + bw) / W, 4), round(_yb / H, 4)])
@@ -1119,10 +1067,13 @@ def segmento(n, t):
                 fcx = (face[0] + face[2]) / 2
                 ox, oy = round(((bx0 + bx1) / 2 - k_ * fcx) * W), round((by0 - k_ * ht) * H)
             sw, sh = par(W * k_), par(H * k_)
+            _fonte = None    # o arquivo do recorte usado e onde começa nele (o projeto pro CapCut lê o mesmo)
             if c.get("_arq") and not RASCUNHO:   # recorte só deste momento (órbita): começa no 0 do arquivo dele
-                i = entrada("-c:v", "libvpx-vp9", "-ss", f"{(a if c.get('_ss') is None else c['_ss']):.3f}", "-t", f"{d:.3f}", "-i", c["_arq"])
+                _fonte = (c["_arq"], a if c.get("_ss") is None else c["_ss"])
+                i = entrada("-c:v", "libvpx-vp9", "-ss", f"{_fonte[1]:.3f}", "-t", f"{d:.3f}", "-i", c["_arq"])
                 cadeia = f"format=rgba,scale={sw}:{sh}"
             elif os.path.exists(SUB) and not RASCUNHO:
+                _fonte = (SUB, a)
                 i = entrada("-c:v", "libvpx-vp9", "-ss", f"{a:.3f}", "-t", f"{d:.3f}", "-i", SUB)
                 cadeia = f"format=rgba,scale={sw}:{sh}"
             elif RASCUNHO:
@@ -1132,6 +1083,7 @@ def segmento(n, t):
                 _rq, _ss = recorte_trecho(a, d)
                 if not _rq:
                     sys.exit(f"não consegui recortar você em {a:.2f}-{a + d:.2f} (hyperframes remove-background)")
+                _fonte = (_rq, _ss)
                 i = entrada("-c:v", "libvpx-vp9", "-ss", f"{_ss:.3f}", "-t", f"{d:.3f}", "-i", _rq)
                 cadeia = f"format=rgba,scale={sw}:{sh}"
             if c.get("altura_pct") and TV and TV[5] < 0.999:   # tela verde: só da cintura/peito pra cima
@@ -1142,7 +1094,8 @@ def segmento(n, t):
             fc.append(f"[{i}:v]setpts=PTS-STARTPTS,{cadeia},fps={FPS}[{rot}]")
             cur = sobrepor(cur, rot, ox, oy)
             cam({"tipo": "recorte", "escala": round(k_, 5), "x": ox, "y": oy, "alto": round(TV[5], 4) if c.get("altura_pct") and TV else 1,
-                 "inclinacao": c.get("inclinacao", 0)})
+                 "inclinacao": c.get("inclinacao", 0),
+                 **({"fonte": os.path.relpath(_fonte[0], P.dir), "fonte_de": round(float(_fonte[1]), 3)} if _fonte else {})})
             tela["rosto"] = [(ox + k_ * face[0] * W) / W, (oy + k_ * face[1] * H) / H,
                              (ox + k_ * face[2] * W) / W, (oy + k_ * face[3] * H) / H]
     fc.append(f"[{cur}]format=yuv420p[v]")
@@ -1177,7 +1130,7 @@ def chave(t):
         a_ = v if isinstance(v, str) else (v or {}).get("arquivo")
         if a_ and a_ != "aroll":
             arqs.append((a_, _mt(os.path.join(AS, a_))))
-    dados = {"t": {k: v for k, v in t.items() if k not in ("de", "ate")}, "lay": LAY[t["layout"]], "arqs": arqs, "base": _BASE}
+    dados = {"t": {k: v for k, v in t.items() if k not in ("de", "ate")}, "lay": lay_do(t), "arqs": arqs, "base": _BASE}
     return hashlib.sha1(json.dumps(dados, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()[:20]
 usadas, n_cache = set(), 0
 def segmento_rapido(n, t):
@@ -1200,6 +1153,76 @@ def segmento_rapido(n, t):
     return out, tela
 
 
+# ---------- CARTÃO DO ESTILO: um jeito só em todo estilo (2026-12-03: "pega o que já funciona e aplica para os outros";
+# 2026-12-04, a composição única) ----------
+# Com uma foto ou um vídeo, sem animação (config.cartao_momento), o trecho fica ela falando (a pessoa, com o zoom dela) e o
+# cartão é desenhado por cima pela composição (gerar_layouts.py), no lugar da conta única regras.lugar_cartao: a legenda
+# logo embaixo do queixo (em 1 linha) e o cartão embaixo dela, nas medidas e no tipo do estilo (config.cartao_do_estilo:
+# cartão, cartão pequeno, notícia inteira no fundo branco). Foto com formato muito diferente entra inteira; "Mostrar
+# inteira" do Ajuste fino também; o lugar e o tamanho que ela arrastou valem. Sem espaço nem na altura mínima (ou o tipo
+# "tela cheia"): a mídia em tela cheia no fundo preto (vertical, a tela toda; as outras, inteiras no alto) e a legenda
+# embaixo dela. O vídeo no cartão toca no tempo do trecho (o som, se ela quis, entra na mistura: som.sons_de_midia).
+_CD = __import__("config").cartao_do_estilo(S)
+for t in trechos:
+    if t["layout"] != "CARD" or cartao_momento(t):
+        continue
+    _m = (t.get("midias") or {}).get("card")
+    _arq = _m if isinstance(_m, str) else (_m or {}).get("arquivo")
+    _m = _m if isinstance(_m, dict) else {}
+    if not _arq or not os.path.exists(os.path.join(AS, _arq)):
+        aviso(f"{t['de']:.2f}-{t['ate']:.2f}: Cartão do estilo sem a foto — fica você falando")
+        continue
+    _vid = _arq.lower().endswith(VIDEO_EXT)
+    _iw, _ih = dims(os.path.join(AS, _arq)) if _vid else Image.open(os.path.join(AS, _arq)).size
+    _tipo = t.get("tipo") if t.get("tipo") in ("card-pequeno", "noticia", "tela-cheia") else "card"
+    # várias fotos ou vídeos no Cartão (2026-12-04, um jeito só): lado a lado no lugar do cartão, até 3 por linha
+    _mais = [v for k, v in sorted(((k, v) for k, v in (t.get("midias") or {}).items() if k.startswith("card#")),
+                                  key=lambda kv: int(kv[0].split("#")[1]) if kv[0].split("#")[1].isdigit() else 99)]
+    _mais = [v if isinstance(v, dict) else {"arquivo": v} for v in _mais
+             if os.path.exists(os.path.join(AS, v if isinstance(v, str) else (v or {}).get("arquivo") or "_"))]
+    _rc = (__import__("config").rosto_no_trecho(FACE, t["de"], t["ate"], modo="pior", folga=0.15, perto_se_vazio=False)
+           or rosto(t["de"], t["ate"]))      # o pior caso do trecho
+    _rc = rosto_zoom(_rc, t)
+    _g = __import__("config").geometria_do_cartao(S, _rc[1], _rc[3], _iw, _ih, _tipo, _m, 1 + len(_mais))   # a conta única
+    _tipo, _cheia, _x0, _ct, _bw, _bh, _caixas = _g["tipo"], _g["cheia"], _g["x0"], _g["topo"], _g["bw"], _g["bh"], _g["caixas"]
+    if _g["aviso"]:
+        aviso(f"{t['de']:.2f}-{t['ate']:.2f}: o Cartão não cabe entre o rosto e a margem de baixo — a mídia vai em tela cheia")
+    if _g["legenda_centro"] is not None:
+        t["legenda_centro"] = round(_g["legenda_centro"] * 100, 3)
+    t["_cartao"] = {"arquivo": _arq, "caixa": [round(_x0 / W, 4), round(_ct, 4), round((_x0 + _bw) / W, 4), round(_ct + _bh / H, 4)]}
+    if _tipo != "card":
+        t["_cartao"]["tipo"] = _tipo
+    if _vid:
+        t["_cartao"]["video"], t["_cartao"]["inicio"] = True, round(float(_m.get("inicio") or 0), 3)
+    # a mesma mídia como camada (o projeto do CapCut lê as camadas): recortada como o object-fit: cover do cartão
+    _ba, _ia = _bw / max(_bh, 1), _iw / max(_ih, 1)
+    _crt = [(1 - _ba / _ia) / 2, 0.0, 1 - (1 - _ba / _ia) / 2, 1.0] if _ia > _ba else [0.0, (1 - _ia / _ba) / 2, 1.0, 1 - (1 - _ia / _ba) / 2]
+    t["_cartao"]["camada"] = {"tipo": "midia", "arquivo": _arq, "inicio": float(_m.get("inicio") or 0) if _vid else 0, "video": _vid,
+                              # vídeo: largura e altura pares (o vídeo pronto do CapCut só codifica assim, como as outras camadas)
+                              "caixa": [round(_x0), round(_ct * H)] + ([par(_bw), par(_bh)] if _vid else [round(_bw), round(_bh)]),
+                              "corte": [round(v, 5) for v in _crt],
+                              "raio": 0 if _tipo == "tela-cheia" else round(_CD.get("raio_noticia_px", _CD["raio_px"]) if _tipo == "noticia" else _CD["raio_px"]),
+                              "moldura": 0, "sombra": _tipo != "tela-cheia" and bool(_CD.get("sombra") and _CD["sombra"] != "none"),
+                              "inclinacao": 0, "degrade": None, "zoom_lento": None, "animacao": None, "entra": None}
+    if _tipo == "tela-cheia":
+        t["_cartao"]["fundo_preto"] = True
+    if _mais and not _cheia:      # as outras fotos do Cartão, desenhadas do mesmo jeito, cada uma na sua caixa
+        t["_cartao"]["mais"], t["_cartao"]["camadas_mais"] = [], []
+        for _mm, (_ex, _ey, _ew, _eh) in zip(_mais, _caixas[1:]):
+            _ea = _mm["arquivo"]
+            _ev = _ea.lower().endswith(VIDEO_EXT)
+            _eiw, _eih = dims(os.path.join(AS, _ea)) if _ev else Image.open(os.path.join(AS, _ea)).size
+            _f = {"arquivo": _ea, "caixa": [round(_ex / W, 4), round(_ey / H, 4), round((_ex + _ew) / W, 4), round((_ey + _eh) / H, 4)]}
+            if _ev:
+                _f["video"], _f["inicio"] = True, round(float(_mm.get("inicio") or 0), 3)
+            t["_cartao"]["mais"].append(_f)
+            _ba, _ia = _ew / max(_eh, 1), _eiw / max(_eih, 1)
+            _crt = [(1 - _ba / _ia) / 2, 0.0, 1 - (1 - _ba / _ia) / 2, 1.0] if _ia > _ba else [0.0, (1 - _ia / _ba) / 2, 1.0, 1 - (1 - _ia / _ba) / 2]
+            t["_cartao"]["camadas_mais"].append(dict(t["_cartao"]["camada"], arquivo=_ea, video=_ev,
+                                                     inicio=float(_mm.get("inicio") or 0) if _ev else 0,
+                                                     caixa=[round(_ex), round(_ey)] + ([par(_ew), par(_eh)] if _ev else [round(_ew), round(_eh)]),
+                                                     corte=[round(v, 5) for v in _crt]))
+
 segs, info = [], []
 for n, t in enumerate(trechos):
     out, tela = segmento_rapido(n, t)
@@ -1211,60 +1234,35 @@ for n, t in enumerate(trechos):
                  "camadas": tela.get("camadas") or [],
                  "legenda_centro": t.get("legenda_centro", lay.get("legenda_centro_por_posicao", {}).get(tela.get("vert"))
                                          or lay.get("legenda_centro", 67)) / 100})
+    if t.get("cartao_frase"):  # o cartão de frase da Caixa no topo, desenhado por cima: a legenda desvia dele como de uma imagem
+        info[-1]["midias_tela"] = info[-1]["midias_tela"] + [[round(v / 100, 4) for v in __import__("config").caixa_do_topo(S)["caixa"]]]
+    if t.get("_cartao"):      # o cartão desenhado por cima: a legenda desvia dele como de qualquer imagem
+        info[-1]["cartao"] = {k: v for k, v in t["_cartao"].items() if k not in ("camada", "camadas_mais")}
+        info[-1]["midias_tela"] = info[-1]["midias_tela"] + [t["_cartao"]["caixa"]] + [f["caixa"] for f in t["_cartao"].get("mais") or []]
+        info[-1]["camadas"] = info[-1]["camadas"] + [t["_cartao"]["camada"]] + (t["_cartao"].get("camadas_mais") or [])
+        if t["_cartao"].get("fundo_preto"):      # tela cheia: ela não aparece (o fundo preto cobre)
+            info[-1]["rosto_tela"] = None
     print(f"  {t['de']:6.2f}-{t['ate']:6.2f} {t['layout']}{' zoom ' + str(t['zoom']) if t.get('zoom') else ''}{' animado' if t.get('zoom_anim') else ''}")
-
-
-# ---------- MOMENTOS: embute os momentos no vídeo-base dos padrões de cartões e termina aqui ----------
-if MOMENTOS:
-    OUTM, MJ = os.path.join(AS, "aroll_mom.mp4"), P.path("cache/momentos.json")
-    if not trechos:
-        for f_ in (OUTM, MJ):
-            if os.path.exists(f_):
-                os.remove(f_)
-        print("momentos: nenhum cartão com outro jeito, várias mídias ou animação")
-        sys.exit(0)
-    # nada mudou (mesmos pedaços, mesmos tempos, mesmo vídeo-base): não reescreve o vídeo inteiro (Amanda, 2026-11-17:
-    # "lógica burra" — 48 s por preview num vídeo de 32 s, e o arquivo novo fazia o storyboard refazer todos os quadros)
-    _chm = hashlib.sha1(json.dumps([[i_["chave"], t["q0"], t["q1"]] for i_, t in zip(info, trechos)] + [_mt(AROLL)]).encode()).hexdigest()[:20]
-    try:
-        _ant = json.load(open(MJ, encoding="utf-8"))
-    except (OSError, ValueError):
-        _ant = {}
-    if _ant.get("chave") == _chm and os.path.exists(OUTM):
-        for s_ in segs:
-            os.remove(s_)
-        print(f"momentos: {len(trechos)} sem mudança (vídeo dos momentos reaproveitado)")
-        sys.exit(0)
-    ent_m, fcm, cur_m = ["-i", AROLL], [f"[0:v]fps={FPS},scale={W}:{H},setsar=1[m0]"], "m0"
-    for k_, (sg, t) in enumerate(zip(segs, trechos), start=1):
-        a_, b_ = t["q0"] / FPS, t["q1"] / FPS
-        ent_m += ["-itsoffset", f"{a_:.3f}", "-i", sg]
-        fcm.append(f"[{cur_m}][{k_}:v]overlay=eof_action=pass:enable='between(t\\,{a_:.3f}\\,{b_ - 0.001:.3f})'[m{k_}]")
-        cur_m = f"m{k_}"
-    r = subprocess.run(["ffmpeg", "-loglevel", "error", "-y"] + ent_m + ["-filter_complex", ";".join(fcm), "-map", f"[{cur_m}]",
-                        "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-c:a", "copy",
-                        "-movflags", "+faststart", OUTM + ".parte.mp4"], capture_output=True, text=True)
-    if r.returncode:
-        sys.exit("erro ao embutir os momentos:\n" + r.stderr[-1500:])
-    os.replace(OUTM + ".parte.mp4", OUTM)
-    json.dump({"base": os.path.basename(AROLL), "chave": _chm, "momentos": [dict(i_, card=t["_mom"]) for i_, t in zip(info, trechos)],
-               "avisos": AVISOS}, open(MJ, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    for s_ in segs:
-        os.remove(s_)
-    print(f"momentos: {len(trechos)} embutidos em {OUTM} ({len(trechos) - n_cache} refeitos, {n_cache} reaproveitados)")
-    sys.exit(0)
 
 
 # ---------- áudio: voz + música (só confirmada) + efeitos + volume final (motor/som.py, a mesma conta em todo padrão) ----------
 import som
 _wsx = json.load(open(_wp, encoding="utf-8")) if os.path.exists(_wp) else []
 OUT = os.path.join(AS, "aroll_comp.mp4")
+# sobras da montagem à parte dos estilos de cartões (até 2026-12-04: os momentos num vídeo e o som noutro) saem
+for f_ in (os.path.join(AS, "aroll_mom.mp4"), P.path("cache/momentos.json")):
+    if os.path.exists(f_):
+        os.remove(f_)
 # nada mudou (mesmos pedaços, mesmo som pedido, mesma voz): não mixa nem regrava o vídeo montado (auditoria 2026-11-17:
 # o preview mixava e regravava o aroll_comp.mp4 a cada vez, e isso fazia o vídeo leve e os quadros serem refeitos)
 _AQ = os.path.dirname(os.path.abspath(__file__))
-_chf = hashlib.sha1(json.dumps([[i_["chave"], i_["de"], i_["ate"]] for i_ in info] + [
+# o som do vídeo de uma mídia ("Com o som do vídeo") não muda o pedaço: entra na conta
+_scs = [[t.get("de"), t.get("ate"), m.get("arquivo"), m.get("inicio")] for t in E.get("trechos") or []
+        for m in (t.get("midias") or {}).values() if isinstance(m, dict) and m.get("som")]
+_chf = hashlib.sha1(json.dumps(info + [      # o que a montagem grava de cada corte (o rosto, as imagens na tela, a legenda)
     E.get("musica"), E.get("efeitos_sonoros"), E.get("efeitos_forcados"), S.get("audio"), D, _mt(AROLL), _mt(_wp),
-    [_mt(os.path.join(_AQ, f)) for f in ("som.py", "efeitos_sonoros.py")]], sort_keys=True, default=str).encode()).hexdigest()[:20]
+    [_mt(os.path.join(_AQ, f)) for f in ("som.py", "efeitos_sonoros.py")]] + ([_scs] if _scs else []),
+    sort_keys=True, default=str).encode()).hexdigest()[:20]
 try:
     _antf = json.load(open(P.path("cache/layouts.json"), encoding="utf-8"))
 except (OSError, ValueError):
@@ -1275,13 +1273,19 @@ if _antf.get("chave") == _chf and os.path.exists(OUT) and not RASCUNHO:
     print(f"pedaços: {len(trechos) - n_cache} refeitos, {n_cache} reaproveitados")
     print(f"sem mudança: {OUT} reaproveitado ({len(info)} trechos)")
     sys.exit(0)
+# os quadros do storyboard são os próprios cortes (no quadro inteiro do vídeo) em todo estilo: as escolhas dela nos sons
+# ("tirar" num quadro) e os sons automáticos caem no mesmo tempo
 audio, AUDIO_INFO = som.mixar(P, S, E, D, AROLL, TMP, info, _wsx, aviso)
 
 lista = os.path.join(TMP, "lista.txt")
 open(lista, "w", encoding="utf-8").write("".join(f"file '{s}'\n" for s in segs))
+# grava ao lado e troca (nunca escreve por cima do arquivo velho, que pode ser o mesmo arquivo do aroll.mp4)
 subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", lista, "-i", audio,
-                "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "copy", "-movflags", "+faststart", OUT], check=True)
-json.dump({"chave": _chf, "trechos": info, "rascunho": RASCUNHO, "avisos": AVISOS, "audio": AUDIO_INFO}, open(P.path("cache/layouts.json"), "w", encoding="utf-8"),
+                "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "copy", "-movflags", "+faststart", OUT + ".parte.mp4"], check=True)
+os.replace(OUT + ".parte.mp4", OUT)
+# o vídeo-base com o fundo mesclado ou o texto atrás (compor_camadas.py) é o "seu vídeo" do projeto do CapCut
+json.dump(dict({"chave": _chf, "trechos": info, "rascunho": RASCUNHO, "avisos": AVISOS, "audio": AUDIO_INFO},
+               **({"video_base": os.path.basename(BASE)} if AROLL == BASE else {})), open(P.path("cache/layouts.json"), "w", encoding="utf-8"),
           ensure_ascii=False, indent=1)
 for s in segs:
     os.remove(s)

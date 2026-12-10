@@ -31,11 +31,35 @@ TW, TH = 40, 72      # tamanho de cada miniatura na tira (9:16)
 # ------------------------------------------------------------------ campos do edicao.json com tempo
 # LISTA ÚNICA (Amanda, 2026-11-18: "para não ter mais problema"): todo campo do edicao.json que algum script lê está numa
 # destas listas, e o testar.py recusa campo novo que não esteja. Tirar e mover usam as mesmas listas.
-CAMPOS_INTEIROS = ("textos", "zooms_forcados", "efeitos_forcados", "flash_branco", "cards", "texto_atras", "topo_mesclado",
-                   "especiais", "assuntos", "lugares_narrado", "quadros_unidos", "caixa_topo", "efeitos_visuais")   # itens com de/ate (ou t)
-CAMPOS_ESPECIAIS = ("trechos", "zoom", "unioes", "midias_fixas", "legendas", "legendas_negativo", "legenda_posicao",
+CAMPOS_INTEIROS = ("textos", "zooms_forcados", "efeitos_forcados", "flash_branco", "texto_atras",
+                   "especiais", "assuntos", "lugares_narrado", "quadros_unidos", "efeitos_visuais",
+                   "divisoes")   # itens com de/ate (ou t)
+CAMPOS_ESPECIAIS = ("trechos", "unioes", "midias_fixas", "legendas", "legendas_negativo", "legenda_posicao",
                     "legendas_tempo", "legendas_texto", "palavras_chave", "legendas_compostas_antes", "duracao")  # tratados um a um
-CAMPOS_DO_VIDEO = ("gancho", "titulo", "final_preto", "caderno")     # do vídeo, não de um pedaço: o tirar ajusta, o mover não leva
+CAMPOS_DO_VIDEO = ("titulo", "final_preto", "caderno")     # do vídeo, não de um pedaço: o tirar ajusta, o mover não leva
+# pontos no tempo dentro de um item (não pedaços): andam ponto a ponto, em toda conta que move o tempo. "borda" é a ponta
+# presa de um quadro dividido (divisoes.py): antes só o "t" andava e o "desfazer" do Dividir perdia as pontas (2026-12-03)
+CHAVES_PONTO = ("t", "borda")
+
+
+def andar_pontos(x, f):
+    """move os pontos no tempo de um item (t, borda) pela função f."""
+    if isinstance(x, dict):
+        for c in CHAVES_PONTO:
+            if isinstance(x.get(c), (int, float)):
+                x[c] = f(x[c])
+
+
+def andar_notas(P, f):
+    """os comentários do preview (no tempo do vídeo) andam junto com o vídeo, em toda conta que move o tempo."""
+    if os.path.exists(P.path("painel.json")):
+        import json_seguro
+        with json_seguro.editar(P.path("painel.json")) as pn:
+            for n_ in (pn.get("preview") or {}).get("notas") or []:
+                if isinstance(n_, dict) and isinstance(n_.get("t"), (int, float)):
+                    n_["t"] = round(f(n_["t"]), 1)
+
+
 CAMPOS_SEM_TEMPO = ("legendas_caderno", "desfoque_px", "efeitos_sonoros", "escala_inicial", "jump_cut", "musica", "sobe_px")
 
 
@@ -199,6 +223,193 @@ def mapear_palavras_chave(PC, mp, palavras):
         if any(p[1] == "principal" for p in partes):
             out.append(dict(x, partes=partes))
     return out
+
+
+# ------------------------------------------------------------------ sem a gravação original
+# SEM A GRAVAÇÃO (2026-12-07, Amanda, na cópia de teste do C0290: "era pra você ter feito o trabalho direito"): o vídeo
+# já entregue pode não ter mais o original em brutos/. Tirar, mover e duplicar só usam o que já está no vídeo cortado,
+# então o corte sai dele (composicao/assets/aroll.mp4, já na velocidade e na cor): cada pedaço novo é uma parte de um
+# pedaço de antes. A conta de tempo (timeline.json -> keep, na gravação) continua a mesma de sempre; só a imagem e o
+# som vêm do vídeo cortado. O que precisa de gravação que não está no vídeo (devolver, outra velocidade) diz isso.
+SEM_GRAVACAO = "o vídeo original não está na pasta brutos"
+# Antes de tudo, o original é procurado (Amanda, 2026-12-07: "ele tem que pedir que o usuário coloque o vídeo de novo na
+# pasta brutos... tentar alertar ou encontrar o vídeo... na lixeira, no icloud... essa reconstrução seria uma solução EM
+# ÚLTIMO CASO"): o corte sem ele só roda com o sim dela (projeto.json -> "sem_original": true), e o original de volta
+# em brutos/ sempre vale de novo.
+ONDE_PROCURAR = (("Downloads", "Downloads"), ("Desktop", "Mesa"), ("Documents", "Documentos"), ("Movies", "Filmes"),
+                 ("Videos", "Vídeos"), (os.path.join("Library", "Mobile Documents", "com~apple~CloudDocs"), "iCloud Drive"),
+                 (".Trash", "Lixeira"), (os.path.join(".local", "share", "Trash", "files"), "Lixeira"))
+
+
+def achar_original(nome, tamanho=None, casa=None, fundo=4):
+    """onde o vídeo original está fora da pasta brutos: [(caminho, lugar, só_na_nuvem)], pelo nome (e pelo tamanho,
+    quando o editor sabe). No iCloud sem baixar, o arquivo aparece como .<nome>.icloud."""
+    casa, alvo, achados = casa or os.path.expanduser("~"), nome.lower(), []
+    for pasta, lugar in ONDE_PROCURAR:
+        raiz = os.path.join(casa, pasta)
+        if not os.path.isdir(raiz):
+            continue
+        n0 = raiz.rstrip(os.sep).count(os.sep)
+        for d, subs, arqs in os.walk(raiz):
+            subs[:] = [] if d.count(os.sep) - n0 >= fundo else [s for s in subs if not s.startswith(".") and s != "node_modules"]
+            for a in arqs:
+                c = os.path.join(d, a)
+                if a.lower() == alvo and (not tamanho or os.path.isfile(c) and os.path.getsize(c) == tamanho):   # atalho quebrado não derruba
+                    achados.append((c, lugar, False))
+                elif a.lower() == "." + alvo + ".icloud":
+                    achados.append((c, lugar, True))
+    return achados
+
+
+def _olhados(casa=None):
+    """os lugares que deu pra olhar de verdade (a Lixeira do Mac pede permissão e fica de fora sem dizer: 2026-12-08)"""
+    casa, out = casa or os.path.expanduser("~"), []
+    for pasta, lugar in ONDE_PROCURAR:
+        try:
+            os.listdir(os.path.join(casa, pasta))
+        except OSError:
+            continue
+        if lugar not in out:
+            out.append(lugar)
+    return out
+
+
+def aviso_sem_original(P, faltam):
+    """a frase da página quando falta o original: onde ele está (se achei) e as duas saídas"""
+    from config import RAIZ
+    try:
+        reg = json.load(open(os.path.join(RAIZ, "registro.json"), encoding="utf-8")).get("videos") or []
+    except (OSError, ValueError):
+        reg = []
+    partes = []
+    for nome in faltam:
+        tam = next((v.get("tamanho") for v in reg if v.get("bruto") == nome and v.get("slug") == os.path.basename(P.dir)), None)
+        ach = achar_original(nome, tam)
+        if any(not nuvem for _, _, nuvem in ach):
+            c, lugar, _ = next(x for x in ach if not x[2])
+            partes.append(f"o {nome} está em {lugar} ({c})")
+        elif ach:
+            partes.append(f"o {nome} está no {ach[0][1]}, mas não baixado neste computador")
+        else:
+            partes.append(f"não achei o {nome} neste computador ({', '.join(_olhados())})")
+    return (f"{SEM_GRAVACAO}: " + "; ".join(partes) + ". Ponha o original de volta na pasta brutos, ou escolha seguir sem ele "
+            f"(último caso: o corte sai do vídeo já montado; com o sim dela, motor/cortar_video.py {P.dir} sem-original)")
+
+
+def tempo_do_video(pd):
+    """o tempo do vídeo de agora (os pedaços da gravação, a velocidade e os "só a mídia"), pra saber se os quadros do
+    storyboard são deste vídeo pelo conteúdo, nunca pela data do arquivo (2026-12-08: regravar o timeline.json igual
+    escondia a aba)."""
+    try:
+        tl = json.load(open(os.path.join(pd, "timeline.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return json.dumps([tl.get("keep"), tl.get("speed"), [x.get("bruto") for x in tl.get("insertos") or []]])
+
+
+def antes_do_corte(P, speed):
+    """o corte de agora (os pedaços da gravação, na ordem do vídeo) e a duração da gravação, tirados do timeline.json;
+    sai com a frase pra ela quando o vídeo cortado não serve de base."""
+    try:
+        tl = json.load(open(P.path("timeline.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        tl = None
+    if not tl or not tl.get("keep") or not os.path.isfile(os.path.join(P.assets, "aroll.mp4")) \
+            or os.path.exists(os.path.join(P.assets, "aroll.rascunho")):
+        sys.exit(f"{SEM_GRAVACAO} e o vídeo ainda não foi cortado: coloque o original de volta lá")
+    if abs((tl.get("speed") or 1.0) - speed) > 1e-6:
+        sys.exit(f"{SEM_GRAVACAO}: pra mudar a velocidade, coloque o original de volta lá")
+    antes = [tuple(k) for k in tl["keep"]]
+    # duplicado de verdade cobre mais que um quadro; menos que isso é o encaixe nos quadros de dois pedaços que se
+    # encostavam na gravação e foram movidos (2026-12-08: o 2º corte sem o original parava depois de um "mover")
+    if any(b > c + 0.05 for (a, b), (c, d) in zip(sorted(antes), sorted(antes)[1:])):
+        sys.exit(f"{SEM_GRAVACAO}: com um trecho duplicado, coloque o original de volta lá pra cortar de novo")
+    ins = [x["bruto"][0] for x in tl.get("insertos") or []]
+    return antes, [min(ins) if ins else max(b for a, b in antes)]
+
+
+def no_cortado(keep, antes, speed, fps=30, real=None):
+    """os pedaços novos (na gravação) dentro dos de antes, com as pontas nos quadros do vídeo cortado, e onde cada um
+    está no vídeo cortado ([início, fim] em segundos). O "só a mídia" (pedaço depois do fim da gravação, `real`) é
+    feito de novo, preto e mudo como no cortes.py, nunca tirado do vídeo de antes ("preto", segundos) (2026-12-08)."""
+    pos, acc = [], 0.0
+    for A, B in antes:
+        if real is None or A < real - 1e-6:
+            pos.append((A, B, acc))
+        acc += (B - A) / speed
+    novo, trechos = [], []
+    for a, b in keep:
+        if real is not None and a >= real - 1e-6:      # em quadros inteiros, como o vídeo sai (cortar_do_cortado): a
+            n = max(1, round((b - a) / speed * fps))        # conta do corte seguinte nunca fica um quadro à frente
+            novo.append((a, round(a + n / fps * speed, 3)))
+            trechos.append(("preto", round(n / fps, 4)))
+            continue
+        pp = sorted((max(a, A), min(b, B), A, c) for A, B, c in pos if min(b, B) - max(a, A) > 0.02)
+        if not pp and (b - a) / speed < 2 / fps:     # lasca de até 2 quadros que o corte de antes já deixou de fora
+            continue                                 # (2026-12-09: o 3º corte sem o original parava, "devolver um pedaço")
+        if (b - a) - sum(y - x for x, y, _, _ in pp) > 0.05:
+            sys.exit(f"{SEM_GRAVACAO}: pra devolver um pedaço que já tinha saído, coloque o original de volta lá")
+        for x, y, A, c in pp:
+            f0, f1 = (round((c + (t - A) / speed) * fps) / fps for t in (x, y))
+            if f1 - f0 >= 1 / fps:
+                novo.append((round(A + (f0 - c) * speed, 3), round(A + (f1 - c) * speed, 3)))
+                trechos.append((round(f0, 4), round(f1, 4)))
+    return novo, trechos
+
+
+def cortar_do_cortado(P, trechos, out, src=None):
+    """o vídeo cortado novo, feito dos trechos do vídeo cortado de agora (lido uma vez quando os trechos vêm em ordem);
+    a mesma emenda do cortes.py (micro-fade no som) e a mesma qualidade.
+    CADA PEDAÇO NO QUADRO EXATO, IMAGEM E SOM DO MESMO TAMANHO (2026-12-09, Amanda: "a legenda ainda nao está
+    sincronizada com a fala"): as pontas vinham arredondadas a 0,1 ms e pegavam um quadro a mais da imagem; a emenda
+    esperava a imagem acabar e o som ganhava um silêncio a cada pedaço. Somado a cada corte sem o original, a voz da
+    cópia do C0290 ficou 3,5 s atrás da imagem e da legenda no fim. Agora cada pedaço tem um número inteiro de quadros
+    (a imagem cortada no meio do quadro, com os quadros que faltarem repetidos) e o som exatamente o mesmo tempo."""
+    src = src or os.path.join(P.assets, "aroll.mp4")
+    reais = [t for t in trechos if t[0] != "preto"]
+    em_ordem = all(a[1] <= b[0] + 1e-6 for a, b in zip(reais, reais[1:]))
+    n, m, ent, fc = len(trechos), len(reais), [], ""
+    _pr = lambda q, e: subprocess.run(["ffprobe", "-v", "error", "-select_streams", q, "-show_entries", f"stream={e}",
+                                       "-of", "csv=p=0", src], capture_output=True, text=True).stdout.strip().split("\n")[0].split(",")
+    _w, _h, _r = _pr("v:0", "width,height,r_frame_rate")
+    _nr, _dr = (_r.split("/") + ["1"])[:2]
+    fps = float(_nr) / float(_dr or 1) if float(_dr or 1) else 30.0
+    if em_ordem and m:
+        ent = ["-i", src]
+        fc = f"[0:v]split={m}" + "".join(f"[s{k}]" for k in range(m)) + f";[0:a]asplit={m}" + "".join(f"[t{k}]" for k in range(m)) + ";"
+    j = 0                                       # qual pedaço do vídeo de antes
+    if m < n:                                   # a pausa com o tamanho, os quadros e o som do vídeo de agora
+        _sr, _ch = (_pr("a:0", "sample_rate,channels") + ["48000", "2"])[:2] if _pr("a:0", "sample_rate")[0] else ("48000", "2")
+        _cl = "mono" if _ch == "1" else "stereo"
+    som = lambda d: f"asetpts=PTS-STARTPTS,apad,atrim=end={d:.6f}"      # o som com o tempo exato do pedaço
+    for k, (a, b) in enumerate(trechos):
+        if a == "preto":                        # o "só a mídia": preto e mudo, do mesmo jeito do cortes.py
+            nf = max(1, round(b * fps)); d = nf / fps
+            ent += ["-f", "lavfi", "-i", f"color=c=black:s={_w}x{_h}:r={_r}:d={d + 1:.3f}", "-f", "lavfi", "-i",
+                    f"anullsrc=r={_sr}:cl={_cl}:d={d + 1:.3f}"]
+            iv = len([x for x in ent if x == "-i"]) - 2
+            fc += (f"[{iv}:v]trim=end_frame={nf},setpts=PTS-STARTPTS,setsar=1[v{k}];"
+                   f"[{iv + 1}:a]atrim=start=0:end={d:.6f},{som(d)}[a{k}];")
+            continue
+        if em_ordem:
+            v, s = f"[s{j}]", f"[t{j}]"
+        else:
+            ent += (["-threads", "2"] if n > 80 else []) + ["-i", src]
+            iv = len([x for x in ent if x == "-i"]) - 1
+            v, s = f"[{iv}:v]", f"[{iv}:a]"
+        j += 1
+        n0, n1 = round(a * fps), round(b * fps)
+        nf = max(1, n1 - n0)
+        A, d = n0 / fps, nf / fps
+        h = 0.5 / fps                           # a imagem cortada no meio do quadro: nunca um quadro a mais ou a menos
+        fc += (f"{v}trim=start={max(0.0, A - h):.6f}:end={A + d - h:.6f},setpts=PTS-{A:.6f}/TB,fps={_r}:start_time=0,"
+               f"tpad=stop_mode=clone:stop={nf},trim=end_frame={nf},setsar=1[v{k}];"
+               f"{s}atrim=start={A:.6f}:end={A + d:.6f},{som(d)},afade=t=in:d=0.012,afade=t=out:st={max(0, d - 0.012):.6f}:d=0.012[a{k}];")
+    fc += "".join(f"[v{k}][a{k}]" for k in range(n)) + f"concat=n={n}:v=1:a=1[v][a]"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y"] + ent + ["-filter_complex", fc, "-map", "[v]", "-map", "[a]",
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+                    "-movflags", "+faststart", out + ".parte.mp4"], check=True)
+    os.replace(out + ".parte.mp4", out)
 
 
 # ------------------------------------------------------------------ ordem dos pedaços (mover)
@@ -432,6 +643,14 @@ def mover(P, de, ate, para):
     fpj = P.path("projeto.json")
     antes = {f: open(P.path(f), encoding="utf-8").read() for f in ("projeto.json", "timeline.json")}
     pj = json.load(open(fpj, encoding="utf-8"))
+    # zooms dinâmicos: o plano de AGORA é congelado antes de mudar a ordem (como no Duplicar, 2026-12-01), senão os cortes
+    # novos refazem a alternância e mudam o zoom de outros pedaços (2026-12-03)
+    plano_zoom = None
+    if not pj.get("sem_zoom"):
+        try:
+            plano_zoom = __import__("zooms_dinamicos").plano_de_agora(P, P.edicao())
+        except Exception:      # noqa: BLE001 — sem o plano, o automático refaz como sempre
+            plano_zoom = None
     natural = all(ordem[k][1] <= ordem[k + 1][0] + 0.005 for k in range(len(ordem) - 1))
     if natural:
         pj.pop("ordem", None)                 # voltou à ordem da gravação
@@ -492,8 +711,10 @@ def mover(P, de, ate, para):
         if isinstance(x, dict):
             if isinstance(x.get("de"), (int, float)) and isinstance(x.get("ate"), (int, float)):
                 x["de"], x["ate"] = M.maior(x["de"], x["ate"])
-            elif isinstance(x.get("t"), (int, float)):
-                x["t"] = m(x["t"])
+            else:
+                andar_pontos(x, m)
+    if plano_zoom is not None:       # o plano congelado no lugar dos dinâmicos (como no Duplicar), e anda com o pedaço
+        E["zooms_forcados"] = [f for f in E.get("zooms_forcados") or [] if not f.get("dinamico")] + plano_zoom
     for lista in CAMPOS_INTEIROS:
         for x in [y for l_ in _listas(E.get(lista)) for y in l_]:
             inteiro(x)
@@ -522,11 +743,6 @@ def mover(P, de, ate, para):
                 inteiro(x)
                 prender(x, u["de"], u["ate"])
             u["antes"] = [x for x in u.get("antes") or [] if not isinstance(x, dict) or x.get("ate", 1) - x.get("de", 0) >= 0.03] or u.get("antes")
-    if isinstance(E.get("zoom"), dict) and isinstance(E["zoom"].get("trechos"), list):
-        zt = []
-        for z in E["zoom"]["trechos"]:
-            zt += [[a, b] + list(z[2:]) for a, b in M.partes(z[0], z[1])]
-        E["zoom"]["trechos"] = sorted(zt)
     if isinstance(E.get("midias_fixas"), dict):      # trocas do storyboard do narrado, pelo começo do quadro
         E["midias_fixas"] = {str(m(float(k))): v for k, v in E["midias_fixas"].items()}
     json.dump(E, open(P.path("edicao.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
@@ -553,6 +769,7 @@ def mover(P, de, ate, para):
     for f in ("cache/subject.webm", "cache/subject_todos.webm"):
         if os.path.exists(P.path(f)):
             os.remove(P.path(f))
+    andar_notas(P, m)                                   # os comentários do preview andam junto (2026-12-03)
     manter_recortes(P, min(float(de), float(para)))     # antes do 1º pedaço que mudou de lugar, nada mudou
     if sincronizado:
         subprocess.run(PY + [os.path.join(AQUI, "sincronizar.py"), P.dir], capture_output=True, text=True)
@@ -660,7 +877,7 @@ def _duplicar(P, de, ate, tl, ordem, M, Mc, L, antes):
     # zooms dinâmicos: o plano de AGORA (com os cortes sem zoom) é congelado e vai junto, senão os cortes novos refazem
     # a alternância e mudam o zoom da cópia e do resto do vídeo (2026-12-01)
     plano_zoom = None
-    if pj.get("zooms_dinamicos") and not pj.get("sem_zoom"):
+    if not pj.get("sem_zoom"):
         try:
             plano_zoom = __import__("zooms_dinamicos").plano_de_agora(P, P.edicao())
         except Exception:      # noqa: BLE001 — sem o plano, o automático refaz como sempre
@@ -768,8 +985,8 @@ def _duplicar(P, de, ate, tl, ordem, M, Mc, L, antes):
         if isinstance(x, dict):
             if isinstance(x.get("de"), (int, float)) and isinstance(x.get("ate"), (int, float)):
                 x["de"], x["ate"] = mapa.maior(x["de"], x["ate"])
-            elif isinstance(x.get("t"), (int, float)):
-                x["t"] = mapa.t(x["t"])
+            else:
+                andar_pontos(x, mapa.t)
         return x
 
     def vai_copia(x):
@@ -823,12 +1040,6 @@ def _duplicar(P, de, ate, tl, ordem, M, Mc, L, antes):
                     prender(x, uc["de"], uc["ate"])
                 novas_u[ids.get(k, k + "c")] = uc
         E["unioes"] = novas_u
-    if isinstance(E.get("zoom"), dict) and isinstance(E["zoom"].get("trechos"), list):
-        zt = []
-        for z in E["zoom"]["trechos"]:
-            zt += [[a, b] + list(z[2:]) for a, b in M.partes(z[0], z[1])]
-            zt += [[a, b] + list(z[2:]) for a, b in Mc.partes(max(z[0], de), min(z[1], ate))]
-        E["zoom"]["trechos"] = sorted(zt)
     if isinstance(E.get("midias_fixas"), dict):
         mf = {}
         for k, v in E["midias_fixas"].items():
@@ -993,7 +1204,7 @@ def devolver(P, pontas):
     cj = json.load(open(P.path("cortes.json"), encoding="utf-8"))
     antes = {f: open(P.path(f), encoding="utf-8").read() for f in ("cortes.json", "timeline.json") if os.path.exists(P.path(f))}
     sp = tl.get("speed") or 1.0
-    andar = []
+    andar, volta = [], []
     for t, s in sorted(pontas):
         b = _para_bruto(t, tl)
         perto = [c for c in cj if b - 0.12 <= c["de"] <= b + 0.4]
@@ -1009,8 +1220,9 @@ def devolver(P, pontas):
                     c["de"] = novo
         tc = t + max(0.0, c0 - b) / sp          # onde o corte está no vídeo de agora
         andar.append((tc, s / sp, t))
+        volta.append((c0, novo))
     m = lambda x: round(x + sum(d for tc, d, _ in andar if x > tc - 0.005), 3)   # o que começa no corte anda junto
-    return _refazer(P, cj, antes, m, lambda W: set(), [], esticar=[(t, tc + d) for tc, d, t in andar])
+    return _refazer(P, cj, antes, m, lambda W: set(), [], esticar=[(t, tc + d) for tc, d, t in andar], proteger=volta)
 
 
 def eh_pausa(c):
@@ -1082,7 +1294,7 @@ def devolver_inicio(P, pontas):
     cj = json.load(open(P.path("cortes.json"), encoding="utf-8"))
     antes = {f: open(P.path(f), encoding="utf-8").read() for f in ("cortes.json", "timeline.json") if os.path.exists(P.path(f))}
     sp = tl.get("speed") or 1.0
-    andar = []
+    andar, volta = [], []
     for t, s in sorted(pontas):
         b = _para_bruto(t, tl)
         # o corte que termina logo antes da palavra, ou o que a engoliu inteira (o tempo dela cai no começo dele: 2026-11-24,
@@ -1100,8 +1312,9 @@ def devolver_inicio(P, pontas):
                     c["ate"] = novo
         tc = t - max(0.0, b - c1) / sp          # onde o corte está no vídeo de agora
         andar.append((tc, s / sp, t))
+        volta.append((novo, c1))
     m = lambda x: round(x + sum(d for tc, d, _ in andar if x > tc - 0.005), 3)
-    return _refazer(P, cj, antes, m, lambda W: set(), [], comecar=[(t, tc) for tc, d, t in andar])
+    return _refazer(P, cj, antes, m, lambda W: set(), [], comecar=[(t, tc) for tc, d, t in andar], proteger=volta)
 
 
 def manter_recortes(P, ate):
@@ -1125,18 +1338,11 @@ def manter_recortes(P, ate):
     return ficou
 
 
-def _refazer(P, cj, antes, m, fora_de, tirados, esticar=(), comecar=(), abrir=()):
-    """grava o cortes.json novo, refaz o vídeo cortado e leva TODOS os tempos pela conta m (tirar e devolver)."""
-    from config import RAIZ
-    json.dump(sorted(cj, key=lambda c: c["de"]), open(P.path("cortes.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    bruto = os.path.join(RAIZ, "brutos", P.p.get("bruto", ""))
-    r = subprocess.run(PY + [os.path.join(AQUI, "cortes.py"), P.dir, bruto, "--manter-mapas"], capture_output=True, text=True)
-    if r.returncode:
-        for f, txt in antes.items():
-            open(P.path(f), "w", encoding="utf-8").write(txt)
-        raise RuntimeError("não consegui cortar o vídeo: " + (r.stderr or r.stdout)[-400:])
-
-    # palavras (e tudo que aponta pra elas pelo índice)
+def palavras_fora(P, E, fora_de, m, esticar=(), comecar=(), abrir=()):
+    """as palavras que saem com um trecho tirado e tudo que aponta pra elas pelo índice (legendas, palavras-chave, tempos
+    puxados), com o tempo das que ficam levado pela conta m. O mesmo caminho no Salvar e refazer e no texto na hora do
+    Ajuste fino (lá m = o mesmo tempo, 2026-12-09: a legenda mostrava a palavra do trecho tirado). Devolve se a
+    transcrição estava sincronizada."""
     WJ = P.path("transcricao", "aroll.words.json")
     W = json.load(open(WJ, encoding="utf-8"))
     sincronizado = any("s0" in w for w in W)
@@ -1164,7 +1370,6 @@ def _refazer(P, cj, antes, m, fora_de, tirados, esticar=(), comecar=(), abrir=()
         Wn.append(w)
     json.dump(Wn, open(WJ, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
-    E = P.edicao()
     if E.get("legendas"):
         E["legendas"], mL = mapear_legendas(E["legendas"], mp, txt_pal)
         if E.get("legendas_negativo"):
@@ -1192,13 +1397,48 @@ def _refazer(P, cj, antes, m, fora_de, tirados, esticar=(), comecar=(), abrir=()
         import hashlib
         E["legendas_texto"] = hashlib.sha1("\n".join(w["w"] for w in Wn).encode("utf-8")).hexdigest()[:12]
 
+    return sincronizado
+
+
+def proteger_trechos(P, faixas, motivo):
+    """os trechos da gravação [(de, ate)] entram na lista do que nunca é cortado (projeto.json -> cortes_config.manter, a
+    mesma do corte pelo tom e do refinar): a fala devolvida a uma palavra não é cortada de novo pela prévia nem por
+    nenhum corte de pausa (2026-12-09)."""
+    import json_seguro
+    faixas = [(round(a, 3), round(b, 3)) for a, b in faixas if b - a > 0.005]
+    if not faixas:
+        return
+    with json_seguro.editar(P.path("projeto.json")) as p:
+        cc = p.setdefault("cortes_config", {})
+        ja = {(round(float(x[0]), 3), round(float(x[1]), 3)) for x in cc.get("manter") or []}
+        cc["manter"] = list(cc.get("manter") or []) + [[a, b, motivo] for a, b in faixas if (a, b) not in ja]
+    P.p.setdefault("cortes_config", {})["manter"] = json.load(open(P.path("projeto.json"), encoding="utf-8"))["cortes_config"]["manter"]
+
+
+def _refazer(P, cj, antes, m, fora_de, tirados, esticar=(), comecar=(), abrir=(), proteger=()):
+    """grava o cortes.json novo, refaz o vídeo cortado e leva TODOS os tempos pela conta m (tirar e devolver). proteger =
+    os trechos da gravação devolvidos, que nunca mais são cortados (gravados só com o corte feito)."""
+    from config import RAIZ
+    json.dump(sorted(cj, key=lambda c: c["de"]), open(P.path("cortes.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    bruto = os.path.join(RAIZ, "brutos", P.p.get("bruto", ""))
+    r = subprocess.run(PY + [os.path.join(AQUI, "cortes.py"), P.dir, bruto, "--manter-mapas"], capture_output=True, text=True)
+    if r.returncode:
+        for f, txt in antes.items():
+            open(P.path(f), "w", encoding="utf-8").write(txt)
+        raise RuntimeError("não consegui cortar o vídeo: " + (r.stderr or r.stdout)[-400:])
+    proteger_trechos(P, proteger, "fala devolvida")
+
+    # palavras (e tudo que aponta pra elas pelo índice)
+    E = P.edicao()
+    sincronizado = palavras_fora(P, E, fora_de, m, esticar, comecar, abrir)
+
     # tempos
     def tempos(x):
         if isinstance(x, dict):
-            for c in ("de", "ate", "t"):
+            for c in ("de", "ate") + CHAVES_PONTO:
                 if isinstance(x.get(c), (int, float)):
                     x[c] = m(x[c])
-    for chave in ("gancho", "titulo", "final_preto"):
+    for chave in ("titulo", "final_preto"):
         tempos(E.get(chave))
     if isinstance(E.get("caderno"), dict):       # estilo de modo caderno (2026-12-02): título, folhas e marcas à mão
         tempos(E["caderno"].get("titulo"))
@@ -1211,8 +1451,6 @@ def _refazer(P, cj, antes, m, fora_de, tirados, esticar=(), comecar=(), abrir=()
             for x in l_:
                 tempos(x)
             l_[:] = [x for x in l_ if not (isinstance(x, dict) and "de" in x and "ate" in x and x["ate"] - x["de"] < 0.03)]
-    if isinstance(E.get("zoom"), dict) and isinstance(E["zoom"].get("trechos"), list):
-        E["zoom"]["trechos"] = [[m(a), m(b)] for a, b in E["zoom"]["trechos"] if m(b) - m(a) >= 0.03]
     if isinstance(E.get("midias_fixas"), dict):      # trocas do storyboard do narrado, pelo começo do quadro
         E["midias_fixas"] = {str(m(float(k))): v for k, v in E["midias_fixas"].items()}
     if isinstance(E.get("unioes"), dict):            # momentos unidos na aba Mídias (2026-11-18: faltava no tirar —
@@ -1222,10 +1460,10 @@ def _refazer(P, cj, antes, m, fora_de, tirados, esticar=(), comecar=(), abrir=()
                 tempos(x)
     for ab in abrir:        # insert: o que atravessava o ponto fica dos dois lados, e o espaço é dele
         tc, te = ab["tc"], ab["tc"] + ab["n"]
-        for x in [E.get("gancho"), E.get("titulo")] + list(E.get("legendas_tempo") or []) + \
+        for x in [E.get("titulo")] + list(E.get("legendas_tempo") or []) + \
                  [y for u in (E.get("unioes") or {}).values() for y in [u] + list(u.get("antes") or [])]:
             _fim_no_ponto(x, "de", "ate", tc, te)
-        for l_ in [E.get("trechos"), (E.get("zoom") or {}).get("trechos")] + [y for c in CAMPOS_INTEIROS for y in _listas(E.get(c))]:
+        for l_ in [E.get("trechos")] + [y for c in CAMPOS_INTEIROS for y in _listas(E.get(c))]:
             if not isinstance(l_, list):
                 continue
             novos = []
@@ -1246,11 +1484,12 @@ def _refazer(P, cj, antes, m, fora_de, tirados, esticar=(), comecar=(), abrir=()
             l_[:] = novos
         if ab.get("trecho") and isinstance(E.get("trechos"), list):
             E["trechos"] = sorted(E["trechos"] + [ab["trecho"]], key=lambda t: t["de"])
-        if ab.get("card"):
-            E["cards"] = sorted((E.get("cards") or []) + [ab["card"]], key=lambda c: c["de"])
     novo_dur = round(_dur(P.path("composicao", "assets", "aroll.mp4")), 3)
     E["duracao"] = novo_dur
     if E.get("trechos"):
+        # lasca de um quadro que sobra no ponto (2026-12-08: o "só a mídia" de 0:11 passou de 3 pra 5 s e ficou um quadro
+        # de 0,033 s do jeito de antes, que virou um quadro no storyboard): some no vizinho
+        E["trechos"] = juntar_lascas(E["trechos"], 0.07)
         E["trechos"][-1]["ate"] = novo_dur
         for a_, b_ in zip(E["trechos"], E["trechos"][1:]):       # sem buraco entre trechos
             b_["de"] = a_["ate"]
@@ -1281,12 +1520,7 @@ def _refazer(P, cj, antes, m, fora_de, tirados, esticar=(), comecar=(), abrir=()
     for f in ("cache/subject.webm", "cache/subject_todos.webm"):
         if os.path.exists(P.path(f)):
             os.remove(P.path(f))
-    if os.path.exists(P.path("painel.json")):       # os comentários do preview (no tempo do vídeo) andam junto (2026-11-24)
-        import json_seguro
-        with json_seguro.editar(P.path("painel.json")) as pn:
-            for n_ in (pn.get("preview") or {}).get("notas") or []:
-                if isinstance(n_, dict) and isinstance(n_.get("t"), (int, float)):
-                    n_["t"] = round(m(n_["t"]), 1)
+    andar_notas(P, m)       # os comentários do preview (no tempo do vídeo) andam junto (2026-11-24)
     # antes do 1º ponto que mudou o vídeo cortado é o mesmo: os recortes de lá ficam
     _pontos = [a for a, b in tirados] + [t_ for t_, _ in esticar] + [min(t_, x_) for t_, x_ in comecar] + [ab["tc"] for ab in abrir]
     manter_recortes(P, min(_pontos) if _pontos else 0.0)
@@ -1301,6 +1535,9 @@ def _midia_do_inserto(P, L):
     from config import RAIZ
     ops = L.get("opcoes") or []
     o = ops[L["escolha"]] if isinstance(L.get("escolha"), int) and 0 <= L["escolha"] < len(ops) else {}
+    if not o.get("arquivo") and str(o.get("local") or "").lower().endswith(".heic"):   # a foto do iPhone que ELA mandou:
+        import aplicar_midias                                                           # a cópia em JPG (2026-12-09)
+        return aplicar_midias._do_envio_dela(o, P.path("composicao", "assets"))
     a = o.get("arquivo") or o.get("local") or ""
     dst = P.path("composicao", "assets", "img", os.path.basename(a)) if a else ""
     if a and not os.path.exists(dst):
@@ -1317,7 +1554,8 @@ def insertos_pendentes(P):
     D = json.load(open(P.path("midias.json"), encoding="utf-8")) if os.path.exists(P.path("midias.json")) else {}
     quer = {L["id"]: L for L in D.get("lugares") or [] if L.get("so_midia") and L.get("escolha") is not None and not L.get("oculto_por")}
     tem = {x["id"]: x for x in P.p.get("insertos") or []}
-    out = [(i, "sair") for i in tem if i not in quer or abs(tem[i]["dur"] - float(quer[i].get("dur") or 3)) > 0.01]
+    out = [(i, "sair") for i in tem if i not in quer or abs(tem[i]["dur"] - float(quer[i].get("dur") or 3)) > 0.01
+           or abs(float(tem[i].get("ini") or 0) - float(quer[i].get("ini") or 0)) > 0.01]
     return out + [(i, "entrar") for i in quer if i not in tem or (i, "sair") in out]
 
 
@@ -1328,10 +1566,18 @@ def inserir(P):
     from config import Projeto
     pend = insertos_pendentes(P)
     sb = (json.load(open(P.path("painel.json"), encoding="utf-8")).get("storyboard") or {}) if pend and os.path.exists(P.path("painel.json")) else {}
-    if any(sb.get(k) for k in ("zooms", "sons", "trocas", "unir", "separar", "efeitos")):
+    if any(sb.get(k) for k in ("zooms", "sons", "trocas", "unir", "separar", "efeitos", "dividir", "desfazer_divisao")):
         raise RuntimeError("o storyboard tem escolhas dela ainda não aplicadas (zoom, som, troca, união ou efeito, pelo número do quadro): "
                            "rodar o storyboard.py antes, senão elas cairiam no quadro errado")
     feitos = []
+    # o som do vídeo da mídia e o volume dela (2026-12-09: mudar a duração do Kanye refazia o só a mídia SEM o som e sem
+    # os 75% da régua): guardados antes de sair, voltam quando ele entra de novo
+    _E0 = json.load(open(P.path("edicao.json"), encoding="utf-8")) if os.path.exists(P.path("edicao.json")) else {}
+    _som_antes = {}
+    for _t in _E0.get("trechos") or []:
+        for _m in (_t.get("midias") or {}).values():
+            if isinstance(_m, dict) and _m.get("lugar") and _m.get("som_vol") is not None:
+                _som_antes[_m["lugar"]] = _m["som_vol"]
     for i, oq in pend:
         P = Projeto(P.dir)
         tl = json.load(open(P.path("timeline.json"), encoding="utf-8"))
@@ -1354,14 +1600,24 @@ def inserir(P):
             feitos.append(f"{i}: falta baixar a mídia escolhida")
             continue
         tc, n = round(L["de"], 3), round(min(10.0, max(1.0, float(L.get("dur") or 3))), 2)
-        pj.setdefault("insertos", []).append({"id": i, "t": round(_para_bruto(tc, tl), 3), "dur": n})
+        ini = round(max(0.0, float(L.get("ini") or 0)), 3)      # o começo da mídia cortado no Ajuste fino
+        pj.setdefault("insertos", []).append(dict({"id": i, "t": round(_para_bruto(tc, tl), 3), "dur": n}, **({"ini": ini} if ini else {})))
         json.dump(pj, open(P.path("projeto.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         P.p = pj
         ab = {"id": i, "tc": tc, "n": n}
-        if P.S.get("layouts"):
-            ab["trecho"] = {"de": tc, "ate": round(tc + n, 3), "layout": "L01", "midias": {"midia_tela_cheia": {"arquivo": arq, "lugar": i}}}
-        else:
-            ab["card"] = {"de": tc, "ate": round(tc + n, 3), "tipo": "card", "arquivo": arq, "jeito": "L01"}
+        # um trecho "B-roll na tela inteira" (L01) no plano, em todo estilo (o mesmo plano, 2026-12-04)
+        from config import layouts_de, _ph_do_jeito
+        _ph = _ph_do_jeito({l["codigo"]: l for l in layouts_de(P.S).get("insercao") or []}, "L01")
+        _o = (L.get("opcoes") or [])[L["escolha"]] if isinstance(L.get("escolha"), int) and L["escolha"] < len(L.get("opcoes") or []) else {}
+        _mi = {"arquivo": arq, "lugar": i}
+        if ini:
+            _mi["inicio"] = round(float(_o.get("inicio") or 0) + ini, 3)
+        from aplicar_midias import _som_vale
+        if _som_vale(L):
+            _mi["som"] = True
+            if i in _som_antes:
+                _mi["som_vol"] = _som_antes[i]
+        ab["trecho"] = {"de": tc, "ate": round(tc + n, 3), "layout": "L01", "midias": {_ph: _mi}}
         _refazer(P, cj, antes, lambda t, tc=tc, n=n: round(t + n, 3) if t >= tc - 1e-3 else t, lambda W: set(), [], abrir=[ab])
         feitos.append(f"{i}: entrou no vídeo ({n:g} s)")
     return feitos
@@ -1393,3 +1649,8 @@ if __name__ == "__main__":
     elif sys.argv[2] == "mover":       # mover <de> <ate> <para>
         mover(P, *map(float, sys.argv[3:6]))
         print("ordem nova gravada e tudo ajustado")
+    elif sys.argv[2] == "sem-original":    # o sim dela ao "Seguir sem o original" (último caso; o original de volta em brutos/ vale de novo)
+        import json_seguro
+        with json_seguro.editar(P.path("projeto.json")) as _pj:
+            _pj["sem_original"] = True
+        print("seguir sem o original: os cortes saem do vídeo já cortado")

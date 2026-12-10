@@ -77,7 +77,7 @@ Se o cliente tiver LUT:
 | Conferência | depois do corte, o vídeo cortado é transcrito de novo e comparado palavra por palavra com o original: nenhuma palavra pode sumir |
 | Aceleração | **Nenhuma por padrão (1,0×).** Opcional: o Claude oferece no início da edição; se o usuário quiser, de **1,05× a 1,15×**, mirando ~3,5 palavras/s. No modo direto ao resultado, não acelera |
 | Como cortar | `motor/cortar_pausas.py` (detector de fala pelo tom), **não** pelos tempos da transcrição (o Whisper erra até ~1 s). A folga das consoantes protege o começo e o fim das palavras |
-| Ordem | 1) transcrever o bruto, 2) cortar pausas e respiros (`cortar_pausas.py`, no lugar dos cortes propostos à mão), 3) acelerar (só se pediu), 4) gerar o A-roll (`cortes.py`), 5) transcrever o A-roll e `respiros.py --aplicar` (regra do editor, limite `ritmo.pausa_corte_s` = 0,2 s) com a conferência retranscrevendo, 6) **sincronizar** (`sincronizar.py`, depois do respiros), 7) legendas (`legendas.py`, que no basico usa o `legendas_blocos.py`) e inserções na timeline final |
+| Ordem | 1) transcrever o bruto, 2) cortar pausas e respiros (`cortar_pausas.py`, no lugar dos cortes propostos à mão), 3) acelerar (só se pediu), 4) gerar o A-roll (`cortes.py`), 5) transcrever o A-roll e `respiros.py --aplicar` (regra do editor, limite `ritmo.pausa_corte_s` = 0,2 s) com a conferência retranscrevendo, 6) **sincronizar** (`sincronizar.py`, depois do respiros), 7) legendas (`legendas.py`, a divisão única `legendas_texto.dividir`, com os blocos e destaques da opção escolhida) e inserções na timeline final |
 
 ### 2.1 Zoom (jump cut)
 

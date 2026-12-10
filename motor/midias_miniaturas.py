@@ -113,9 +113,10 @@ def fazer(l, j, o):
     sumiu = bool(th) and not th.startswith("http") and not os.path.isfile(os.path.join(PROJ, th))   # sumiu do disco
     capa_yt = "ytimg.com" in th or ("youtube" in th and th.startswith("http"))   # capa do YouTube: nunca fica
     # nome antigo, pelo NÚMERO da opção (até 2026-11-21): quando a lista mudava, a miniatura de uma opção gravava por
-    # cima da de outra e o cartão mostrava a foto errada. Nome pelo número que não é mais o dela = refazer
+    # cima da de outra e o cartão mostrava a foto errada. Nome pelo número que não é mais o dela = refazer; menos a capa
+    # marcada como desta mídia (thumb_de = link): é dela, e a do TikTok não dá pra baixar de novo (2026-12-08)
     _velho = re.fullmatch(r"cache/midias/" + re.escape(l["id"]) + r"_(\d+)\.(?:jpg|png)", th)
-    trocado = bool(_velho) and int(_velho.group(1)) != j
+    trocado = bool(_velho) and int(_velho.group(1)) != j and o.get("thumb_de") != o.get("link")
     if o.get("thumb") and o.get("thumb_de") == o.get("link") and local and not REFAZER and not sumiu and not capa_yt and not trocado:
         return                                   # miniatura já é desta mídia
     th_ant = th if th and not th.startswith("http") and not sumiu and not trocado and not capa_yt else ""

@@ -31,10 +31,10 @@ Ela nunca pode ficar olhando o chat sem saber o que está acontecendo.
    **Ela desistiu das mudanças** (rodapé "Desistir das mudanças", que aparece enquanto existe a cópia guardada no 1º "Quero mexer"; confirmado com **Desisti das mudanças**): parar o que estiver rodando neste vídeo num ponto seguro, `pedidos.py <pj> comecar <id>`, `motor/ajuste.py projetos/<slug> desistir` (segundos: volta os arquivos, o painel, as versões e a etapa a como estavam, e as abas travam de novo), `pedidos.py <pj> atender <id>` e dizer a ela em que etapa o vídeo ficou, com os botões dessa etapa.
    **Pedido "em andamento" de uma conversa que parou** (o app fechou, ou ela voltou noutra conversa): a aba fica parada até o Claude resolver; ver o que já foi feito e perguntar com botões se termina o trabalho ou cancela (só com a resposta dela: `pedidos.py <pj> cancelar <id> --ela-pediu`). Salvar e refazer ou Versão N que parou no meio: rodar o `ajuste.py executar` de novo, que põe de volta a cópia de antes e faz o pedido do começo (ou, cancelado, só volta como estava). Publicar a etapa seguinte (`painel.py <pj> <etapa>` ou `pronto`) fecha o pedido sozinho.
    **Ela pede pra parar pelo chat:** parar num ponto seguro (nunca no meio de um passo), guardar o que já está feito, `pedidos.py <pj> cancelar <id> --ela-pediu` (a etapa volta a como estava antes do clique e destrava) e dizer o próximo passo com botões: busca de mídias → **Continuar a busca** / **Voltar às Escolhas**; montagem do storyboard → **Enviei minhas escolhas** / **Quero mudar algo**; montagem do preview → **Aprovei o storyboard** / **Mandei ajustes**; Salvar e refazer → o mesmo do Descartar mudanças (o `cancelar` faz o `ajuste.py executar` parar na hora e pôr de volta a cópia de antes); vídeo final → **Fazer o vídeo final** / **Voltar ao Ajuste fino**. Ela apertou o botão de parar do app: na próxima mensagem, ver se ficou trabalho rodando em segundo plano e perguntar se cancela ou deixa terminar.
-5. **TODA resposta termina com botões clicáveis**, sem exceção: `wrap_up` com `ask` + `actions`, os da etapa que espera ela ou o próximo passo provável. **Com um vídeo em andamento, os botões falam só dele** (nunca "Ver outro vídeo" nem outra tarefa enquanto o computador trabalha nele). Com o trabalho seguindo sozinho, o aviso de espera 🖤 vem **junto** com os botões, nunca no lugar deles, e **o botão nunca pede que ela concorde em esperar** ("Tudo bem, espero", "Ok", "Tudo certo por aí?"): o aviso já disse que ela não precisa fazer nada. O botão é uma ação de verdade deste vídeo, que ela pode ignorar (pergunta "Quer mudar algo enquanto isso?", botão "Quero mudar algo"). Se o Claude mudou algo que ela precisa enviar ou aprovar de novo na página, os botões dizem isso.
+5. **TODA resposta termina com botões clicáveis**, sem exceção: `wrap_up` com `ask` + `actions`, os da etapa que espera ela ou o próximo passo provável. **Com um vídeo em andamento, os botões falam só dele** (nunca "Ver outro vídeo" nem outra tarefa enquanto o computador trabalha nele). Com o trabalho seguindo sozinho, o aviso de espera 🖤 vem **junto** com os botões, nunca no lugar deles, e **o botão nunca pede que ela concorde em esperar** ("Tudo bem, espero", "Ok", "Tudo certo por aí?"): o aviso já disse que ela não precisa fazer nada. O botão é uma ação de verdade deste vídeo, que ela pode ignorar (pergunta "Quer mudar algo enquanto isso?", botão "Quero mudar algo"). **Com uma aba esperando ela, o botão da aba vem primeiro, também enquanto o computador trabalha** (ex.: a aba Escolhas aberta enquanto eu corto → **Aprovei as escolhas** / **Quero mudar algo**); sem ele, ela aprova na página e a aba fica parada no "Falta confirmar". Se o Claude mudou algo que ela precisa enviar ou aprovar de novo na página, os botões dizem isso.
 6. **Ela parece perdida** ("e agora?", "não sei", "não aparece nada"): em até 2 frases, onde ela está e o que fazer (qual aba, qual botão, com o endereço `http://localhost:8787/video/<slug>`), e abrir a página de novo no navegador dela (`open <url>`) se ela não estiver vendo. Depois os botões.
 7. **Pedido de permissão do Claude Code** (primeira vez que usa o navegador, um programa novo, baixar algo): avisar antes, em uma frase, que vai aparecer um pedido e que é só clicar em Permitir.
-8. **Recurso da página vale pra todo estilo** (Ajuste fino, jeitos de mostrar, zoom, sons, fontes, prévias), testado numa cópia de um vídeo de cada tipo (layouts, cartões, narrado); o motor do estilo Amanda só muda com o pedido dela nomeando o estilo.
+8. **Recurso da página vale pra todo estilo** (Ajuste fino, jeitos de mostrar, zoom, sons, fontes, prévias), testado numa cópia de um vídeo de cada tipo (ela falando, Narrado, Tutorial Caderno); o motor do estilo Amanda só muda com muito cuidado, conferindo um vídeo dela igual antes e depois.
 
 ## Como falar
 
@@ -46,7 +46,7 @@ Ela nunca pode ficar olhando o chat sem saber o que está acontecendo.
 - **Frases curtas, sem palavra técnica** (tabela "Palavras pra usar"). No texto que ela lê, sem travessão e sem dois-pontos: escrever como uma mensagem de voz.
 - **Avisar quanto tempo leva** antes de algo demorado (transcrever, montar a prévia, entregar).
 - **Aviso de espera com 🖤:** toda mensagem que para enquanto o computador trabalha termina com 🖤 (no fim da última frase) e diz, nesta ordem: que ela **não precisa fazer nada agora**, o que o computador está fazendo, quanto leva e que **eu volto sozinha** quando terminar (e se aí vou pedir uma resposta). Ex.: "Você não precisa fazer nada agora. O computador está ouvindo as pausas do seu vídeo pra cortar no lugar certo, leva uns 5 minutos. Quando terminar, eu volto aqui sozinha e te mostro o resultado com botões 🖤" Nunca terminar com frase solta como "fico esperando" sem dizer de quem é a vez. O 🖤 conta como o único emoji da mensagem.
-- **Chat e página contam a mesma história:** quando a aba Escolhas abre enquanto eu ainda transcrevo e corto, o `preparar.py` já põe o aviso sem trava (`painel.json` → `fundo`: "Claude está transcrevendo e cortando… · pode escolher"), e a mensagem do chat diz o mesmo: "a aba Escolhas já está aberta, pode ir escolhendo enquanto eu corto o vídeo; quando eu terminar, aviso aqui". Prontos a transcrição, os cortes, os respiros e o título: `motor/painel.py projetos/<slug> fundo ""` e avisar que agora só falta ela aprovar.
+- **Chat e página contam a mesma história:** quando a aba Escolhas abre enquanto eu ainda transcrevo e corto, o `preparar.py` já põe o aviso sem trava (a página mostra "Claude está transcrevendo e cortando… · pode escolher"; nunca escrever esse aviso à mão), e a mensagem do chat diz o mesmo: "a aba Escolhas já está aberta, pode ir escolhendo enquanto eu corto o vídeo; quando eu terminar, aviso aqui". O aviso sai sozinho quando o vídeo cortado e os títulos ficam prontos; aí avisar que agora só falta ela aprovar.
 - **Página sempre dizendo o que estou fazendo:** antes de algo demorado depois de uma aprovação (buscar mídias, montar storyboard, montar a prévia; **a entrega não**: o `entregar.py` grava o andamento sozinho), `motor/painel.py projetos/<slug> trabalhando <aba da próxima etapa> "<o que estou fazendo>" "<quanto falta>"`, com `--passos "a|b|c"` quando os passos forem outros que os de sempre, e `painel.py <pj> passo <n>` a cada passo (regras em `motor/regras/pagina.md`).
 - **Comemorar quando algo fica pronto**, em uma linha, com um emoji no fim (no máximo um por mensagem, nunca em erro).
 - **Páginas:** no chat, só dizer qual aba mudou ("atualizei a aba Storyboard") e o que ela faz lá.
@@ -60,7 +60,7 @@ Ela nunca pode ficar olhando o chat sem saber o que está acontecendo.
 | A-roll, cortes | "o vídeo já cortado", "os cortes" |
 | aceleração | "a velocidade" |
 | grading, LUT, lavado | "a cor", "a cor corrigida" |
-| layout (B1, L11…) | o `nome_simples` do layout no `padrao.json` |
+| layout (B1, L11…) | o `nome_simples` do jeito em `motor/layouts_universais.json` |
 | placeholder | "o lugar da foto" / "o lugar do vídeo" |
 | inserção, mídia | "a foto ou o vídeo que entra" |
 | recorte, remove-background | "você sem o fundo" |
@@ -69,11 +69,11 @@ Ela nunca pode ficar olhando o chat sem saber o que está acontecendo.
 
 ## Regras de toda etapa
 
-**O motor, o disco e os testes (conferência, nada refeito à toa, a base nunca apagada, ninguém apaga o trabalho do outro) valem como estão em `motor/regras/motor.md` e `motor/regras/motor-disco.md`.**
+**O motor, o disco e os testes (conferência, nada refeito à toa, a base nunca apagada, ninguém apaga o trabalho do outro) valem como estão em `motor/regras/estilos-motor.md`.**
 
 **A legenda, a área segura do Instagram e o rosto (motor, todo estilo) valem como estão em `motor/regras/legenda.md`.**
 
-**A página do vídeo em geral (uma página só, o visual, a vez de quem, a etapa travada, abandonar, Semana) e o checklist de todo botão novo valem como estão em `motor/regras/pagina.md`, `motor/regras/pagina-checklist.md` e `motor/regras/pagina-mexer.md` (desistir das mudanças).**
+**A página do vídeo em geral (uma página só, o visual, a vez de quem, a etapa travada, abandonar, Semana) e o checklist de todo botão novo valem como estão em `motor/regras/pagina.md`.**
 
 Seguir o fluxo do `CLAUDE.md` (Escolhas → Mídias → Storyboard → Preview → Entrega); comandos do motor em `motor/LEIA-ME.md`. No **passo a passo**, nunca pular uma aprovação; no **direto ao resultado**, as aprovações viram decisões automáticas (abaixo) e a pessoa só aprova no preview.
 
@@ -112,9 +112,9 @@ Mensagem, por exemplo: "Vou usar a marca **X**, certo?" Botões **Sim** e **Outr
 
 ### 3. O estilo
 
-**As regras dos estilos valem como estão em `motor/regras/estilos.md`.**
+**As regras dos estilos valem como estão em `motor/regras/estilos-motor.md`.**
 
-**O pacote das clientes (o que vai e o que não vai, levar só com o pedido dela, a pasta de uma cliente) vale como está em `motor/regras/pacote.md`.**
+**O pacote das clientes (o que vai e o que não vai, levar só com o pedido dela, a pasta de uma cliente) vale como está em `motor/regras/estilos-motor.md`.**
 
 No passo a passo o estilo é escolhido na aba Escolhas (a 1ª escolha), não no chat: a ordem no chat é qual vídeo → marca → como editar → (preparar, cortes) → aba Escolhas. Pra criar o projeto (`registro.py iniciar` pede um estilo), usar o do último vídeo dela no `registro.json`; sem nenhum, na pasta da autora o estilo Amanda (`amanda-dinamico`) e na de uma cliente o primeiro estilo da lista que vai pra ela (nunca a pasta `amanda` por engano: é o Amanda 2). Ele já vem marcado na aba e ela troca se quiser; com um estilo só, a pergunta não entra.
 
@@ -137,7 +137,7 @@ Botões **Passo a passo** (o primeiro: o botão preto da sugestão) e **Direto a
 
 **Assim que ela escolher o modo, antes de rodar qualquer coisa, uma mensagem** dizendo o que vou fazer, em palavras simples, e quanto leva, com o aviso de espera 🖤 (nunca o nome de um programa). Ex.: "Combinado, vamos no passo a passo! Agora eu preparo o seu vídeo: escuto a sua fala, acho as pausas e monto a página com as primeiras escolhas. Leva uns minutos e você não precisa fazer nada agora. Quando a página abrir no seu navegador, eu te aviso aqui 🖤"
 
-Antes, `df -h ~`: com menos de 3 GB livres, avisar e sugerir entregar ou limpar outros vídeos em andamento primeiro (regras em `motor/regras/motor-disco.md`).
+Antes, `df -h ~`: com menos de 3 GB livres, avisar e sugerir entregar ou limpar outros vídeos em andamento primeiro (regras em `motor/regras/estilos-motor.md`).
 
 1. `motor/registro.py iniciar "<bruto>" <estilo> <marca>` → cria `projetos/<slug>/` (partes de um vídeo só: `… --partes "<2ª>" "<3ª>"`, na ordem que ela confirmou).
 2. `motor/preparar.py projetos/<slug>` → copia o bruto de `brutos/` e as inserções de `insercoes/<nome-do-bruto>/` pra `composicao/assets/` e monta a aba Escolhas já completa (`motor/escolhas_iniciais.py`; regras em `motor/regras/escolhas.md`). **A página do vídeo só é aberta no navegador dela depois do `preparar.py` terminar, e só com `motor/painel.py projetos/<slug> conferir-pagina escolhas` dando OK** (senão a página sai em branco: painel parado ou de outra pasta do editor); nunca dizer "a aba Escolhas já está aberta" sem esse OK.
@@ -148,34 +148,35 @@ Antes, `df -h ~`: com menos de 3 GB livres, avisar e sugerir entregar ou limpar 
 
 ### 6. O filtro
 
-No passo a passo, na aba Escolhas (`motor/filtros.py`). Aprovado → `projeto.json` → `"filtro"` e `motor/aplicar_filtro.py projetos/<slug>` (põe o filtro no vídeo já cortado; nunca refazer o `cortes.py` por causa do filtro). **No direto ao resultado:** `motor/medir_cor.py <bruto>` decide (lavado → `corrigir_lavado`, normal → `original`), antes do `cortes.py`. Regras em `motor/regras/estilos.md` (Cor) e `motor/regras/escolhas.md`.
+No passo a passo, na aba Escolhas (`motor/filtros.py`). Aprovado → `projeto.json` → `"filtro"` e `motor/aplicar_filtro.py projetos/<slug>` (põe o filtro no vídeo já cortado; nunca refazer o `cortes.py` por causa do filtro). **No direto ao resultado:** `motor/medir_cor.py <bruto>` decide (lavado → `corrigir_lavado`, normal → `original`), antes do `cortes.py`. Regras em `motor/regras/estilos-motor.md` (Cor) e `motor/regras/escolhas.md`.
 
 ### 7. Os cortes e a velocidade
 
-**As regras e os passos desta etapa estão em `motor/regras/tempo.md` e `motor/regras/tempo-casos.md`** (cortes do começo validados pela energia, estilo com corte pelo tom, a velocidade da aba Escolhas pelo `motor/velocidade.py`, sempre o `respiros.py --aplicar` depois do vídeo cortado, a mensagem e os botões).
+**As regras e os passos desta etapa estão em `motor/regras/tempo.md`** (cortes do começo validados pela energia, estilo com corte pelo tom, a velocidade da aba Escolhas pelo `motor/velocidade.py`, sempre o `respiros.py --aplicar` depois do vídeo cortado, a mensagem e os botões).
 
 **No direto ao resultado:** transcrever, cortes de pausa pela energia (`energia.py … --sugerir --gravar`) + repetições e inícios falsos, validar pela energia, velocidade do estilo → `cortes.py … --rascunho` → transcrever o vídeo cortado → `respiros.py --aplicar` (faz o vídeo de verdade). Nunca o `refinar_cortes.py` (fora do fluxo).
 
 ### 8. As escolhas e o plano
 
-**As regras desta etapa (a aba Escolhas) estão em `motor/regras/escolhas.md`, `motor/regras/escolhas-estilos.md`, `motor/regras/escolhas-visual.md` e `motor/regras/escolhas-previa.md`** (o aviso automático mostra um por vez): as perguntas e o que cada uma grava, aprovar e ler com `plano.py <pj> ler`, o que fazer com cada aviso dele.
+**As regras desta etapa (a aba Escolhas) estão em `motor/regras/escolhas.md`** (o aviso automático mostra um por vez): as perguntas e o que cada uma grava, aprovar e ler com `plano.py <pj> ler`, o que fazer com cada aviso dele.
 
 Mensagem, por exemplo: "Atualizei a aba Escolhas ✨ Escolha o estilo, ajuste o que quiser e clique em Aprovar escolhas." Botão **Aprovei as escolhas**.
 
 **Depois das escolhas aprovadas, o plano detalhado** (o `edicao.json`; ela vê em "Ver o plano completo"), montado pelo Claude pelo estilo:
-- **Estilo com layouts (estilo Amanda):** uma tabela de **trechos** cobrindo o vídeo todo (tempo, fala, layout e a mídia de cada lugar; formato no PLAYBOOK §8 do estilo), no ritmo do PLAYBOOK §4 (troca de imagem ~2 s, só falando no máximo ~30% do vídeo e até 7 s seguidos, zoom forte 1–2 por vídeo); as legendas com o tamanho de cada palavra (`|1` média, `|2` grande) e os grupos (` / `). Pra cada mídia, a sugestão concreta da web (com link) ou "você manda" quando só ela tem.
+- **O plano é o mesmo em todo estilo** (`config.plano_unico`): trechos de 0 ao fim, um jeito de mostrar por trecho (o Cartão do estilo = `CARD`, a mídia em `card`, com `"tipo"` quando é pequeno, matéria ou tela cheia; só ela falando = `B1`), o título do começo em `titulo` (`linhas`); plano antigo com `cards`/`gancho` vira este sozinho ao abrir o vídeo.
+- **Estilo com layouts (estilo Amanda):** uma tabela de **trechos** cobrindo o vídeo todo (tempo, fala, layout e a mídia de cada lugar; formato no PLAYBOOK §8 do estilo), no ritmo do PLAYBOOK §4 (troca de imagem ~2 s, só falando no máximo ~30% do vídeo e até 7 s seguidos; o zoom é o automático de todo estilo, e o forte só quando ela escolhe); as legendas com o tamanho de cada palavra (`|1` média, `|2` grande) e os grupos (` / `). Pra cada mídia, a sugestão concreta da web (com link) ou "você manda" quando só ela tem.
   Exemplo de um plano já validado (c0290, estilo Amanda), no `edicao.json`:
-  `"gancho": {"de": 0.0, "ate": 4.0, "texto": "A habilidade mais valiosa de 2026"}` · `"trechos": [{"de": 11.3, "ate": 12.56, "layout": "B1"}, {"de": 12.56, "ate": 16.36, "layout": "L08", "midias": {"tela_do_celular": {"arquivo": "img/M35_perfil_instagram.png", "lugar": "M35"}}, "alternativas": [{"layout": "L09", "por_que": "…"}]}]` · `"legendas": [["a habilidade mais|1 valiosa|2", 0, 3], ["pra ela.", 24, 25]]` (o texto e a 1ª e a última palavra da transcrição).
-- Em cada trecho, `trechos[i].alternativas` com 1 a 3 outros jeitos que cabem (`{"layout", "por_que"}`, só do estilo).
+  `"titulo": {"de": 0.0, "ate": 4.0, "linhas": ["A habilidade mais valiosa de 2026"]}` · `"trechos": [{"de": 11.3, "ate": 12.56, "layout": "B1"}, {"de": 12.56, "ate": 16.36, "layout": "L08", "midias": {"tela_do_celular": {"arquivo": "img/M35_perfil_instagram.png", "lugar": "M35"}}}]` · `"legendas": [["a habilidade mais|1 valiosa|2", 0, 3], ["pra ela.", 24, 25]]` (o texto e a 1ª e a última palavra da transcrição).
+- O jeito de cada trecho: só os da lista da aba Mídias (`config.estilos_de`, sem os "em breve"), a mesma em todo estilo. Não guardo jeitos alternativos no plano (`escolhas.md`): as outras opções de cada quadro o servidor calcula na hora.
 - **Tela verde só com pedido dela** (o opcional "Tela verde" nas Escolhas): com o pedido, a posição de cada trecho de tela verde proposta pelo Claude (9 posições, em `trechos[i].posicao`, sem cobrir rosto nem manchete da mídia; ela pode trocar); o recorte é só dos momentos, pelo `montar_layouts.py` (regras em `motor/regras/jeitos.md`).
-- **Música** só com a confirmação dela (`"confirmada": true`); **opcionais** (os do `padrao.json` → `opcionais_escolha`: flash branco, final preto, P&B, negativo…) só com o OK.
+- **Música** só com a confirmação dela (`"confirmada": true`); **opcionais** (a lista única, `config.opcionais_do_estilo`: o que a tabela de recursos do estilo marca "opcional" — palavras em destaque, glow, negativo, texto atrás, flash branco, final preto, tela verde, logo) só com o OK.
 - Gravar as escolhas (título, fonte, música, efeitos, opcionais); `midias` = sim → aba Mídias; não → storyboard direto (só ela falando, com os zooms).
 
 **No direto ao resultado:** plano automático pelo PLAYBOOK do estilo; título só o de abertura; as imagens de `insercoes/<nome-do-bruto>/` entram como cartão no trecho da fala a que se referem; opcionais só os que o estilo liga de fábrica; as respostas num comando só, depois da transcrição: `motor/escolhas_iniciais.py projetos/<slug> --automatico <estilo> --midias sim|nao --gancho "título 1" "título 2"` (o estilo, o 1º título, sem música, a escolha de fábrica de cada pergunta, opcionais nenhum, sem tela verde, efeitos sonoros só se houver sons); a aba mostra "decidido automaticamente".
 
 ### 9. As fotos e os vídeos (aba Mídias, só depois das escolhas aprovadas)
 
-**Todos os momentos do vídeo aparecem na aba** (o `midias_quadros.py` acrescenta sozinho os "só você falando", vazios): o Claude monta as opções só dos momentos do plano com mídia; num "só você falando" que ela pediu na observação, busca só ali; que ganhou mídia, aplica como jeito escolhido. **Depois do "Enviei minhas escolhas", sempre `motor/midias_trecho.py projetos/<slug>`** (o trecho que ela escolheu no player de cada vídeo) **e `motor/cortar_video.py projetos/<slug> inserir`** (o momento "só a mídia", em que o vídeo dela pausa: `motor/regras/so-midia.md`), antes do `aplicar_midias.py`.
+**Todos os momentos do vídeo aparecem na aba** (o `midias_quadros.py` acrescenta sozinho os "só você falando", vazios): o Claude monta as opções só dos momentos do plano com mídia; num "só você falando" que ela pediu na observação, busca só ali; que ganhou mídia, aplica como jeito escolhido. **Depois do "Enviei minhas escolhas", sempre `motor/midias_trecho.py projetos/<slug>`** (o trecho que ela escolheu no player de cada vídeo) **e `motor/cortar_video.py projetos/<slug> inserir`** (o momento "só a mídia", em que o vídeo dela pausa: `motor/regras/tempo.md`), antes do `aplicar_midias.py`.
 
 **As regras desta etapa estão em `motor/regras/midias.md`** (o como buscar em `motor/regras/midias-busca.md`; os jeitos de mostrar em `motor/regras/jeitos.md`): ler os três antes de começar.
 
@@ -187,11 +188,11 @@ Mensagem, por exemplo: "Coloquei as opções de fotos e vídeos na aba Mídias �
 
 **No direto ao resultado:** o storyboard é feito mas não mostrado, e conta como aprovado sozinho.
 
-**Efeitos visuais** (comentário de quadro que começa com "[Efeito: …]"): só nos quadros "Só você falando"; gravar em `edicao.json` → `efeitos_visuais` e refazer o storyboard; em outro quadro, responder no quadro com as opções. Regras: `motor/regras/efeitos-visuais.md`.
+**Efeitos visuais** (comentário de quadro que começa com "[Efeito: …]"): só nos quadros "Só você falando"; gravar em `edicao.json` → `efeitos_visuais` e refazer o storyboard; em outro quadro, responder no quadro com as opções. Regras: `motor/regras/storyboard.md`.
 
 ### 11. A prévia e os ajustes
 
-**As regras desta etapa estão em `motor/regras/ajuste.md` e `motor/regras/ajuste-casos.md`** (o `preview.py` só com o "Aprovar storyboard" clicado na página, sem render, a aba em "conferindo" até o `pronto`, o Ajuste fino, o papel do Claude, os botões). Nunca `painel.py <pj> preview` (liberaria a aba antes da conferência). Antes de montar, avisar o tempo ("vou montar a sua prévia, leva alguns minutos ⏳").
+**As regras desta etapa estão em `motor/regras/ajuste.md`** (o `preview.py` só com o "Aprovar storyboard" clicado na página, sem render, a aba em "conferindo" até o `pronto`, o Ajuste fino, o papel do Claude, os botões). Nunca `painel.py <pj> preview` (liberaria a aba antes da conferência). Antes de montar, avisar o tempo ("vou montar a sua prévia, leva alguns minutos ⏳").
 
 Mensagem, por exemplo: "Sua prévia está pronta 🎬 Está na aba Preview (Ajuste fino). Clique em qualquer bloco da linha do tempo pra trocar imagem, legenda, zoom, som, título ou música, e o que o clique não resolve, comente no tempo do vídeo. Depois, um clique em Salvar e refazer leva tudo junto (as mudanças e os comentários). Se estiver tudo certo, clique em Aprovar o vídeo." **Salvar e refazer com comentários** (o `pedidos.py ver` mostra "+ N comentário(s)"): transformar cada comentário em mudança e só então o `ajuste.py executar`, uma montagem só; nunca devolver a tela igual pedindo outro Salvar e refazer. Botões **Aprovei o vídeo** e **Mandei mudanças**. **Vídeo já entregue e mudado depois** (o botão da página vira "Aprovar e fazer o vídeo final (versão N)" e a Entrega avisa que o vídeo final ficou velho): com **Aprovei o vídeo** confirmado, rodar a entrega (`/video-editor-entregar`), que sai como versão nova. Comentário já atendido fica "✓ atendido" (`feito`) e não é lido de novo.
 
@@ -199,19 +200,19 @@ Mensagem, por exemplo: "Sua prévia está pronta 🎬 Está na aba Preview (Ajus
 
 ### 12. A entrega
 
-**As regras desta etapa estão em `motor/regras/entrega.md` e `motor/regras/capcut.md`: ler antes de começar a etapa.** O passo a passo é o da skill `/video-editor-entregar`.
+**As regras desta etapa estão em `motor/regras/entrega.md`: ler antes de começar a etapa.** O passo a passo é o da skill `/video-editor-entregar`.
 
 Aprovado → seguir eu mesmo o fluxo do `/video-editor-entregar`.
 
 ## Estilo narrado (Narrado, pasta `produzido`)
 
-Quando o estilo tem `"modo": "narrado"`: ela não aparece, só a voz. As etapas são as mesmas, com estas diferenças (regras no `padroes/produzido/PLAYBOOK.md`, no topo do `motor/narrado.py` e em `motor/regras/estilos.md`):
+Quando o estilo tem `"modo": "narrado"`: ela não aparece, só a voz. As etapas são as mesmas, com estas diferenças (regras no `padroes/produzido/PLAYBOOK.md`, no topo do `motor/narrado.py` e em `motor/regras/estilos-motor.md`):
 - **Sem rosto e sem recorte:** não rodar `rosto.py`, `remove-background` nem `recorte_pessoa.py`. O bruto pode ser vídeo ou só áudio.
 - **Plano:** separar a fala em **assuntos** (6–10 por minuto) e marcar os **especiais** (colagem no começo; print do perfil; tela de cor nas datas e valores, com `contador` no valor em dinheiro) no `edicao.json` → `assuntos`, `especiais`. Os trechos e as legendas o `motor/narrado.py` faz sozinho.
 - **Mídias:** **lugares de no máximo 3 s**: o `narrado.py` divide cada assunto em lugares (`edicao.json` → `lugares_narrado`, id `<assunto>.<n>`) e cada um vira um lugar da aba Mídias com as suas opções, sem repetir imagem entre lugares; dentro do lugar as imagens trocam no ritmo do estilo, a escolhida primeiro. Deixar uma sugerida marcada em cada lugar (`"sugerida": true`); `midias.json` → `"modo": "narrado"`; **6–10 opções**, preferindo vídeos curtos e fotos animadas; todas as opções que ela não tirar entram no vídeo. Depois do "Enviar escolhas", baixar **todas** e pôr o `"arquivo"` em cada opção. Colagem: 2–3 fotos da pessoa ou do assunto (P&B fica bonito), etiquetas curtas e o nome; perfil: o print do perfil.
 - **Storyboard:** o `motor/storyboard.py` refaz plano + vídeo sozinho (`narrado.py` + `montar_narrado.py`). Troca escolhida num quadro: `motor/narrado.py <pj> trocas` antes de refazer.
 - **Papel amassadinho:** sai sozinho na composição (`padrao.json` → `papel`), por cima de tudo, legenda inclusive.
-- **Som:** música da biblioteca sempre confirmada com ela; efeitos só nos momentos fortes (opcional "Efeitos sonoros"); os volumes o motor faz.
+- **Som:** sem música de fábrica; música só quando ela escolhe; efeitos só nos momentos fortes (opcional "Efeitos sonoros"); os volumes o motor faz.
 - **Escolhas:** o cartão Cores tem a linha "Fundo" (a cor da tela de cor); a prévia do celular mostra cartões "sua imagem aqui" trocando no ritmo do estilo, com a legenda e a tela de cor (`motor/previa_narrado.py`), nunca fotos da aba Mídias nem de outro projeto; sem título do começo.
 
 ## Estilo caderno (Tutorial Caderno, pasta `tutorial-caderno`)
@@ -219,10 +220,10 @@ Quando o estilo tem `"modo": "narrado"`: ela não aparece, só a voz. As etapas 
 Quando o estilo tem `"modo": "caderno"`: ela fala num quadro em cima e embaixo uma folha creme mostra um esquema que **eu** desenho pela fala, com círculos, sublinhados, setas e palavras à mão no tempo da palavra dita. As etapas são as mesmas, com estas diferenças (regras e formato no `padroes/tutorial-caderno/PLAYBOOK.md` → "Como o Claude escreve as folhas"):
 - **Escolhas:** sem Fotos e vídeos (o cartão diz que a folha é o esquema), sem zoom, sem palavras em destaque, sem efeitos da legenda e sem efeitos sonoros; a música vale. O celular mostra o vídeo dela no quadro de cima, o título na lousa e a lousa deslizando até uma folha de exemplo (`motor/caderno.py` → `previa_dados`, servidor `cadernos_padroes`).
 - **Plano (depois do "Aprovei as escolhas"):** eu leio a transcrição inteira e escrevo `edicao.json` → `caderno` (`assunto`, `titulo` com o título que ela escolheu, `folhas` com `esquema` e `marcas` no tempo das palavras). Sem aba Mídias: direto pro storyboard.
-- **Storyboard / Preview / Entrega:** `motor/storyboard.py` e os passos de sempre (`config.passos_montagem`: `som.py` se tiver música, depois `gerar.py`, que chama o `motor/caderno.py`). Um quadro do storyboard por folha, com o que é circulado e quando. Comentário num quadro = mudar aquela folha no `edicao.json` → `caderno` e refazer.
+- **Storyboard / Preview / Entrega:** `motor/storyboard.py` e os passos de sempre (`config.passos_montagem`: `som.py` se tiver música, `motor/caderno.py` (o quadro dela) e `gerar.py`, a composição de todo estilo, com a folha como camada). Um quadro do storyboard por folha, com o que é circulado e quando. Comentário num quadro = mudar aquela folha no `edicao.json` → `caderno` e refazer.
 - **Documento e final:** `caderno.documentos` (a página de texto que sobe e cobre a tela por 1 a 2 s, como uma lista de perguntas e respostas da fala) e `caderno.final` (a chamada dos últimos ~4 s, no estilo do título). Formato no PLAYBOOK.
 - **Ajuste fino:** a faixa Imagens vira **Folhas**; ela clica numa folha e muda a palavra principal, os galhos, os itens, as marcas (tipo, alvo, momento pela agulha, tirar, pôr) e onde a folha começa e termina; entra no Salvar e refazer (`ajuste.py` → tipo `folha`). O texto da legenda que ela mudar fica (`edicao.json` → `legendas_caderno`).
-- **CapCut:** o vídeo dela na faixa de cima num fundo da cor da folha, cada folha/título/documento/final como uma imagem (marcas já desenhadas, a lousa não desliza) e a legenda como texto (`caderno.capcut_dados`, só no clique).
+- **CapCut:** o vídeo dela na faixa de cima num fundo da cor da folha, cada folha/título/documento/final como uma imagem (marcas já desenhadas, a lousa não desliza) e a legenda como texto (`caderno.capcut_extras`, só no clique).
 
 ## Vídeo já entregue (ajuste)
 
@@ -240,4 +241,4 @@ Em até 3 frases curtas e com calma: o que aconteceu, o que eu fiz e o que ela f
 No dashboard e no chat com a pessoa, o que no código é "padrão" se chama **"estilo"** (CLAUDE.md → "Nomes dos estilos").
 
 ## Recurso novo no dashboard: checklist
-Jeito de mostrar novo ou controle novo na página só está pronto quando passa pelos checklists: `motor/regras/jeitos.md` (jeito novo), `motor/regras/pagina-checklist.md` (todo botão, etiqueta ou ação), `motor/regras/tempo.md` (tudo que muda o tempo do vídeo) e o item 13 do `motor/regras/ajuste.md`. Conferir numa cópia, nunca no vídeo dela.
+Jeito de mostrar novo ou controle novo na página só está pronto quando passa pelos checklists: `motor/regras/jeitos.md` (jeito novo), `motor/regras/pagina.md` (todo botão, etiqueta ou ação), `motor/regras/tempo.md` (tudo que muda o tempo do vídeo) e `motor/regras/ajuste.md`. Conferir numa cópia, nunca no vídeo dela.

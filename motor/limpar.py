@@ -10,13 +10,16 @@ O que sai:
   - vídeo já entregue: o recorte com todo mundo (cache/subject_todos.webm) e os pedaços (cache/segmentos). O recorte só
     dela (cache/subject.webm, ~60 MB num vídeo de 3 min) fica: refazê-lo leva ~20 min no Ajuste fino e no CapCut;
   - o projeto do CapCut (entrega/*-capcut.zip, ~500 MB) um dia depois de pronto: ele é preparado de novo no botão;
+  - os efeitos atrás dela (camada "atras", 2026-12-04): o arquivo de trabalho que sobrou (efeito_*.mov, 10 a 23 MB, e a
+    pasta de desenho comp_*) e, com mais de 2 dias, o efeito pronto que o vídeo não usa (as prévias de escolhas que ela
+    trocou; o motor faz de novo se ela voltar a elas). O recorte dela de cada quadro (recorte_*.webm) fica: é caro;
   - o histórico que o HyperFrames guarda de cada montagem (~/.cache/hyperframes/history, 15–70 MB por vídeo, nunca
     usado pelo editor e nunca limpo por ele mesmo): só as entradas de pastas DO EDITOR, de vídeo que não existe mais
     ou sem mudança há mais de 2 dias. As de outros projetos que usam o HyperFrames nunca são tocadas (2026-11-21).
 Roda sozinho no começo da sessão (inicio.py) e antes de cada preview (preview.py). À mão:
   python motor/limpar.py            (todos os projetos)   ·   --mostrar  (só lista, não apaga)
 """
-import glob, json, os, shutil, subprocess, sys, tempfile, time
+import glob, json, os, re, shutil, subprocess, sys, tempfile, time
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
@@ -104,7 +107,7 @@ def alvos():
         for f in glob.glob(os.path.join(pd, "cache", "*.antes-*.webm")) + glob.glob(os.path.join(pd, "composicao", "assets", "*.antes-*.mp4")):
             if tprev > os.path.getmtime(f):
                 out.append(f)
-        for sub in ("segmentos", "quadros"):
+        for sub in ("segmentos", "quadros", "tiktok"):     # tiktok: a cópia pro player quando o TikTok não abre (2026-12-08)
             for f in glob.glob(os.path.join(pd, "cache", sub, "*")):
                 if os.path.getatime(f) < velho and os.path.getmtime(f) < velho:
                     out.append(f)
@@ -112,6 +115,32 @@ def alvos():
             p = os.path.join(pd, "composicao", d)
             if os.path.exists(p):
                 out.append(p)
+        # os efeitos atrás dela: o arquivo de trabalho que sobrou sai sempre; o pronto que o vídeo não usa, com 2 dias
+        ea = os.path.join(pd, "cache", "efeitos_atras")
+        out += glob.glob(os.path.join(ea, "efeito_*.mov")) + glob.glob(os.path.join(ea, "comp_*")) + glob.glob(os.path.join(ea, "*.parte.*"))
+        try:
+            usados = set(re.findall(r'assets/efeitos/(atras_[0-9a-f]+\.webm)', open(os.path.join(pd, "composicao", "index.html"), encoding="utf-8").read()))
+        except OSError:
+            usados = None       # sem a montagem não dá pra saber o que o vídeo usa: nada sai
+        if usados is not None:
+            for f in glob.glob(os.path.join(ea, "atras_*.webm")) + glob.glob(os.path.join(pd, "composicao", "assets", "efeitos", "atras_*.webm")):
+                if os.path.basename(f) not in usados and os.path.getmtime(f) < velho:
+                    out.append(f)
+        # o recorte dela e a sala sem ela de cada quadro são feitos pra um vídeo de base (a marca no nome: _<data>_<tamanho>);
+        # os de um vídeo de base que a montagem não usa mais saem com o tempo (2026-12-08: 1,5 GB de recortes velhos no C0290)
+        try:
+            _b = re.search(r'<video id="aroll" src="assets/([^"]+)"', open(os.path.join(pd, "composicao", "index.html"), encoding="utf-8").read())
+            _st = os.stat(os.path.join(pd, "composicao", "assets", _b.group(1))) if _b else None
+            marca = f"_{int(_st.st_mtime)}_{_st.st_size}" if _st else None
+        except OSError:
+            marca = None        # sem a montagem não dá pra saber o que vale: nada sai
+        if marca:
+            import efeitos_visuais as _ev       # a mesma conta do preparo dos quadros, sem esperar os dias (2026-12-09)
+            try:
+                _vivas = _ev.marcas_vivas(__import__("config").Projeto(pd))     # os de agora, pela etiqueta do quadro
+            except Exception:
+                _vivas = None
+            out += _ev.recortes_velhos(ea, marca, _vivas)
         for f in glob.glob(os.path.join(pd, "entrega", "*-capcut.zip")) + glob.glob(os.path.join(pd, "entrega", "*-capcut.zip.parte")):
             if os.path.getmtime(f) < time.time() - ZIP_HORAS * 3600:
                 out.append(f)

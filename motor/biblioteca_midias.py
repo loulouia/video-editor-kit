@@ -41,7 +41,9 @@ def carregar(dm):
 def guardar(pj):
     P = Projeto(pj)
     dm = pasta_marca(P)
-    if not dm or not os.path.exists(P.path("midias.json")):
+    # cópia de teste (zz-…) nunca entra na biblioteca da marca: ela sugere mídias pros vídeos de verdade (2026-12-09, a
+    # entrega da cópia do C0290 guardou 10 escolhas de teste)
+    if not dm or os.path.basename(os.path.abspath(pj)).startswith("zz-") or not os.path.exists(P.path("midias.json")):
         return 0
     B = carregar(dm)
     ja = {(i.get("link") or i.get("arquivo")) for i in B["itens"]}

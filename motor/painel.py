@@ -11,6 +11,7 @@ painel.json = {"etapa": "plano|midias|storyboard|preview|entrega", "aviso": "tex
                "storyboard": {"notas": {"<n>": "comentário"}, "zooms": {"<n>": {"corte": "medio", "animado": "in"}},
                               "sons": {"<n>": ["whoosh"]}, "efeitos": {"<n>": {"id": "<id do efeito>", "params": {campos}} | "nenhum"},
                               "unir": [{"de", "ate", "zoom": {"corte"}}], "separar": [{"de", "ate"}],  (quadros sem mídia unidos)
+                              "dividir": [{"de", "ate", "cortes": [t], "zoom"}], "desfazer_divisao": [t]  (quadro dividido)
                               "trocas": {"<n>": {"midias": {"M4": {"tipo": "midia", "lugar": "M4", "opcao": 2, "titulo"}},
                                        "layout": {"tipo": "layout", "layout": "L09", "nome"}}},  ("outras opções" do quadro)
                               "respostas": {"<n>": "Achei 3 opções mais dinâmicas, estão aqui embaixo"},  (Claude responde no quadro)
@@ -31,7 +32,7 @@ Uso: python motor/painel.py projetos/<slug> <etapa> "<aviso>"      (ou importar 
      python motor/painel.py projetos/<slug> resposta <nº do quadro> "texto"   (Claude responde um comentário no quadro)
      python motor/painel.py projetos/<slug> confirmado entrega "Feito. …"   (ela confirmou no chat: ✓ na caixa preta da aba)
 """
-import json, os, sys, time
+import json, os, re, sys, time
 
 ETAPAS = ("plano", "midias", "storyboard", "preview", "entrega")
 
@@ -41,12 +42,17 @@ def visual_do_plano(plano):
     Movimento sem escolha = "suave" (o de fábrica pra vídeo novo, com aba Escolhas); "nenhum" = sem movimento, como era
     antes no padrão (o texto aparece e some); vídeo antigo, sem Escolhas = nenhum."""
     pl = plano or {}
-    from config import escala_legenda, passo_peso
+    from config import escala_legenda, passo_peso, escala_titulo
     k = escala_legenda(pl.get("legenda_escala")) if pl.get("legenda_escala") is not None else 1.0
+    kt = escala_titulo(pl.get("titulo_escala")) if pl.get("titulo_escala") is not None else 1.0
     return {"cores": pl.get("cores") or None, "fonte_marca": pl.get("fonte_marca") or None,
             "movimento": pl.get("movimento") or ("suave" if pl.get("perguntas") else None),
             # tamanho da legenda (Amanda, 2026-11-14): proporção do tamanho do padrão; 1 = do padrão (não grava)
             "legenda_escala": k if k != 1.0 else None,
+            # tamanho e grossura do título (Amanda, 2026-12-09: "Opção na página", "Grossura só do título"): proporção do
+            # tamanho do estilo (1 = do estilo, não grava) e o delta só do título, de 100 em 100 (0 = o que ele tem)
+            "titulo_escala": kt if kt != 1.0 else None,
+            "titulo_peso_delta": passo_peso(pl.get("titulo_peso_delta")) or None,
             # grossura e itálico da fonte (Amanda, 2026-11-16): delta de 100 em 100 a partir do padrão (0 = do padrão, não
             # grava) e itálico ligado/desligado (sem escolha = como o padrão; False também é escolha e é gravado)
             "fonte_peso_delta": passo_peso(pl.get("fonte_peso_delta")) or None,
@@ -60,15 +66,17 @@ def visual_do_plano(plano):
             "sem_estilo": __import__("sem_estilo").do_plano(pl),
             # glow (cartão Efeitos da legenda, 2026-11-19): marcado nos opcionais do estilo marcado -> projeto.json "glow"
             "glow": True if "glow" in _opcionais(pl) else None,
+            # logo da marca (opcional da lista única, 2026-12-05) -> projeto.json "logo" (config.usa_logo)
+            "logo": True if "logo" in _opcionais(pl) else None,
             # divisão da legenda (Estilo da legenda, 2026-11-19: agora também no Amanda 2 e no Shelby Sapp) -> "legenda_estilo"
             "legenda_estilo": _resposta(pl, "legenda_estilo"),
-            # lugar e deslocamento da legenda (Amanda, 2026-12-01; config.lugar_legenda): "acima" (sem = embaixo do queixo)
+            # lugar e deslocamento da legenda (Amanda, 2026-12-01; config.mover_bloco_legenda): "acima" (sem = embaixo do queixo)
             # e a fração da altura (negativo = pra cima). Valem só nos estilos que deixam (config.tem_lugar_legenda)
             "legenda_lugar": "acima" if pl.get("legenda_lugar") == "acima" else None,
             "legenda_desloca": __import__("config").desloca_legenda(pl.get("legenda_desloca")) or None,
             # cartão Zooms (2026-11-19; "Sem zoom" em todo estilo, 2026-11-29): plano.zooms_din = {estilo: true (dinâmicos) |
             # false (o do estilo) | "sem"} -> "zooms_dinamicos" / "sem_zoom" (motor/zooms_dinamicos.py aplica os dois)
-            "zooms_dinamicos": True if _zoom(pl) is True else None,
+            "zooms_dinamicos": True if _zoom(pl) is True else None,   # "Com zoom" é o de fábrica sem gravar nada (2026-12-03)
             "sem_zoom": True if _zoom(pl) == "sem" else None,
             # Cortar respiros e pausas (2026-12-02): "nao" -> projeto.json "respiros": false (config.pausas_do_video)
             "respiros": False if _resposta(pl, "respiros") == "nao" else None}
@@ -150,6 +158,27 @@ def _gravar(f, d):
     os.replace(tmp, f)
 
 
+ESCOLHAS_SB = ("trocas", "sons", "zooms", "efeitos", "unir", "separar", "dividir", "desfazer_divisao")
+
+
+def escolhas_aplicadas(projeto_dir):
+    """as escolhas do storyboard (trocas, sons, zooms, efeitos, unir, separar, dividir) já gravadas no edicao.json vão pro
+    histórico NA HORA em que o storyboard.py as aplica, numa gravação só, sob a trava (2026-12-03): antes iam só no fim,
+    no marcar; se o storyboard parava no meio (ou rodava com --atualizar, que não marca), a próxima rodada aplicava de
+    novo com a numeração nova dos quadros, em quadros errados."""
+    import json_seguro
+    fp = os.path.join(projeto_dir, "painel.json")
+    if not os.path.exists(fp):
+        return
+    quando = time.strftime("%d/%m %H:%M")
+    with json_seguro.editar(fp) as d:
+        sb = d.get("storyboard") or {}
+        for k in ESCOLHAS_SB:
+            if sb.get(k):
+                d.setdefault("historico", []).append({"etapa": f"storyboard-{k}", "quando": quando, "notas": sb[k]})
+                sb[k] = [] if isinstance(sb[k], list) else {}
+
+
 def marcar(projeto_dir, etapa, aviso="", conferir=None, manter_aprovacao=False):
     """conferir="o que falta conferir": publica a etapa mas a aba continua no cartão de espera ("Claude está conferindo…")
     até o Claude rodar `painel.py <pj> pronto` — logo antes de mandar no chat a mensagem com o que ela deve fazer
@@ -162,6 +191,8 @@ def marcar(projeto_dir, etapa, aviso="", conferir=None, manter_aprovacao=False):
         # e a espera da página continuam os do preview que está sendo montado (2026-11-30)
         if not manter_aprovacao:
             d.update({"etapa": etapa, "aviso": aviso, "quando": time.strftime("%d/%m %H:%M")})
+            if etapa != "plano":
+                d.pop("fundo", None)    # o "transcrevendo e cortando" é só das Escolhas: passou delas, acabou (2026-12-09)
         # a lista de vídeos (registro.json) acompanha a etapa sozinha — nunca fica "plano" com o vídeo já no preview
         if etapa in ("plano", "midias", "storyboard", "preview") and not manter_aprovacao:
             try:
@@ -204,7 +235,8 @@ def marcar(projeto_dir, etapa, aviso="", conferir=None, manter_aprovacao=False):
             d.setdefault("historico", []).append({"etapa": "storyboard-sons", "quando": time.strftime("%d/%m %H:%M"),
                                                   "notas": d["storyboard"]["sons"]})
             d["storyboard"]["sons"] = {}
-        for _k in ("unir", "separar"):   # quadros que ela uniu ou separou (2026-11-18): já aplicados no edicao.json
+        for _k in ("unir", "separar", "dividir", "desfazer_divisao"):   # quadros que ela uniu, separou ou dividiu (2026-11-18,
+            # 2026-12-02): já aplicados no edicao.json
             if etapa == "storyboard" and (d.get("storyboard") or {}).get(_k):
                 d.setdefault("historico", []).append({"etapa": f"storyboard-{_k}", "quando": time.strftime("%d/%m %H:%M"),
                                                       "notas": d["storyboard"][_k]})
@@ -399,7 +431,7 @@ def tempo_etapa(projeto_dir, aba):
         dur = dur or (bruto_s or 0) * 0.3
     if not dur:
         return ""
-    com = "narrado" if P.S.get("modo") == "narrado" else bool(P.S.get("layouts") and "trechos" in E)
+    com = "narrado" if P.S.get("modo") == "narrado" else P.S.get("modo") != "caderno"   # a montagem é a mesma em todo estilo
     try:
         return regras.texto_minutos(regras.minutos_etapa(aba, float(dur), com, bruto_s))
     except ValueError:
@@ -418,10 +450,17 @@ def minutos_etapas(projeto_dir):
         dur = float(E.get("duracao") or 0)
         if not dur:
             return {}
-        com = "narrado" if P.S.get("modo") == "narrado" else bool(P.S.get("layouts") and "trechos" in E)
+        com = "narrado" if P.S.get("modo") == "narrado" else P.S.get("modo") != "caderno"   # a montagem é a mesma em todo estilo
         return {k: regras.minutos_etapa(k, dur, com) for k in ("midias", "storyboard", "preview")}
     except Exception:  # noqa: BLE001 — o aviso só deixa de dizer os minutos
         return {}
+
+
+def texto_fundo(texto):
+    """a página já escreve "Claude está … · pode escolher" em volta do texto: o que vier com esse começo ou esse fim
+    perde a parte repetida (conserto, 2026-12-09: a pílula dizia "Claude está está transcrevendo")."""
+    t = re.sub(r"^\s*(claude\s+)?(est[áa]\s+)?", "", str(texto or ""), flags=re.I)
+    return re.sub(r"\s*[·•-]\s*pode escolher\.?\s*$", "", t, flags=re.I).strip()
 
 
 def fundo(projeto_dir, texto, tempo=""):
@@ -430,12 +469,66 @@ def fundo(projeto_dir, texto, tempo=""):
     aba mostra um aviso no topo de que ela pode ir escolhendo. Texto vazio tira o aviso — rodar assim que terminar."""
     if tempo == "auto":
         tempo = tempo_etapa(projeto_dir, "cortar")
+    texto = texto_fundo(texto)
     f = os.path.join(projeto_dir, "painel.json")
     with _editar(f) as d:   # sob a trava entre programas; grava só se mudou (revisão de 2026-11-21)
         if texto:
             d["fundo"] = {"texto": texto, "tempo": tempo, "desde": time.strftime("%H:%M")}
         else:
             d.pop("fundo", None)
+
+
+def titulo_escolhido(plano):
+    """o título que vale nas Escolhas, pela mesma conta da página: o texto DELA em "Escrever o meu", nenhum em "Sem
+    título", senão o da opção marcada. Devolve (texto, escrito_por_ela); ("", False) sem título."""
+    q = next((q for q in (plano or {}).get("perguntas") or [] if isinstance(q, dict) and q.get("id") == "gancho"), None)
+    if not q or q.get("resposta") in (None, "sem"):
+        return "", False
+    o = next((o for o in q.get("opcoes") or [] if isinstance(o, dict) and o.get("id") == q.get("resposta")), None)
+    if not o:
+        return "", False
+    if o.get("escrever"):
+        return (q.get("texto") or "").strip(), True
+    t = (o.get("texto") or "").strip()
+    return ("", False) if t.lower().startswith("sem t") else (t.strip("“”\""), False)
+
+
+def titulo_a_aplicar(plano, titulo_atual, ja_teve_storyboard):
+    """o título escolhido nas Escolhas entra sozinho no vídeo (2026-12-09)? Devolve (texto, escrito_por_ela, marcar):
+    texto = o que pôr no vídeo (None = não mexer); marcar = gravar plano.titulo_aplicado. Vídeo que já passou do
+    storyboard antes desta regra (sem a marca) fica como está; título que ela mudou no Ajuste fino depois nunca é trocado."""
+    tit, dela = titulo_escolhido(plano)
+    if not tit:
+        return None, False, False
+    aplicado = (plano or {}).get("titulo_aplicado")
+    tem = (titulo_atual or "").strip()
+    if aplicado is None and ja_teve_storyboard:          # vídeo de antes: nunca preenchido depois (decisão dela)
+        return None, False, False
+    if tem and aplicado is not None and tem != aplicado:  # ela mudou no Ajuste fino: vale o dela
+        return None, False, False
+    return (tit if tem != tit else None), dela, aplicado != tit
+
+
+def video_cortado(projeto_dir):
+    """o vídeo cortado de verdade existe (não o rascunho do 1º corte, cortes.py --rascunho)."""
+    a = os.path.join(projeto_dir, "composicao", "assets")
+    return os.path.exists(os.path.join(a, "aroll.mp4")) and not os.path.exists(os.path.join(a, "aroll.rascunho"))
+
+
+def fundo_terminou(projeto_dir):
+    """o aviso "transcrevendo e cortando" sai sozinho quando o trabalho que ele anuncia acabou: o vídeo cortado de verdade
+    E os títulos sugeridos na aba (a aprovação espera os títulos, 2026-11-29). Em qualquer ordem: o respiros.py chama
+    quando o vídeo fica pronto e o plano.py quando os títulos chegam (2026-12-09: o aviso ficava pra sempre quando o
+    Claude não tirava, e o "Aprovar escolhas" ficava cinza esperando títulos que já tinham chegado)."""
+    f = os.path.join(projeto_dir, "painel.json")
+    if not os.path.exists(f) or not video_cortado(projeto_dir):
+        return False
+    with _editar(f) as d:
+        tem_titulos = any(isinstance(q, dict) and q.get("id") == "gancho" for q in (d.get("plano") or {}).get("perguntas") or [])
+        if not d.get("fundo") or not tem_titulos:
+            return False
+        d.pop("fundo", None)
+    return True
 
 
 def estilo_novo(projeto_dir, texto):

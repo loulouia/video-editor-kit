@@ -67,21 +67,20 @@ def _achar_midia(P, nome, MJ, dur=None):
 
 def usa_tela_verde(P):
     """algum trecho do vídeo usa layout com ela recortada (tela verde)?"""
-    LS = P.S.get("layouts") or {}
-    LAY = {it["codigo"]: it for g in ("bases", "insercao") for it in LS.get(g, [])} if isinstance(LS, dict) else {}
+    from config import jeitos_por_codigo      # a lista única de jeitos (o mesmo plano em todo estilo, 2026-12-04)
+    LAY = jeitos_por_codigo(P.S)
     return any(c.get("tipo") == "recorte" for t in P.edicao().get("trechos", [])
                for c in LAY.get(t.get("layout"), {}).get("camadas", []))
 
 
 def precisa_recorte(P):
-    """o vídeo precisa do recorte dela: tela verde (padrão com layouts) ou fundo mesclado / texto atrás (padrões antigos,
-    compor_camadas.py)"""
+    """o vídeo precisa do recorte dela: tela verde ou texto atrás (compor_camadas.py)"""
     if usa_tela_verde(P):
         return True
     E = P.edicao()
-    if "trechos" in E or not (E.get("topo_mesclado") or E.get("texto_atras")):
+    if not E.get("texto_atras"):      # recursos do plano, em qualquer estilo
         return False
-    comp = P.path("composicao", "assets", "aroll_comp.mp4")     # já juntado e a edição não mudou depois: não precisa
+    comp = P.path("composicao", "assets", "aroll_base.mp4")     # já juntado e a edição não mudou depois: não precisa
     return not os.path.exists(comp) or os.path.getmtime(P.path("edicao.json")) > os.path.getmtime(comp) + 2
 
 
@@ -159,9 +158,8 @@ def restaurar(pj, avisar=print):
 
 
 def montar(pj, capcut=False):
-    """monta de novo: padrão com layouts = montar_layouts.py; padrões antigos = compor_camadas.py (fundo mesclado, texto
-    atrás); depois o gerar.py. capcut=True (só o botão do CapCut): nos antigos o gerar.py também grava os dados do projeto
-    do CapCut (VE_CAPCUT=1)"""
+    """monta de novo pelos passos de cada estilo (config.passos_montagem). capcut=True (só o botão do CapCut): a
+    composição também grava os textos medidos com a fonte de cada peso num arquivo próprio (VE_CAPCUT=1)"""
     _p = Projeto(pj)
     from config import passos_montagem
     env = dict(os.environ, VE_CAPCUT="1") if capcut else None

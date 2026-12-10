@@ -48,11 +48,9 @@ def legendas_faltando(pd):
     out = []
     for o in q.get("opcoes") or []:
         S = _ler(os.path.join(RAIZ, "padroes", o.get("id") or "", "padrao.json"), {}) or {}
-        leg = S.get("legenda") or {}
-        if leg.get("variacoes") and o["id"] not in tem:
-            out.append({"id": "legenda_estilo", "titulo": "Estilo da legenda", "explica": "do jeito que as palavras aparecem", "tipo": "um",
-                        "opcoes": [{"id": k, "texto": v.get("texto", k), "explica": v.get("explica", "")} for k, v in leg["variacoes"].items()],
-                        "resposta": leg.get("estilo_padrao"), "padrao": o["id"]})
+        q_ = __import__("config").pergunta_legenda(S)       # a lista única (config.LEGENDA_OPCOES)
+        if q_ and o["id"] not in tem:
+            out.append(dict(q_, padrao=o["id"]))
     return out
 
 

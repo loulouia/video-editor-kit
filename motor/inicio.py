@@ -149,6 +149,27 @@ def da_autora():
 AVISO_ATUALIZACAO = ""   # vai no topo do recado, logo depois do idioma (Amanda, 2026-11-27)
 
 
+def anotacoes_antigas_aviso():
+    """clientes (2026-12-09, decisão da Amanda "Perguntar e guardar na marca"): o aviso na pasta de cima e, na 1ª conversa
+    na pasta do editor, as anotações que o Claude guardou quando ela abria a pasta de cima."""
+    if da_autora():
+        return ""
+    try:
+        import atualizar
+        atualizar.aviso_pasta_de_cima()
+        an = atualizar.anotacoes_antigas()
+    except Exception:
+        return ""
+    if not an:
+        return ""
+    lista = "; ".join(f"{n}: {d}" if d else n for _, n, d in an[:25])
+    return (f" [anotações antigas] Há {len(an)} anotação(ões) do Claude de quando ela abria a pasta de cima ({lista}). Na 1ª "
+            "resposta, em palavras simples: mostrar quais parecem gostos de edição (de uma marca) e quais eram contornos de "
+            "erro do editor antigo, e perguntar com botões se os gostos podem vir (Pode / Manter). Com o Pode, cada gosto "
+            "vira uma linha com a data em marcas/<marca>/preferencias.md; os contornos ficam pra trás. Nada é apagado. "
+            "Depois que ela responder: motor/atualizar.py anotacoes-feitas.")
+
+
 def checar_atualizacao_sem_git():
     """Clientes: compara a versão instalada (config/versao.json) com a do GitHub pela web (motor/atualizar.py), sem git."""
     global AVISO_ATUALIZACAO
@@ -256,7 +277,7 @@ try:
         atualizar.limpar_obsoletos()  # sobras de versões antigas (painel e mod antigos); nunca na pasta da autora
     except Exception:
         pass
-    ctx = checar() + checar_atualizacao() + checar_atualizacao_sem_git() + checar_programas() + aviso_icloud()
+    ctx = checar() + checar_atualizacao() + checar_atualizacao_sem_git() + checar_programas() + aviso_icloud() + anotacoes_antigas_aviso()
     try:
         biblioteca_em_fundo()
     except Exception:
@@ -275,16 +296,6 @@ try:
             ctx += " " + _r.stdout.strip()
     except Exception as e:
         ctx += f" [regras] checagem falhou ({str(e)[:80]})."
-    # a cópia da legenda do caminho sem estilo ficou diferente da legenda de um estilo (Amanda, 2026-11-19: "se eu mudar o
-    # padrão, posso esquecer de cascatear as mudanças para a cópia"): só na pasta da autora (motor/legenda_livre.py)
-    try:
-        import subprocess as _sp
-        _r = _sp.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "legenda_livre.py"), "conferir", "--inicio"],
-                     capture_output=True, text=True, timeout=20)
-        if _r.stdout.strip():
-            ctx += " " + _r.stdout.strip()
-    except Exception as e:
-        ctx += f" [legenda] checagem falhou ({str(e)[:80]})."
     # regras só das clientes (motor/regras/cliente.md, 2026-11-21): na pasta de uma cliente, a parte que vale em toda
     # resposta (idioma, a pasta do editor, modo Drive) entra já no começo da sessão; na pasta da autora não existe
     try:
@@ -295,6 +306,13 @@ try:
             ctx += " [cliente] Regras desta pasta (motor/regras/cliente.md; vencem o CLAUDE.md onde forem diferentes):\n" + _cs
     except Exception as e:
         ctx += f" [cliente] checagem falhou ({str(e)[:80]})."
+    # os gostos de edição de cada marca (marcas/<marca>/preferencias.md, 2026-12-09): em toda conversa, no começo
+    try:
+        _pm = _lr.preferencias_marcas()
+        if _pm:
+            ctx += " [preferências] Gostos de edição de cada marca (valem em todo vídeo dela, até ela mudar):\n" + _pm
+    except Exception as e:
+        ctx += f" [preferências] checagem falhou ({str(e)[:80]})."
     # limpeza automática do disco (Amanda, 2026-11-12): só o que o motor criou e não serve mais
     try:
         import contextlib, io

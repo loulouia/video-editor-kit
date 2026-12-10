@@ -28,7 +28,8 @@ from config import RAIZ
 # o que entra num estilo salvo: as perguntas de cada estilo (as que têm "padrao") e o visual do vídeo.
 # Nunca: gancho (título do começo), música e fotos e vídeos (conteúdo de cada vídeo).
 PERGUNTAS_FORA = {"padrao", "gancho", "musica", "midias"}
-VISUAL = ("cores", "fonte_marca", "fonte_peso_delta", "fonte_italico", "fonte_caixa", "legenda_escala", "movimento")
+VISUAL = ("cores", "fonte_marca", "fonte_peso_delta", "fonte_italico", "fonte_caixa", "legenda_escala", "movimento",
+          "titulo_escala", "titulo_peso_delta")     # tamanho e grossura do título (2026-12-09)
 PREFIXO_MEU = "meu-"
 NOME_MAX = 40
 _LOCK = threading.RLock()

@@ -97,6 +97,7 @@ if cmd in ("perguntas", "automatico"):
     if not ja_tinha:          # 1ª vez: publica a aba; reenviar NÃO volta a etapa nem tira os comentários dela
         marcar(pj, "plano", aviso)
     print("aba Escolhas atualizada:", len(novas), "pergunta(s)", "(automático)" if cmd == "automatico" else "")
+    __import__("painel").fundo_terminou(pj)     # títulos chegaram: o aviso sai se o vídeo cortado já está pronto
 
 elif cmd == "ler":
     pl = d.get("plano") or {}
@@ -105,6 +106,9 @@ elif cmd == "ler":
     tr = E.get("trechos", [])
     ap = pl.get("aprovado")
     print("APROVADO:" if ap and not str(ap).startswith("com comentários") else "COMENTÁRIOS ENVIADOS:" if ap else "AINDA NÃO ENVIADO", ap or "")
+    if d.get("fundo") and __import__("painel").video_cortado(pj) and not any(q.get("id") == "gancho" for q in pl.get("perguntas") or []):
+        print(f"⚠️  O VÍDEO JÁ ESTÁ CORTADO E OS TÍTULOS NÃO FORAM ENVIADOS: o botão de aprovar espera por eles. Rodar "
+              f"`motor/escolhas_iniciais.py {sys.argv[1]} --gancho \"título 1\" \"título 2\" \"título 3\"`.")
     if pl.get("quer_estilo_proprio"):   # clicou em "Criar meu próprio estilo" (2026-11-18): perguntar no chat e seguir o /video-editor-novo-padrao
         print(f"⚠️  ELA QUER UM ESTILO PRÓPRIO (clicou em {pl['quer_estilo_proprio']}): perguntar no chat como ela quer e criar com /video-editor-novo-padrao")
     if pl.get("estilo_salvo"):   # partiu de um estilo salvo dela (motor/estilos.py, 2026-11-18): as escolhas já estão no plano
@@ -122,6 +126,9 @@ elif cmd == "ler":
         print(f"- Fonte: {vis['fonte_marca'] or 'do padrão'}")
         print(f"- Movimento do texto: {({'nenhum': 'Sem movimento', 'suave': 'Suave', 'palavra': 'Palavra a palavra', 'maquina': 'Máquina de escrever'}).get(vis['movimento'], vis['movimento'])}")
         print(f"- Tamanho da legenda: {round((vis['legenda_escala'] or 1) * 100)}% do padrão")
+        _td = vis["titulo_peso_delta"] or 0
+        print(f"- Título do começo: {round((vis['titulo_escala'] or 1) * 100)}% do tamanho do estilo · grossura só do título: "
+              + ("a do estilo" if not _td else f"{_td:+d}"))
         _dl = vis.get("legenda_desloca") or 0
         print(f"- Lugar da legenda: {'acima da cabeça' if vis.get('legenda_lugar') == 'acima' else 'embaixo do queixo'}"
               + (f" · {abs(round(_dl * 100))}% mais pra {'cima' if _dl < 0 else 'baixo'}" if _dl else ""))
@@ -144,6 +151,7 @@ elif cmd == "ler":
         print(f"- Velocidade da fala: {str(_vel) + '×' if _vel else 'a do estilo'}")
         if not visual_igual(vis, pjd):
             _nomes = {"cores": "cores", "fonte_marca": "fonte", "movimento": "movimento do texto", "legenda_escala": "tamanho da legenda",
+                      "titulo_escala": "tamanho do título", "titulo_peso_delta": "grossura do título",
                       "fonte_peso_delta": "grossura da fonte", "fonte_italico": "itálico", "fonte_caixa": "maiúsculas e minúsculas",
                       "bordas": "cantos das fotos", "sem_estilo": "sem estilo", "glow": "glow", "legenda_estilo": "estilo da legenda",
                       "zooms_dinamicos": "zooms", "sem_zoom": "zooms",
@@ -157,6 +165,8 @@ elif cmd == "ler":
         op = {o["id"]: o["texto"] for o in q.get("opcoes", [])}
         r = q.get("resposta")
         r = ", ".join(op.get(x, x) for x in r) or "nenhum" if isinstance(r, list) else op.get(r, "— sem resposta")
+        if q.get("id") == "gancho" and any(o.get("escrever") and o.get("id") == q.get("resposta") for o in q.get("opcoes", [])):
+            r = f"o que ela escreveu: \"{(q.get('texto') or '').strip()}\" (entra como ela escreveu)"    # nunca "Escrever o meu"
         if q.get("id") == "musica" and q.get("resposta") == "com":     # Com música (2026-11-16): a faixa escolhida/enviada
             r = f"{q['arquivo']}  (gravar em edicao.json -> musica: {{\"arquivo\": \"_audio/musicas/{q['arquivo']}\", \"confirmada\": true}})" \
                 if q.get("arquivo") else "Com música — ainda sem faixa escolhida"
@@ -206,6 +216,7 @@ elif cmd == "visual":
             print(f"velocidade da fala: {_v}× (entra quando o cortes.py rodar)")
     print("cores:", P.get("cores") or "do padrão", "· fonte:", P.get("fonte_marca") or "do padrão", "· movimento:", P.get("movimento") or "nenhum",
           "· legenda:", f"{round((P.get('legenda_escala') or 1) * 100)}% do padrão",
+          "· título:", f"{round((P.get('titulo_escala') or 1) * 100)}%, grossura {P.get('titulo_peso_delta') or 0:+d}",
           "· grossura:", f"{P.get('fonte_peso_delta') or 0:+d}", "· itálico:", {None: "como o padrão", True: "sim", False: "não"}[P.get("fonte_italico")],
           "· letras:", {"normal": "Abc", "maiusculas": "ABC", "minusculas": "abc"}.get(P.get("fonte_caixa"), "como o padrão"),
           "· cantos:", {"arredondada": "arredondados", "reta": "retos"}.get(P.get("bordas"), "do padrão"))
@@ -224,6 +235,7 @@ elif cmd == "padrao":
         print(f"o projeto já está com o padrão {escolhido}: nada a refazer")
         sys.exit(0)
     P["padrao"] = escolhido
+    P.pop("estilo_da_entrega", None)      # outro estilo escolhido: o da entrega reaberta não vale mais (2026-12-09)
     json.dump(P, open(fpj, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     from registro import carregar, salvar        # a lista "Meus vídeos" e o registro mostram o padrão novo
     r = carregar()

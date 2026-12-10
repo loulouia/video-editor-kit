@@ -37,7 +37,7 @@ if sb.get("notas") and str(sb["aprovado"]).startswith("com comentários"):
              "a aprovação da versão nova.")
 # aprovou com escolhas nos quadros (zoom, som, foto, unir, efeito) e sem comentário escrito: as escolhas entram agora, no
 # storyboard refeito sem tirar a aprovação, e o preview segue (Amanda, 2026-11-30: "Sim, aprova direto")
-if any(sb.get(k) for k in ("zooms", "sons", "trocas", "unir", "separar", "efeitos")):
+if any(sb.get(k) for k in ("zooms", "sons", "trocas", "unir", "separar", "efeitos", "dividir", "desfazer_divisao")):
     print("aplicando as escolhas dela no storyboard (a aprovação continua)", flush=True)
     _r = subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "storyboard.py"), P.dir,
                          "--manter-aprovacao"], capture_output=True, text=True)
@@ -50,15 +50,10 @@ if any(sb.get(k) for k in ("zooms", "sons", "trocas", "unir", "separar", "efeito
 # respiro que sobrou é cortado e remontado sozinho; o resto vira lista em cache/conferencia.json
 # remonta antes de tudo com o edicao.json e o motor de agora (Amanda, 2026-11-12: o preview saiu com a montagem antiga —
 # só o storyboard --atualizar, que roda DEPOIS do render, remontava). O cache dos pedaços faz isso levar segundos.
-# padrão sem layouts (amanda, topo-livre, basico): não tem montar_layouts — só o gerar.py (C0286, 2026-11-14)
+# os passos de cada estilo pela porta única (config.passos_montagem: todo estilo em que ela aparece pelo mesmo caminho)
 _E = json.load(open(P.path("edicao.json"), encoding="utf-8"))
-_COM_LAYOUTS = bool(P.S.get("layouts") and "trechos" in _E)
-# padrão narrado (produzido): plano das trocas + vídeo das imagens + composição (alex-cooper-video, 2026-11-16: o preview
-# chamava o montar_layouts.py, que não sabe montar o narrado)
 from config import passos_montagem
-from config import precisa_momentos
-from config import passos_cartoes
-_PASSOS = passos_montagem(P.S, _E) if (P.S.get("modo") in ("narrado", "caderno") or _COM_LAYOUTS) else passos_cartoes(P.S, _E, P.dir)
+_PASSOS = passos_montagem(P.S, _E)
 for _passo in _PASSOS:
     _r = subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), _passo), P.dir])
     if _r.returncode:

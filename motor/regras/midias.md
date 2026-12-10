@@ -1,55 +1,41 @@
-# Regras da aba Mídias (valem hoje)
+# Aba Mídias
 
-Só o que vale agora, sem história. Por que cada regra existe, com as palavras e a data da Amanda: `motor/REGRAS-COMPLETAS.md` (títulos citados entre parênteses). Os jeitos de mostrar têm regras próprias, na área "Jeitos de mostrar".
+As fotos e vídeos de cada momento. Abre depois das Escolhas aprovadas, só com "Fotos e vídeos no seu vídeo?" = sim. Objetivo das mídias: **retenção**. Como buscar em cada site (o passo a passo): `motor/regras/midias-busca.md`, ler antes de buscar.
 
-## Quando e onde
-- A aba Mídias abre depois das Escolhas aprovadas, com "Fotos e vídeos no seu vídeo?" = sim. É uma aba da página do vídeo: nunca abrir `/midias/<slug>` numa aba nova.
-- Dados em `projetos/<slug>/midias.json`; `motor/midias_miniaturas.py projetos/<slug>` faz as miniaturas (8 de cada vez, no máximo 3 de rede social; gravando uma de cada vez), roda a conferência (`midias_conferir.py`) e as prévias (`midias_quadros.py`) sozinho. A página se atualiza em ~2 s.
-- Tela verde com mídia que não é em pé: `"pode_inteira": true` no lugar. O jeito de cada lugar acompanha o plano: mudou o layout no `edicao.json`, muda no `midias.json` e roda o `midias_quadros.py` de novo.
-- Toda mudança em mídia, opção, print ou miniatura: gravar no `midias.json`, rodar o `midias_miniaturas.py` (`--refazer` se o print mudou com o mesmo link) e conferir na página antes de dizer a ela. Nunca mostrar mídia nova só no chat.
-- Antes de buscar: `motor/painel.py projetos/<slug> trabalhando midias "buscando as fotos e os vídeos" "<tempo>"`.
+## O que eu busco
+- Ler o que cada frase afirma (pessoa, ligação, número, acontecimento, ferramenta). Buscar pelo nome + o assunto da frase, nunca o nome solto.
+- **Por tema, não lugar por lugar:** separar os temas do vídeo, buscar cada um uma vez (inglês e português), primeiro TikTok e Instagram, e distribuir os melhores pelos lugares do mesmo tema.
+- **Cada nome citado tem o seu lugar**, com as suas opções.
+- **4–6 opções por lugar** (Narrado: 6–10), com ângulos diferentes: a prova (obra, capa, print, número) · a relação (a pessoa com o assunto) · o momento real em movimento. Menos só se não existir mais nada bom, e dizer.
+- **Tempo:** ~10 min; no máximo ~15 min no total, aí entrego o que tenho e digo.
+- Filtro de cada opção: reconhecível em 1–2 s, literal ao que é dito naquele segundo, visual forte, atual, nítida, no formato do lugar.
+- Fontes boas: vídeos das redes, Google Imagens e Notícias, perfis oficiais; Pinterest só pra foto de verdade; YouTube só quando é o momento real; matéria pelo print da página no celular.
+- **Nunca:** banco de imagens, Wikipedia, thumbnail do YouTube (nem como capa), capa apelativa, cartaz ou infográfico, meme montado, ilustração, foto de IA, tela preta, cena que não mostra o assunto, texto ou matéria em inglês (nome, logo e marca não contam).
+- **Conferir com os olhos antes de mostrar:** descartar dado diferente da fala, manchete que diz outra coisa, rosto escondido quando a frase é sobre a pessoa, bloqueio, foto pequena ou borrada; corrigir o crédito. Se a escolhida dela sair, avisar.
+- Direito de imagem não impede sugerir (decisão dela). Só peço a ela o que não está na web (prints, gravações, conversas, b-roll dela). Foto de cliente nunca é trocada por imagem aleatória.
+- **Nada de outro vídeo:** nenhuma opção de outro projeto; a biblioteca da marca só quando ela pede no chat.
+- Print focado: só o que a fala precisa. Matéria: recorte real do logo à data, nunca montado. Print alto → tela inteira; print baixo → acima da cabeça.
 
-## Buscar (critério editorial; objetivo: retenção)
-- Ler o que a frase afirma (pessoa, ligação, número, acontecimento, ferramenta). Busca = nome + assunto da frase ("kanye west rick rubin"), nunca o nome solto.
-- **Por tema, não lugar por lugar:** separar os temas do vídeo (6–8 em ~3 min), buscar cada um uma vez, em inglês e depois em português; primeiro TikTok (no Chrome dela; esconder os números da extensão antes da foto da página) e reels do Instagram (`site:instagram.com/reel <tema>`, capa pelo `yt-dlp --print thumbnail`); distribuir os melhores pelos lugares do mesmo tema.
-- **Cada nome citado tem o seu lugar**, com as suas opções; se o layout tem menos lugares que nomes, dividir o trecho seguindo a fala.
-- **4–6 opções por lugar** (narrado: 6–10), ≥2 buscas por lugar, olhando todos os resultados da 1ª tela; o mesmo cuidado em lugares do mesmo tipo. Ângulos diferentes: a prova (obra, capa, print, número) · a relação (a pessoa com o assunto) · o momento real em movimento. Menos só se não existir mais nada bom, e dizer.
-- Fontes: vídeos das redes (Instagram, TikTok, YouTube, X); fotos, prints e logos do Google Imagens/Notícias e perfis oficiais; Pinterest só pra foto de verdade (a pessoa, a capa, o lugar real); YouTube só quando é o momento real (entrevista, bastidor, oficial); matérias pelo `motor/print_site.py`. **Como buscar em cada site (comandos e truques): `motor/regras/midias-busca.md`, ler antes de buscar.**
-- **Tempo:** ~10 min; no máximo ~15 min no total, aí entregar o que tem e dizer.
-- **Nunca no painel:** banco de imagens (Pexels, Unsplash, Shutterstock…), Wikipedia/Wikimedia, thumbnail do YouTube (nem como capa: o cartão mostra uma cena do vídeo), capa apelativa (letra gigante, seta, cifrão), cartaz/infográfico/carrossel, meme desenhado ou montagem, ilustração, foto de banco ou de IA, tela preta, cena que não mostra o assunto, imagem com texto em inglês (nome, logo, capa e marca não contam), matéria em inglês.
-- **Conferir com os olhos antes de mostrar:** folha com as miniaturas numeradas; descartar dado diferente da fala, manchete que diz outra coisa, rosto escondido quando a frase é sobre a pessoa, bloqueio, foto pequena ou borrada, fora do tema; corrigir o crédito. Resolver todo aviso do `midias_conferir.py` (ele já tira thumbnail do YouTube e desmarca a escolhida que cair nisso: avisar a ela). Se a escolhida dela sair, avisar que precisa escolher de novo.
-- Filtros: reconhecível em 1–2 s, literal ao que é dito naquele segundo, visual forte, atual, alta resolução, formato que cabe no lugar.
-- Vídeo de rede: `"tipo": "video"`, `"vertical": true`, o @ na `fonte`, capa local (`"thumb"` + `"thumb_de"` = link). Título de cada opção em português claro.
-- Direito de imagem não impede sugerir (é decisão dela). Só pedir a ela o que não está na web (prints e gravações dela, conversas de clientes, b-roll dela). Foto de cliente nunca é trocada por imagem aleatória.
-- **Nada de outro vídeo:** nenhuma opção de outro projeto; a biblioteca da marca só com pedido dela no chat (`biblioteca_midias.py buscar … --ela-pediu`, opção com `"biblioteca": true`).
+## O que ela vê
+- Cada momento pelo tempo ("0:18 – 0:21"), nunca "M1"; o jeito pelo nome. **Todos os momentos aparecem**: parte sem momento vira "Só você falando". **Menos o que saiu do vídeo** (2026-12-08): o momento cujo trecho ela tirou no Preview não aparece, não conta no Enviar e não é baixado; voltar uma Versão traz de volta.
+- À esquerda, a prévia do momento (o vídeo dela, a foto no jeito escolhido, a legenda daquele momento); mouse numa opção mostra ela na frente das escolhidas. O encaixe exato sai no storyboard.
+- Embaixo: a fala, a observação, o **Jeito de mostrar** e a **Animação**.
+- **Escolher o trecho** em todo vídeo de rede que toca no painel: YouTube, Instagram e **TikTok** (2026-12-08, "Sim, libere"); o pedaço dela é o que baixa. **O vídeo que ela mandou também** (2026-12-08): toca no mesmo player e o pedaço é cortado do arquivo dela, que fica como está.
+- **TikTok no player é sempre a cópia do editor** (2026-12-08, "Sempre a cópia"): o player do TikTok às vezes abre e às vezes trava, então o editor baixa uma cópia leve só pra assistir (~5 s e ~5 MB na primeira vez, depois abre na hora; sai sozinha em 2 dias) e toca ela, com o "escolher o trecho"; o pedaço que entra no vídeo é baixado à parte, na qualidade cheia. **Só se não baixar**, o player e o cartão mostram o passo a passo pra ela baixar no computador (Mac ou PC, pelo ssstik.io) e mandar pelo "+ Mandar foto ou vídeo seu" daquele momento.
+- **Até 3 mídias por momento** (grade, mural e órbita aceitam mais; tela inteira e jeitos de uma mídia só, uma). Em todo momento: "+ Mandar foto ou vídeo seu". No "Só você falando", escolher uma mídia troca o jeito pro jeito do estilo pra imagem nova, o mesmo do Ajuste fino (2026-12-05, "O jeito do estilo": o Cartão do estilo no Amanda 2, no Elegante e no Shelby Sapp; Embaixo no Amanda).
+- **Unir momentos** vizinhos (fotos de todos no primeiro; "separar" volta como era). Se ela muda um pedaço dessa união no Ajuste fino, a união se desfaz só aqui, e cada momento mostra o que o vídeo tem no pedaço dele (2026-12-08). Os quadros que ela uniu no storyboard viram um momento só aqui também (2026-12-08), e o quadro dela falando que ela dividiu vira dois (2026-12-09, "ainda está diferente entre a aba mídias e storyboard o que eu falo em cada momento"); unir aqui desfaz a divisão do storyboard dentro da união, e lá fica um quadro só (2026-12-09, "Sim, desfaz"). A união nunca passa por cima de um momento de fora. Não existe no Narrado.
+- **"+ Inserir só uma mídia aqui"** entre dois momentos, só onde não corta nada no meio: o vídeo dela pausa e a mídia aparece sozinha em tela inteira, de 1 a 10 s (3 de fábrica), uma mídia só, com o som do vídeo se ela quiser. Nunca no Narrado.
+- "🔊 Com o som do vídeo" quando a escolhida é vídeo; "Mostrar inteira" quando a imagem não cabe sem cortar.
+- **Desfazer/Refazer** no título fixo, só do que é dela.
 
-## Prints e formatos
-- Print focado: só o que a fala precisa (conversa só com as mensagens citadas, sem cabeçalho nem teclado). Matéria: recorte real da página no celular, do logo até manchete, subtítulo, autor e data; nunca montado; conferir logo e manchete.
-- Print alto (matéria inteira) → tela inteira; print baixo (mensagem, manchete) → no alto, acima da cabeça (o motor diminui se não couber).
-- Thumbnail do YouTube entra sempre inteira (`"ajuste": "conter"`); no celular entrando, o trecho vai pro layout `thumbnail_youtube` do estilo (o motor faz sozinho). Vídeo deitado de tela (app, site) em tela cheia entra inteiro; vídeo de pessoa pode ser cortado, centrado no rosto.
-
-## A página (o que ela vê)
-- Cada momento pelo tempo ("0:18 – 0:21"), nunca "M1"; o jeito pelo `nome_simples`, nunca o código. Tempo fora do bloco, à esquerda (início grande, "até 0:21", duração em pílula verde-limão = escolhido, vermelha = falta).
-- À esquerda, a **prévia** do momento: o vídeo dela, a foto escolhida no jeito de mostrar, a legenda daquele momento na fonte do vídeo, cantos/sombra/moldura só quando o estilo manda; passar o mouse numa opção mostra ela na prévia. O rosto vem do próprio quadro (`midias_quadros.rosto_do_quadro`). Carregando: o círculo pequeno no canto (`pvCarga`). Tela verde ou topo mesclado: ela recortada na prévia (`midias_quadros.py --so`; Windows/Linux adiantado com `--recortes`). O encaixe exato sai no storyboard.
-- Embaixo da prévia: a fala, a observação, o **Jeito de mostrar** (grava `estilo_escolhido`; jeito que pede mídia sem nenhuma escolhida mostra o balão "Agora escolha a foto ou o vídeo deste momento") e a **Animação** (`animacao`; a prévia toca a animação com as fotos dela, conta pedida só com ela escolhida (`/midias/animacao`); órbita avisa antes os minutos a mais do recorte; "Ver mais" = `LINK_ANIMACOES`).
-- Até 3 por momento (`escolhas`, na ordem do clique; grade/mural/órbita: 9/12/5; tela inteira, grupo, narrado e cartões = uma). "Mostrar inteira, sem cortar" (`inteira`) só aparece com tela verde e imagem que não é em pé, e muda a prévia na hora. "🔊 Com o som do vídeo" (`som_video`) quando a escolhida é vídeo (menos no Narrado).
-- **Todos os momentos aparecem:** cada parte sem momento vira "só você falando" (`so_falando`, `midias_quadros.py`). Em todo momento: "+ Mandar foto ou vídeo seu" (`insercoes/<bruto>/`, já escolhida, `"seu": true`) ou o pedido na observação. No "Só você falando", escolher uma mídia ou mandar a sua troca o jeito pra Tela dividida (`JEITO_COM_MIDIA`), desmarcar a última volta (`jeito_auto`); o Claude aplica (cartões: cria o cartão).
-- **Unir momentos** vizinhos: junta no 1º com as fotos de todos (`veio_de`, `oculto_por`, `de0`/`ate0`/`fala0`); "separar" volta como era; a etiqueta de tempo vem sempre da origem. Não existe no narrado nem em grupo.
-- **Desfazer/Refazer** no título fixo (⌘Z / ⌘⇧Z) volta só o que é dela (`HIST_CAMPOS`); controle novo grava pelo `salvar()` e entra no `HIST_CAMPOS`. Limite: opção tirada pela conferência no meio pode fazer o desfazer apontar a vizinha.
-- Player (`/player.js`) em tela inteira, com "Escolher este". "ver o que falta (N)" conta só os momentos que pedem mídia.
-
-## Comentários dela (a observação de cada momento)
-- Pendente = `nota` diferente de `nota_atendida`. Vão com o "Enviar escolhas"; confirmado no chat, `motor/midias_pedidos.py projetos/<slug> ver`.
-- O pedido do comentário é SÓ daquele momento, pelo `midias_pedidos.py` (`comecar`, `acrescentar`, `responder`: o passo a passo em `midias-busca.md` → "Comentário dela"); nunca refazer o projeto nem os outros momentos. No fim, `painel.py <pj> pronto`: ela envia de novo.
-- Comentário pendente libera o "Enviar escolhas" mesmo sem mídia (`pedeBusca`); enviado, fica na aba Mídias ("Estou buscando o que você pediu…"), nunca pula pro storyboard.
+## Comentários dela
+- Comentário num momento = buscar **só pra aquele momento**, sem refazer os outros nem o projeto. As novas entram no fim da lista com a etiqueta "nova"; ela envia de novo.
+- Comentário pendente libera o "Enviar escolhas" mesmo sem mídia e a aba fica nela ("Estou buscando o que você pediu…"), nunca pula pro storyboard.
 
 ## Depois que ela envia
-- "Enviar escolhas" grava `enviado` e vira pedido, confirmado com **Enviei minhas escolhas** no chat. Mudar uma escolha apaga o `enviado`. Sem `enviado`, não seguir.
-- Baixar só as escolhidas (o lote todo com o OK dela), salvar em `insercoes/<bruto>/` e copiar pra `composicao/assets/img/`; opção `"seu"` já está no lugar. Vídeo que não baixa (TikTok): `midias-busca.md`.
-- **Trecho dela num vídeo:** player → `inicio_dela`; `motor/midias_trecho.py <pj>` baixa o pedaço e troca no vídeo (o `storyboard.py` espera).
-- `midias_miniaturas.py projetos/<slug> --guardar-opcoes` (guarda as outras opções em tamanho cheio pras trocas do storyboard).
-- **Jeito de mostrar escolhido** (`estilo_escolhido`): nos estilos com layouts **o Claude aplica à mão** no `edicao.json` (layout do trecho = o escolhido, a mídia no lugar do layout novo; só você falando = trecho sem mídia; tela verde = pedido dela de recorte; grupo com outro jeito = um trecho só, com a imagem do 1º lugar); nos de cartões vai pelo `aplicar_midias.py`. Depois, sempre `motor/aplicar_midias.py projetos/<slug>` (várias mídias, animação, momentos unidos, "inteira", som do vídeo). O `storyboard.py` recusa enquanto faltar qualquer um.
-- Comentário pendente é atendido antes do storyboard.
-
-## Nunca apagar o trabalho do outro
-- Scripts gravam com `midias_arquivo.salvar_juntando`, nunca a cópia lida antes; todo script da aba abre com `python -I`.
+- **Enviar escolhas** vira pedido, confirmado com **Enviei minhas escolhas**. Mudar uma escolha depois desfaz o envio.
+- Baixo só as escolhidas e guardo também na pasta de inserções dela; guardo as outras opções pras trocas do storyboard. Vídeo que não baixa: fica marcado no cartão com o passo a passo, e no chat peço o arquivo pelo "+" daquele momento.
+- Aplico o jeito escolhido de cada momento antes do storyboard; comentário pendente é atendido antes. **A mídia cobre o momento inteiro que ela viu na aba** (2026-12-08): um "Só você falando" dividido antes no storyboard vira um pedaço só, do tamanho do momento; se dentro dele já tem uma mídia dela, nada dela é coberto.
+- Toda mídia nova: conferida na página antes de eu falar dela; nunca só no chat.
+- Antes de buscar, a página diz o que estou fazendo e quanto leva.
+- Eu e ela nunca apagamos o trabalho um do outro: cada um grava só o que mudou.

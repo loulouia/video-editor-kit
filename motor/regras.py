@@ -9,8 +9,114 @@
 import re
 import numpy as np
 
+# PALAVRAS DE LIGAÇÃO, UMA LISTA SÓ (2026-12-05, pente fino): uma legenda, uma linha da legenda, um bloco dividido e um
+# texto que quebra nunca terminam nelas, em todo estilo e em todo caminho (o corte da fala em blocos, a divisão do bloco
+# longo, o encaixe das linhas da legenda, o texto medido pro CapCut e a prévia do celular).
+LIGACAO = frozenset({"o", "a", "os", "as", "um", "uma", "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas",
+                     "pra", "pro", "para", "e", "&", "que", "com", "por", "se", "eu", "você", "voce", "ao", "à", "num",
+                     "numa", "pelo", "pela", "é", "the", "to", "of", "and", "in"})
+# a legenda palavra por palavra (linhas curtas, Elegante): também os pronomes e as ligações que soltas pesam numa linha
+LIGACAO_PP = LIGACAO | {"aos", "às", "pelos", "pelas", "mas", "ou", "nem", "nesse", "nessa", "neste", "nesta", "seu", "sua",
+                        "meu", "minha", "te", "me", "lhe"}
+
 FORMATO_MAX = 1.3        # proporção da foto × da caixa acima disso: entra inteira, nunca cortada
 COBRE_ROSTO_MAX = 0.12   # caixa que tapa mais que isso do retângulo do rosto = cobre o rosto
+
+
+def lugar_cartao(ftop, chin, cab_h, card_h, posicao, card_min, seguro_topo, seguro_base, gap, desliza=None, acima=False):
+    """o lugar do "Cartão do estilo" (o mesmo em todo estilo, 2026-12-03: "pega o que já funciona e aplica para os
+    outros"): a legenda logo embaixo do queixo (ou na posição do estilo, se for mais baixa) e o cartão embaixo dela;
+    sem espaço embaixo, os dois acima do rosto. O estilo cujo lugar das inserções é o alto da tela (cards.lugar =
+    "acima"; o Shelby Sapp, PLAYBOOK dele) põe os dois acima do rosto sempre que cabem ali, encostados na folga do rosto,
+    e só sem espaço vai embaixo. Frações da altura da tela. Devolve (topo da legenda, topo do cartão, altura do cartão,
+    cabe), cabe = False quando nem a altura mínima cabe até a margem de baixo."""
+    height = cab_h + gap + card_h
+    if desliza is not None:          # Topo/Embaixo maior: o topo que a montagem calculou
+        region = round(min(desliza, seguro_base - height), 4)
+    elif acima and ftop - gap - height >= seguro_topo:
+        region = round(ftop - gap - height, 4)
+    else:
+        top = max(posicao, chin + gap)
+        if top + height > seguro_base and ftop - gap - height >= seguro_topo:
+            region = round(ftop - gap - height, 4)
+        else:
+            region = round(max(chin + gap, min(top, seguro_base - height)), 4)
+    ct = region + cab_h + gap
+    ch, cabe = card_h, True
+    if ct + ch > seguro_base:
+        ch = max(card_min, seguro_base - ct)
+        cabe = ct + ch <= seguro_base
+    return region, ct, ch, cabe
+
+
+def tirar_inventadas(segs, duracao, fim_folga=0.15, repetidas=6):
+    """trechos que a transcrição inventa (2026-12-03, conserto: a retranscrição do vídeo cortado do IMG_1252 terminava
+    com dezenas de "ae, ae, ae" depois do fim do vídeo): sai o trecho que começa no fim do arquivo (a menos de fim_folga
+    do fim, onde não cabe fala) e o que entra em laço (a mesma palavra `repetidas` vezes, ou o mesmo pedaço de 2 a 4
+    palavras 4 vezes, seguidos). Devolve (segs, tirados)."""
+    def em_laco(ws):     # a mesma palavra `repetidas` vezes, ou o mesmo pedaço de 2 a 4 palavras 4 vezes, seguidos
+        for n in range(1, 5):
+            precisa = repetidas if n == 1 else 4
+            for i in range(0, max(0, len(ws) - n * precisa + 1)):
+                if all(ws[i + k * n:i + (k + 1) * n] == ws[i:i + n] for k in range(1, precisa)) and any(ws[i:i + n]):
+                    return True
+        return False
+    fica, tirados = [], 0
+    for sg in segs:
+        ws = [str(w.get("word", "")).strip().lower().strip(",.!?;:") for w in sg.get("words") or []]
+        if (duracao and sg.get("start", 0) >= duracao - fim_folga) or em_laco(ws):
+            tirados += len(ws)
+            continue
+        fica.append(sg)
+    return fica, tirados
+
+
+def e_palavra(t):
+    """o que a transcrição diz conta como palavra: tem ao menos uma letra ou um número. Só sai o lixo ("!!", "...", "-").
+    Palavra de uma letra ou um número só, com pontuação ("é,", "a.", "1,", "6"), fica (2026-12-09, levado da versão das
+    clientes: antes saía e a contagem "1, 2, 3" sumia da legenda)."""
+    return bool(re.search(r"[A-Za-zÀ-ÿ0-9]", str(t or "")))
+
+
+def sem_numero_no_fim(segs, fins, antes=0.1, depois=0.01, curto=0.02):
+    """o número que a transcrição inventa no fim de uma gravação ou de cada parte dela (um "1" com duração zero no
+    último instante; 2026-12-09, levado da versão das clientes): sai a última palavra de um trecho quando é um número de
+    um dígito, quase sem duração, colada num fim. fins = onde cada parte (ou a gravação inteira) termina. Devolve os
+    trechos sem ele; o resto fica igual."""
+    out = []
+    for sg in segs:
+        ws = list(sg.get("words") or [])
+        if ws:
+            w = ws[-1]
+            t = str(w.get("word") or "").strip()
+            if re.fullmatch(r"[0-9][,.;:!?]*", t) and w["end"] - w["start"] < curto and \
+                    any(f - antes <= w["end"] <= f + depois for f in fins):
+                sg = dict(sg, words=ws[:-1])
+        out.append(sg)
+    return out
+
+
+def buracos_inventados(segs, words, duracao=0.0, minimo=2.0):
+    """onde a transcrição se perdeu (conserto, 2026-12-09: no vídeo cortado do IMG_1265 saíram 25 s de "!!" e linhas
+    vazias no lugar da fala, e a conferência dos respiros achou que 4 cortes comiam palavra): o trecho sem nenhuma
+    letra vira uma janela (fim da palavra de antes, começo da de depois) pra transcrever de novo sozinha, sem o
+    contexto que fez o laço. Janela menor que `minimo` s (um "!" entre duas palavras) fica. Devolve [(de, ate)]."""
+    ts = sorted(words, key=lambda w: w["s"])
+    janelas = []
+    for sg in segs:
+        if e_palavra(str(sg.get("text") or "") + " ".join(str(w.get("word", "")) for w in sg.get("words") or [])):
+            continue
+        a = max([w["e"] for w in ts if w["e"] <= sg.get("start", 0) + 0.05], default=0.0)
+        b = min([w["s"] for w in ts if w["s"] >= sg.get("end", 0) - 0.05], default=duracao or sg.get("end", 0))
+        if b - a >= minimo:
+            janelas.append((round(a, 2), round(b, 2)))
+    out = []
+    for a, b in sorted(set(janelas)):
+        if out and a <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], b))
+        else:
+            out.append((a, b))
+    return out
 
 
 def pausas_pelo_som(db, W, limite, voz, perto=0.15):
@@ -102,6 +208,23 @@ def lugar_legenda(alvo, h, obst, y_min, y_max, folga):
     return min(max(alvo, y_min), y_max), "rosto"
 
 
+def lugar_titulo(alvo, h, rosto, imagens, y_min, y_max, folga, tol=1e-6):
+    """topo do título do começo (altura h), a regra só de todo estilo e de toda forma dele (Amanda, 2026-12-04: "Uma regra
+    só"): o lugar do estilo (`alvo`); se ali ele tocaria o rosto ou uma imagem, embaixo do queixo; sem espaço, acima da
+    cabeça; nem assim, o lugar livre mais perto (lugar_legenda). Nunca cobre o rosto nem as imagens.
+    rosto = (topo, queixo) ou None; imagens = [(topo, base)]; tudo na mesma unidade (fração ou px); tol = arredondamento."""
+    obst = ([(rosto[0], rosto[1], True)] if rosto else []) + [(y0, y1, False) for y0, y1 in imagens]
+    livre = lambda y: y_min - tol <= y <= y_max + tol and all(
+        y + h <= o0 - folga + tol or y >= o1 + folga - tol for o0, o1, _ in obst)
+    if livre(alvo):
+        return alvo
+    if rosto and livre(max(alvo, rosto[1] + folga)):
+        return max(alvo, rosto[1] + folga)
+    if rosto and livre(rosto[0] - folga - h):
+        return rosto[0] - folga - h
+    return lugar_legenda(alvo, h, obst, y_min, y_max, folga)[0]
+
+
 def encolher_acima(bx, by, bw, bh, lim_px, ancora="centro", k_min=0.4):
     """imagem que desceria abaixo de lim_px (o lugar da legenda) diminui por igual até terminar nele.
     ancora: "direita"/"esquerda" = celular entrando pela borda (a borda fica onde estava); "centro" = encolhe pelo meio.
@@ -160,6 +283,60 @@ def midia_minuscula(caixa, min_largura=0.30, min_altura=0.22):
 
 
 PALAVRA_LONGA_S = 0.8      # palavra mais longa que isto: o tempo da transcrição engoliu uma pausa ou uma repetição
+
+
+def palavras_comidas(W, novo, cortes, folga=0.15):
+    """o corte de respiro que comeu uma palavra (2026-12-09: "numa" virou "na", "clica" sumiu, "neuroarquitetura" virou
+    "arquitetura" — a conferência só avisava). W = as palavras do vídeo antes do corte (s, e, w); novo = os textos da
+    transcrição do vídeo cortado; cortes = [{"de", "ate"}] no tempo de W. Uma palavra faltou ou mudou (não só a grafia:
+    "8020"/"80 20" e "vazinho"/"vasinho" não contam) e um corte passa a até `folga` dela → esse corte é culpado.
+    Devolve (culpados, faltam): os cortes que comeram palavra e o texto de cada diferença."""
+    import difflib
+    lim = lambda x: re.sub(r"\W", "", str(x).lower())
+    velho = [lim(w["w"]) for w in W]
+    novo = [lim(x) for x in novo]
+    culpados, faltam = [], []
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, velho, novo, autojunk=False).get_opcodes():
+        if op not in ("delete", "replace") or i2 <= i1:
+            continue
+        a_, b_ = "".join(velho[i1:i2]), "".join(novo[j1:j2])
+        if op == "replace" and abs(len(a_) - len(b_)) <= 1 and difflib.SequenceMatcher(None, a_, b_).ratio() >= 0.8:
+            continue                                   # só a grafia da transcrição mudou (as letras são as mesmas)
+        faltam.append(" ".join(velho[i1:i2]))
+        for k in range(i1, i2):
+            for c in cortes:
+                if c["de"] < W[k]["e"] + folga and c["ate"] > W[k]["s"] - folga and c not in culpados:
+                    culpados.append(c)
+    return culpados, faltam
+
+
+def protegidos_no_video(manter, tl):
+    """os trechos da gravação que nunca são cortados (projeto.json -> cortes_config.manter, [de, ate, motivo] no tempo da
+    gravação: a fala devolvida a uma palavra, a pausa que ela quis manter) no tempo do vídeo cortado de agora (tl =
+    timeline.json: os pedaços que ficaram, na ordem do vídeo, e a velocidade)."""
+    sp, acc, out = (tl or {}).get("speed") or 1.0, 0.0, []
+    for a, b in (tl or {}).get("keep") or []:
+        for m in manter or []:
+            x0, x1 = max(a, float(m[0])), min(b, float(m[1]))
+            if x1 > x0:
+                out.append((round(acc + (x0 - a) / sp, 3), round(acc + (x1 - a) / sp, 3)))
+        acc += (b - a) / sp
+    return out
+
+
+def fora_dos_protegidos(cand, prot, folga=0.05):
+    """corte de pausa nunca entra num trecho protegido (2026-12-09: a palavra que o Claude devolvia era cortada de novo
+    na prévia, até 3 vezes no mesmo vídeo): o corte que encosta encolhe pro lado de fora, com a folga de meio respiro;
+    o que sobra com menos de 0,06 s sai. cand = [{"de", "ate", ...}] no tempo do vídeo cortado."""
+    out = []
+    for c in cand:
+        a, b = c["de"], c["ate"]
+        for pa, pb in sorted(prot):
+            if a < pb + folga and b > pa - folga:
+                a, b = max(((a, min(b, pa - folga)), (max(a, pb + folga), b)), key=lambda x: x[1] - x[0])
+        if b - a >= 0.06:
+            out.append(dict(c, de=round(a, 3), ate=round(b, 3)) if (a, b) != (c["de"], c["ate"]) else c)
+    return out
 
 
 def palavra_longa_fica(db, s, e, tirados, fr=0.01, margem_db=15.0, minimo_s=0.15):
@@ -230,6 +407,15 @@ def equilibrar_linhas(palavras, n, largura):
         if melhor is None or m < melhor[0]:
             melhor = (m, ls)
     return melhor[1]
+
+
+def faixa_legenda(tela, y_fim):
+    """a faixa da legenda (x0, x1, em fração da largura) de um bloco que termina em y_fim: SEMPRE centrada no meio da tela,
+    com a largura de sempre (da margem da esquerda até a da direita daquela altura; acima do coração, mais larga).
+    Amanda, 2026-12-09: "Centro, largura de hoje", em todo estilo (o Amanda também): a ponta direita de uma legenda larga
+    pode passar por baixo dos ícones do Reels; antes ela era empurrada pra esquerda e ficava fora do centro."""
+    w = direita_texto(tela, y_fim) - tela["seguro_esquerda"]
+    return 0.5 - w / 2, 0.5 + w / 2
 
 
 def direita_texto(tela, y_fim):
@@ -407,19 +593,6 @@ def cortes_narrado(inicios, de, ate, alvo=0.75, minimo=0.4, maximo=1.5):
     return [(round(a, 3), round(b, 3)) for a, b in out]
 
 
-def blocos_legenda(palavras, max_palavras=3):
-    """blocos da legenda que vai juntando palavras: até `max_palavras`, e o bloco fecha depois de pontuação.
-    palavras = lista de textos; devolve [(i, j)] (índices inclusivos)."""
-    out, i = [], 0
-    while i < len(palavras):
-        j = i
-        while j - i + 1 < max_palavras and j + 1 < len(palavras) and not palavras[j].strip().endswith(PONTUACAO_FIM):
-            j += 1
-        out.append((i, j))
-        i = j + 1
-    return out
-
-
 def distribuir_imagens(n, pool):
     """n trocas de um assunto com as imagens do `pool` (a escolhida primeiro): todas entram, em rodízio, e a mesma
     imagem nunca aparece duas vezes seguidas quando há mais de uma."""
@@ -454,6 +627,14 @@ def movimento_narrado(tipo, t, mov, dur=None):
 def quadro_travado(t, fps=12):
     """o efeito "travadinho" da referência: a tela só muda 12 vezes por segundo (cada quadro de 24 repetido)."""
     return int(t * fps + 1e-6) / fps
+
+
+def quadro_travado_depois(t, fps=12):
+    """o primeiro quadro da grade do travadinho em que a palavra já foi falada: a legenda nunca antes da fala (a grade
+    pra baixo, quadro_travado, adiantava a palavra até 1/12 s: "Então," e "Dere," do Narrado, conferência completa
+    2026-12-04)."""
+    import math
+    return math.ceil(t * fps - 1e-6) / fps
 
 
 def ordem_quadros(nomes):
@@ -588,8 +769,8 @@ TAXAS = {
     "transcrever_bruto": 0.14,     # s por s da gravação (mlx-whisper)
     "cortar": 0.35,                # s por s do vídeo cortado (cortes.py só o que fica, veryfast; C0290: 67 s; roda 2x: corte + respiros)
     "transcrever_corte": 0.25,
-    "storyboard_cartoes": 0.7,     # amanda, topo-livre, basico: vídeo-base + momentos + som + composição + quadros (C0286: 21 s)
-    "storyboard_layouts": 3.4,     # amanda-dinamico, tudo do zero (o cache faz as próximas vezes bem mais rápidas)
+    "storyboard_cartoes": 0.7,     # sem a montagem (Tutorial Caderno): som + composição + quadros (C0286: 21 s)
+    "storyboard_layouts": 3.4,     # todo estilo em que ela aparece (a mesma montagem desde 2026-12-04), tudo do zero (o cache faz as próximas vezes bem mais rápidas)
     "storyboard_narrado": 0.8,     # produzido: vídeo das imagens (0,42 s por s, medido no alex-cooper) + composição + quadros
     "preview": 0.25,               # sem mp4 desde 2026-11-17: remonta só o que mudou + conferência + quadros (C0286: ~10 s)
     "render_final": 1.5,           # entrega com o chip de vídeo (--gpu, 2026-11-19): 1,0x com vários workers, 1,8x com 1 (C0290 Elegante);
@@ -698,18 +879,114 @@ def dentro_de_uniao(a, b, unioes, folga=0.05):
     return any(u0 - folga <= a and b <= u1 + folga for u0, u1 in unioes)
 
 
-def juntar_unidos(itens, unioes, folga=0.05):
-    """itens [(de, ate, ...)] em ordem: os que caem inteiros na mesma união viram um só (de do 1º, ate do último,
-    o resto do 1º). Usado pelo storyboard pra mostrar um quadro por corte depois de ela unir quadros."""
+# UM QUADRO SÓ (Amanda, 2026-12-08: "Um card só, na hora"): o trecho unido no storyboard é um quadro só de verdade
+def dividir_nas_unioes(trechos, unioes):
+    """o trecho dela falando (B1, sem mídia) que passa da ponta de uma união é dividido ali, pra parte de dentro virar
+    uma só com as outras (montar_layouts)."""
+    bd = sorted({round(x, 3) for u in unioes for x in u})
     out = []
-    for it in itens:
-        u = next(((u0, u1) for u0, u1 in unioes if u0 - folga <= it[0] and it[1] <= u1 + folga), None)
-        p = out[-1] if out else None
-        if u and p and p[0] >= u[0] - folga and p[1] <= u[1] + folga and abs(p[1] - it[0]) < 0.3:
-            out[-1] = (p[0], it[1]) + tuple(p[2:])
-        else:
-            out.append(tuple(it))
+    for t in trechos:
+        ps = [x for x in bd if t["de"] + 0.05 < x < t["ate"] - 0.05] if t["layout"] == "B1" and not t.get("midias") else []
+        out += [dict(t, de=a, ate=b) for a, b in zip([t["de"]] + ps, ps + [t["ate"]])]
     return out
+
+
+def unioes_que_valem(unioes, trechos):
+    """a união que ela fez no storyboard junta só quadros dela falando, sem imagem (a página só deixa assim; marca
+    "so_fala", gravada a partir de 2026-12-08). Se depois entra uma imagem dentro dela (uma foto escolhida na aba Mídias,
+    uma mídia posta no Ajuste fino, o "só a mídia"), a união deixa de valer INTEIRA, como no "desfazer a união" (Amanda,
+    2026-12-08, "pode seguir com cautela e inteligencia"): o zoom volta a ser o de cada quadro e ela pode unir de novo.
+    A imagem que só encosta na ponta (menos que uma lasca, 0,07 s) não conta. As uniões de antes da marca ficam como
+    estão (no C0290 entregue, uma união por cima da foto de 0:18 é dela e vale)."""
+    com = [(t["de"], t["ate"]) for t in trechos or [] if isinstance(t, dict) and t.get("midias")
+           and isinstance(t.get("de"), (int, float)) and isinstance(t.get("ate"), (int, float))]
+
+    def imagem(u):           # quanto da união tem imagem
+        return sum(max(0.0, min(u["ate"], b) - max(u["de"], a)) for a, b in com)
+
+    # a de antes da marca (feita antes de 2026-12-08) se desfaz quando fica metade fala, metade imagem (Amanda, "Pode
+    # seguir"); a que é toda imagem (a do C0290 entregue) ou toda fala fica como está
+    def mista(u):
+        im = imagem(u)
+        return im > 0.07 and (u["ate"] - u["de"]) - im > 0.07
+    return [u for u in unioes or [] if not (imagem(u) > 0.07 if u.get("so_fala") else mista(u))]
+
+
+def zooms_da_uniao(zooms, unioes):
+    """um zoom só no trecho unido inteiro: o do começo dele (o que ela escolheu no primeiro quadro, ou o daquele quadro na
+    hora de unir: união -> "zoom"); nenhum outro zoom escolhido corta no meio. zooms = edicao.json -> zooms_forcados."""
+    fz = list(zooms or [])
+    for u in unioes or []:
+        a, b = u["de"], u["ate"]
+        f0 = next((f for f in fz if f["de"] - 0.06 <= a < f["ate"] - 0.06), None)
+        z0 = {k: f0[k] for k in ("corte", "animado") if k in f0} if f0 else u.get("zoom")
+        nv = []
+        for f in fz:
+            if f["ate"] <= a + 0.01 or f["de"] >= b - 0.01:
+                nv.append(f)
+                continue
+            if f["de"] < a - 0.01:
+                nv.append(dict(f, ate=a))
+            if f["ate"] > b + 0.01:
+                nv.append(dict(f, de=b))
+        if z0:
+            nv.append({"de": a, "ate": b, "corte": z0.get("corte") or "sem", "animado": z0.get("animado") or "sem", "uniao": True})
+        fz = nv
+    return sorted(fz, key=lambda f: f["de"])
+
+
+def lugar_livre(l):
+    """momento "só você falando" ainda sem nada dela (sem mídia, comentário, jeito ou união): a aba Mídias junta sozinha
+    os que ficam numa união do storyboard (lugares_unidos); o Unir do storyboard usa a mesma conta (2026-12-08)."""
+    return bool(l.get("so_falando") and not l.get("opcoes") and l.get("escolha") is None and not (l.get("nota") or "").strip()
+                and not l.get("estilo_escolhido") and not l.get("uniao") and not l.get("oculto_por") and l.get("de") is not None)
+
+
+def lugares_unidos(lugares, unioes, separar=(), mmss=None, fala=None):
+    """aba Mídias: os momentos "só você falando" ainda sem nada dela (sem mídia, comentário ou jeito) no trecho unido viram
+    um momento só, do tamanho da união (o que passa da ponta fica no momento de fora, aparado); "desfazer a união"
+    (separar) devolve os de antes. fala(a, b) = o texto falado nesse tempo."""
+    livre = lugar_livre
+    mm = mmss or (lambda t: f"{int(t // 60)}:{int(t % 60):02d}")
+    fl = fala or (lambda a, b: "")
+    tempo = lambda a, b: f"{mm(a)} – {mm(b)}"
+    ls = [dict(l) for l in lugares or []]
+    for s in separar or []:
+        for l in [l for l in ls if livre(l) and l.get("juntou") and l["de"] < s["ate"] - 0.01 and l["ate"] > s["de"] + 0.01]:
+            k = ls.index(l)
+            volta = [dict({x: v for x, v in l.items() if x != "juntou"}, **j) for j in l["juntou"] if not j.get("parte_de")]
+            ls[k:k + 1] = volta
+            for j in l["juntou"]:          # o vizinho aparado volta ao tamanho dele
+                v = next((x for x in ls if x.get("id") == j.get("parte_de") and x.get("aparado")), None)
+                if v:
+                    v.update(v.pop("aparado"))
+    for u in unioes or []:
+        a, b = u["de"], u["ate"]
+        toca = sorted([l for l in ls if livre(l) and min(b, l["ate"]) - max(a, l["de"]) > 0.3], key=lambda l: l["de"])
+        if not toca or any(l["de"] <= a + 0.1 and l["ate"] >= b - 0.1 for l in toca):
+            continue                       # um momento só já cobre a união inteira
+        cobre = sum(min(b, l["ate"]) - max(a, l["de"]) for l in toca)
+        if cobre < (b - a) - 0.15:
+            continue                       # parte da união é de um momento dela (com mídia ou jeito): não mexe
+        dentro = [l for l in toca if l["de"] >= a - 0.1 and l["ate"] <= b + 0.1]
+        base = dentro[0] if dentro else toca[0]
+        juntou = []
+        for l in toca:
+            if l in dentro:
+                juntou += l.get("juntou") or [{"id": l["id"], "de": l["de"], "ate": l["ate"], "fala": l.get("fala", ""), "tempo": l.get("tempo", "")}]
+                continue
+            pa, pb = max(a, l["de"]), min(b, l["ate"])         # o pedaço de dentro vem pra união; o de fora fica
+            juntou.append({"id": l["id"], "de": pa, "ate": pb, "parte_de": l["id"]})
+            l.setdefault("aparado", {"de": l["de"], "ate": l["ate"], "fala": l.get("fala", ""), "tempo": l.get("tempo", "")})
+            na, nb = (l["de"], a) if l["de"] < a else (b, l["ate"])
+            l.update(de=round(na, 3), ate=round(nb, 3), fala=fl(na, nb) or l.get("fala", ""), tempo=tempo(na, nb))
+        p = dict(base, id=base["id"] if base in dentro else base["id"] + "u", de=a, ate=b, juntou=juntou, tempo=tempo(a, b),
+                 fala=fl(a, b) or " ".join(l.get("fala", "") for l in dentro).strip())
+        p.pop("aparado", None)
+        k = ls.index(base)
+        ls = [l for l in ls[:k] if l not in dentro] + ([ls[k]] if base not in dentro else []) + [p] + [l for l in ls[k + 1:] if l not in dentro]
+        ls.sort(key=lambda l: (l.get("de") is None, l.get("de") or 0))
+    return ls
 
 
 # AVISO EM PORTUGUÊS CLARO (Amanda, 2026-11-18: "esse texto dentro de 'Avisos da última versão' não diz nada para o
@@ -719,6 +996,7 @@ _AV_AJUSTE = {
     "rosto": "a imagem cobre o seu rosto · clique na imagem e arraste pra outro lugar, ou troque o jeito de mostrar",
     "midia": "falta a foto ou o vídeo deste momento · clique no momento e escolha uma",
     "leg_rosto": "a legenda encosta no seu rosto · troque o jeito de mostrar da imagem ou puxe a legenda pra outro momento",
+    "leg_imagem": "a legenda encosta na imagem · troque o jeito de mostrar da imagem ou puxe a legenda pra outro momento",
     "leg_rapida": "uma legenda ficava pouco tempo na tela e saiu · puxe as pontas da legenda vizinha pra ela aparecer",
     "leg_longa": "uma legenda ficou comprida demais · corrija o texto dela pra ficar mais curta",
     "leg_texto": "o texto de uma legenda não bate com a sua fala · usei a sua fala",
@@ -729,6 +1007,7 @@ _AV_STORY = {
     "rosto": "a imagem pode encostar no seu rosto — confiro de novo no preview",
     "midia": "falta a mídia deste trecho",
     "leg_rosto": "a legenda pode encostar no seu rosto — confiro no preview",
+    "leg_imagem": "a legenda pode encostar na imagem — confiro no preview",
     "leg_rapida": "uma legenda ficaria pouco tempo na tela e saiu — confiro no preview",
     "leg_longa": "uma legenda ficou comprida demais — divido antes do preview",
     "leg_texto": "o texto de uma legenda não bate com a sua fala — usei a fala",
@@ -747,6 +1026,8 @@ def aviso_claro(texto, onde="storyboard"):
         return T["midia"]
     if "não cabe sem encostar no rosto" in l or "não cabe entre o queixo" in l:
         return T["leg_rosto"]
+    if "sem lugar livre" in l:            # o motor do estilo Amanda (gerar_layouts.py): a legenda não achou lugar (2026-12-02)
+        return T["leg_imagem"] if "imagem" in l else T["leg_rosto"]
     if "passaria rápido demais" in l:
         return T["leg_rapida"]
     if re.search(r"legenda com \d+ (caracteres|palavras)", l):
@@ -777,3 +1058,15 @@ def gravar_quadro_pagina(origem, destino):
         im = im.resize(QUADRO_PAGINA, Image.LANCZOS)
     im.save(destino, "JPEG", quality=QUADRO_JPG_Q, optimize=True, progressive=True)
     return destino
+
+
+RABINHO_CORTE_S = 0.1     # o fim da legenda que passa menos que isso de um corte termina no corte
+
+
+def fim_no_corte(a, b, cortes, ultima_fala, rabinho=RABINHO_CORTE_S):
+    """A LEGENDA NUNCA PASSA UM TIQUINHO DO CORTE (2026-12-04, Amanda: "Cortar no corte", regra de todo estilo): o fim `b`
+    de um bloco que aparece de `a` a `b` e passa menos de `rabinho` s de um corte, sem nenhuma palavra falada depois dele
+    (`ultima_fala` = quando começa a última palavra do bloco), vira o corte; senão fica como está. O rabinho de 1 a 3
+    quadros encostava no rosto ou na imagem do quadro seguinte, que tem outro enquadramento."""
+    x = max((x for x in cortes if a + 0.001 < x < b - 0.001 and b - x < rabinho), default=None)
+    return x if x is not None and ultima_fala < x else b

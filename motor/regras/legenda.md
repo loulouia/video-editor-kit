@@ -1,38 +1,53 @@
-# Regras da legenda, do texto e do rosto (valem hoje)
+# Legenda, rosto e área segura
 
-Só o que vale agora; vale em **todo estilo** (é motor, não estilo). O que ela escolhe na legenda (fonte, tamanho, cores, movimento, efeitos, divisão) está em `motor/regras/escolhas-visual.md`; cortes, velocidade, respiros e a ordem de dependência em `tempo.md`; os jeitos de mostrar em `jeitos.md`. O porquê e as palavras dela: `motor/REGRAS-COMPLETAS.md` ("Área segura do celular", "A margem da direita do texto só vale do coração pra baixo", "Nada cobre o rosto", "Imagem embaixo do rosto = legenda em 1 linha", "Lições técnicas"). O motor do estilo Amanda (`gerar_layouts.py`, `legenda_composta.py`, `montar_layouts.py`) só muda com o pedido dela nomeando o estilo.
+Vale em todo estilo (é do editor, não do estilo). O que ela escolhe na legenda (fonte, tamanho, lugar, cores, movimento, efeitos, divisão) está em `escolhas.md`.
 
-## Área segura do Instagram (medida nos prints dela)
-- O vídeo sai sempre em **9:16 (1080×1920)**. No Instagram ele vai do topo da tela até a barra de baixo (91,1% da tela, `config.IG_VIDEO_ALTURA`; a barra não cobre o vídeo) e perde **5% de cada lateral** (`config.IG_CORTE_LADO`).
-- **Porta única `config.AREA_SEGURA`, lida por `config.tela_segura(S)`** (pior caso da grade, do Explorar e do direct), em fração do vídeo: **topo 12%**; **esquerda 8,4%**; **direita 83,7%** do coração pra baixo e **91,6%** acima dele (`seguro_direita_alto`); **coração a 50,7%** (`icones_topo`; ele começa a 52,7%); **texto até 88,2%** da altura (`seguro_base` 0,892 − `folga_base_texto` 0,01: quase encostando no nome do perfil, de propósito; as pílulas que só aparecem às vezes, ~80–88%, podem ficar por cima); **mídias à frente de 9% a 91%** da largura (`midia_esquerda`/`midia_direita`).
-- **Nenhum estilo muda as margens de texto** (`config.TEXTO_UNIVERSAL`: o `tela_segura` ignora o `tela` do estilo pra elas; o `testar.py` recusa estilo com margem de texto própria). O `padrao.json` → `tela` só pode mudar a folga do rosto e apertar as margens das mídias.
-- Quem usa a mesma regra: a montagem, o "Ver como no Instagram" (desenha exatamente essa tela, em todo lugar onde aparece), a prévia da legenda nas Escolhas (o servidor manda o fim do texto, não a base), a prévia da aba Mídias, as miniaturas dos estilos e a conferência.
-
-## A margem da direita (os ícones do Reels)
-- Texto que termina acima do coração (50,7%) vai até 91,6%; do coração pra baixo, até 83,7%: `regras.direita_texto(tela, y_fim)`, usado pelo `gerar_layouts.py` (legenda: tenta com a margem do lugar e, se descer até os ícones, encaixa de novo), pelo `gerar.py` (título, legenda e palavras-chave), pelo `capcut_antigo.py`, pela conferência, pela legenda desenhada da prévia e pelas Escolhas (`dir_alto`/`icones`).
-- **Legenda, palavras grandes e título nunca passam da margem da direita**: o bloco que passaria diminui por igual e fica centrado entre as margens. Título que enche a largura (Shelby Sapp, `largura_alvo` 0,918) também: `regras.largura_titulo_centrado` (acima do coração, 79,6% centrado), no vídeo, no CapCut e na prévia, medindo a linha como ela está desenhada.
-- **Fotos, prints e vídeos à frente** ficam centrados de 9% a 91% e podem passar um pouco por baixo dos ícones: o que passaria das laterais diminui por igual (`regras.encaixar_lateral`), **sem aviso** (é regra do editor). Tela inteira, três faixas e o celular entrando pela borda não entram nisso.
+## Área segura do Instagram
+- O vídeo sai sempre em pé (9:16). No Instagram ele vai do topo até a barra de baixo e perde um pouco de cada lateral; o "Ver como no Instagram" desenha exatamente essa tela.
+- **Uma área segura só, medida nos prints dela**, pra todos os estilos (pior caso da grade, do Explorar e do direct). **Nenhum estilo muda as margens do texto**; um estilo só pode apertar as margens das mídias.
+- **Margem da direita pelos ícones do Reels:** texto que termina acima do coração vai mais longe; do coração pra baixo, para antes dos ícones. Palavras grandes e título nunca passam da margem: diminuem por igual e ficam centrados. **A legenda fica sempre no centro exato da tela, com a largura de hoje** (2026-12-09, "Centro, largura de hoje", em todo estilo): a ponta direita de uma legenda larga pode passar por baixo dos ícones; ela nunca é empurrada pro lado.
+- O texto pode ir quase até o nome do perfil, de propósito (as pílulas que só aparecem às vezes podem ficar por cima).
+- Fotos, prints e vídeos à frente ficam centrados e podem passar um pouco por baixo dos ícones; o que passaria das laterais diminui por igual, sem aviso.
+- Usam a mesma área: o vídeo, a prévia das Escolhas, a aba Mídias, as miniaturas dos estilos e a conferência.
 
 ## Nada cobre o rosto
-- Nenhum texto ou mídia cobre o rosto dela. **Mapa do rosto** depois do corte, sem precisar do recorte do vídeo inteiro: `motor/rosto.py <aroll.mp4> --rapido <cache/rosto_rapido.json>` (no Mac pelo Apple Vision; no Windows/Linux recorta só os quadros que precisa, ~15 s); com o recorte inteiro já feito: `rosto.py <aroll.mp4> <cache/subject.webm> <cache/rosto.json>`. O `gerar.py` põe cada elemento abaixo do queixo por esse mapa (a legenda pode ir acima da cabeça quando ela escolhe o Lugar da legenda: `escolhas-visual.md`; nunca no rosto); conferir nos quadros antes do preview.
-- **Detector** (`--detector auto`): no Mac o Apple Vision (rosto e queixo pelo contorno; com mais de um rosto, o de quem fala é o que aparece em mais quadros, os outros em `"outros"`); no Windows/Linux ou sem o `pyobjc-framework-Vision`, o método da pele dentro do recorte (menos preciso: pode pegar a mão e marca o queixo alto). Nunca trava por falta do Vision. A silhueta do recorte continua a do `hyperframes remove-background`.
-- **Só ela no recorte:** `motor/recorte_pessoa.py` (depois do `rosto.py`): no Mac o Vision separa cada pessoa e fica só a dela (a borda fina continua a do `remove-background`); no Windows/Linux fica a mancha com o rosto dela. O original fica em `cache/subject_todos.webm`. No recorte só de um momento (`montar_layouts.recorte_trecho`) ele não roda: outra pessoa no quadro também sai recortada.
+- Nenhum texto ou mídia cobre o rosto dela. **Única exceção (dela):** efeito de tela inteira, curto, que termina num corte.
+- O mapa do rosto é feito depois do corte, sem recortar o vídeo inteiro. No Mac o rosto é achado pelo contorno; nos outros computadores por um método menos preciso, e o editor nunca trava por isso. Com mais de um rosto, o de quem fala é o que aparece mais.
+- **Só ela no recorte:** outra pessoa no quadro não sai recortada junto (no recorte só de um momento isso ainda pode acontecer).
 
 ## A legenda e as imagens
-- **Bloco simples nunca passa de `legenda.palavras_max`** do estilo (estilo Amanda: 3, uma linha): o `motor/legenda_divide.py` divide sozinho (chamado pelo `montar_layouts.py`, `gerar.py`, `gerar_layouts.py` e `storyboard.py`). Número escrito no PLAYBOOK tem que estar também no `padrao.json`, senão o motor não vê.
-- **A legenda não cobre rosto nem imagem:** o `montar_layouts.py` grava a caixa de cada imagem à frente (`cache/layouts.json` → `midias_tela`) e o `gerar_layouts.py` põe a legenda no lugar livre mais perto do layout.
-- **Imagem abaixo do rosto, e o celular entrando, nunca descem até o lugar da legenda:** o motor reserva acima da margem de baixo a altura da maior legenda do trecho e a imagem diminui por igual (`regras.encolher_acima`; o celular continua preso na borda por onde entra).
-- **Imagem embaixo do rosto = legenda em 1 linha:** enquanto uma imagem aparece na zona embaixo do rosto (layouts com `fila`), a legenda composta daquele momento vira bloco simples (`legenda_divide.simplificar`; o texto de antes fica em `edicao.json` → `legendas_compostas_antes`). Nunca resolver com tela inteira.
-- **Foto com formato muito diferente da caixa entra inteira** (`regras.FORMATO_MAX` 1,3; a prévia da aba Mídias faz igual): nunca cortar uma foto de duas pessoas deixando uma tira da outra.
-- **Imagem sozinha minúscula** (menos de 30% da largura e de 22% da altura ao mesmo tempo, `regras.midia_minuscula`; logos juntos não contam) é problema da conferência: reposicionar antes de ela ver.
-- **Palavra grande, texto atrás e título tapam a legenda** (2026-11-29): a legenda nunca aparece junto com eles; nenhum ajuste de tempo da legenda palavra por palavra (última palavra segurada, bloco dividido ou empurrado) entra nesse tempo (`regras.fora_dos_tapados`, no `gerar.py`), e o bloco cortado por eles mostra só as palavras faladas no tempo dele (`regras.palavras_no_tempo`; as do meio ficam com a palavra grande ou o título).
-- **Legenda nunca depois da fala** (2026-11-30): segurar a última palavra de um bloco nunca empurra o seguinte mais que `config.LEGENDA_ATRASO_MAX` (0,08 s; o estilo só aperta, em `legenda.atraso_max_s`).
-- **Legenda que não chega atrasada** (2026-12-01): o fade de cada palavra da legenda e das palavras em destaque começa `config.LEGENDA_ENTRADA_ANTES` (0,06 s) antes da fala, nunca mais que metade do fade (`config.legenda_entrada_antes`, no `capWords` e no `kwWords` do `gerar.py`; palavra que entra sem fade, como no estilo Amanda e no Narrado, continua no instante da fala), em todo estilo atual e futuro; no acerto pelo tom (`sincronizar.py`) uma palavra nunca pega o começo da palavra seguinte, e a que cairia no silêncio depois da própria voz volta pro começo dessa voz.
-- **A legenda guardada fica na caixa em que o vídeo mostra** (2026-12-01): sem escolha nos Detalhes da fonte, o `legendas.py` guarda a legenda dos estilos com layouts em minúsculas, como o motor desenha (`gerar_layouts.py`), então a linha do tempo e o Ajuste fino nunca mostram MAIÚSCULAS que o vídeo não tem; com ABC, abc ou Abc escolhido, o texto guardado é o falado e o vídeo põe a caixa dela (`config.aplicar_caixa`), em todo estilo.
-- **Palavra grande no estilo Amanda nunca falta** (2026-12-01): a marcação (`|1` média, `|2` grande, ` / ` grupos) é do Claude, pelo sentido (PLAYBOOK §3.1); o `storyboard.py` recusa um vídeo de estilo com legenda composta sem nenhuma marcada (`config.falta_palavra_grande`, 10 legendas ou mais).
-- **Legenda nunca antes da fala:** o `motor/voz.py` acerta o começo de cada palavra pelo som da voz do vídeo cortado (`regras.inicio_pela_voz`: o 1º instante depois do vale em que o som sobe 12 dB, dentro de −0,12 a +0,35 s do tempo da transcrição; fala emendada sem vale fica como está). O `gerar.py`, o `gerar_layouts.py` e a conferência leem as palavras por `voz.alinhar()`; o `aroll.words.json` não muda.
-- **Uma cópia só da pessoa:** o recorte nunca entra como segundo `<video>` no HyperFrames; o `motor/compor_camadas.py` embute as camadas num vídeo único.
+- **A legenda não cobre rosto nem imagem:** vai pro lugar livre mais perto do jeito do momento.
+- Imagem embaixo do rosto e o celular entrando nunca descem até a legenda: diminuem por igual.
+- **Imagem embaixo do rosto = legenda em 1 linha** naquele momento. Nunca resolver com tela inteira.
+- Foto com formato muito diferente da caixa entra inteira; imagem sozinha minúscula é corrigida antes de ela ver.
+- **Palavra grande, texto atrás e título tapam a legenda, em todo estilo** (o estilo Amanda também): a legenda nunca aparece junto com eles, e o bloco cortado por eles mostra só as palavras faladas no tempo dele, a partir da primeira que ficou. O título que o estilo deixa na tela junto com a legenda (Shelby Sapp) nunca é coberto: a legenda vai pro lugar livre mais perto.
+- **O lugar do título do começo é uma regra só, em todo estilo** (2026-12-04, "Uma regra só"): o lugar do estilo; se ali ele tocaria o rosto ou uma imagem, vai pra baixo do queixo; sem espaço, acima da cabeça; nem assim, o lugar livre mais perto. O jeito do título (no alto, enchendo a largura com a colagem, em bloco) muda só o tamanho e o encaixe; a colagem e o subtítulo andam junto com ele. A prévia do celular segue a mesma regra.
+- **A legenda no corte:** o bloco fica num lugar só enquanto aparece; no corte de um quadro que reserva o lugar da legenda (o Cartão do estilo, a Tela dividida, o Topo mesclado, o Topo maior e o Embaixo maior) ele se divide ali, cada parte no lugar do seu quadro, e nunca some palavra (pedaço curto demais pra ler junta com o vizinho). **A legenda nunca passa um tiquinho do corte** (2026-12-04, "Cortar no corte"): o fim que passaria menos de 0,1 s do corte, sem palavra falada depois, termina no corte, pra nunca encostar no rosto ou na imagem do quadro seguinte.
+- Bloco simples nunca passa do máximo de palavras do estilo; número escrito no PLAYBOOK de um estilo tem que valer no vídeo.
+
+## A legenda no tempo da fala
+- **Nunca antes da fala:** o começo de cada palavra é acertado pelo som da voz.
+- **Nunca depois da fala:** segurar a última palavra de um bloco nunca atrasa o seguinte; a palavra surge um tiquinho antes da fala (dentro do fade), nunca pega o começo da palavra seguinte.
+- **A legenda guardada fica na caixa em que o vídeo mostra:** a linha do tempo e o Ajuste fino nunca mostram MAIÚSCULAS que o vídeo não tem.
+- **A fala inteira, escrita certo** (2026-12-09, "Levar pro meu editor"): os nomes do glossário da marca ajudam a transcrição a escrever certo; palavra de uma letra ou um número só ("é,", "1,", "6") nunca some da legenda; o número que a transcrição inventa no fim da gravação ou de cada parte dela sai.
+
+## Uma legenda só (2026-12-04)
+- **A legenda de todo estilo é montada pelo encaixe do estilo Amanda** (tamanhos, escadinha, letras encaixadas, linhas equilibradas, linha que nunca termina em "de" ou "a", letras que nunca encostam), com a fonte, o tamanho, as cores e a sombra de cada estilo. A palavra de destaque da legenda em blocos é a palavra grande do encaixe; "palavra por palavra" é um jeito de as palavras entrarem; as linhas que o estilo planeja (Elegante) ficam como planejadas.
+- **Espaço igual entre as palavras, em todo estilo** (o estilo Amanda também, "Vale no Amanda também"): a letra é medida exatamente como a tela desenha.
+- **A legenda encaixada fica sem aproximar os pares de letras** (2026-12-05, "Deixar como está"): medida e desenhada sem kerning, como hoje; com kerning a diferença não aparece (o vão entre as palavras muda menos de 1 px) e os vídeos dela ficam iguais.
+- **A legenda fica no centro da tela, em todo estilo** ("centro da tela, como no estilo Amanda; uma regra só para todo estilo"); o lugar, o Cima/Baixo e o tamanho que ela escolhe nas Escolhas valem em todo estilo, no vídeo e na prévia do celular.
+
+## A legenda do estilo Amanda
+- O estilo Amanda tem os blocos de palavra **média** e **grande**: é o diferencial dele e fica (o encaixe é o de todo estilo; a legenda é texto).
+- **Palavra grande nunca falta:** eu marco as médias e as grandes pelo sentido (as regras do PLAYBOOK dele); vídeo desse estilo sem nenhuma marcada não segue pro storyboard.
+- **A legenda é texto em todo estilo** (o estilo Amanda também, desde 2026-12-03): o mesmo lugar, o mesmo tamanho, a mesma cor e o mesmo movimento de antes, conferidos quadro a quadro. O Narrado também (2026-12-04, a composição de todo estilo).
+
+## Uma cópia só da pessoa
+- O vídeo dela entra uma vez só na montagem (o recorte é embutido nas camadas), nunca dois vídeos dela um em cima do outro.
 
 ## Conferir
-- Depois do vídeo cortado: retranscrever o arquivo inteiro e comparar com o roteiro. Corte duvidoso (sílabas emendadas): 2–3 versões curtas do trecho pra ela ouvir.
-- A conferência automática (`motor/conferir_video.py`) acusa legenda longa, fora da área segura, abaixo da margem de baixo, em cima de imagem ou do rosto; o olho do Claude nos quadros continua obrigatório. Comparar com referência sempre medindo no quadro.
+- Depois do vídeo cortado: transcrever de novo e comparar com o que ela falou.
+- **Ela diz que a legenda não bate com a fala:** medir no som do vídeo (transcrever de novo e comparar palavra a palavra, do começo ao fim), nunca pelos tempos guardados das palavras, que podem estar errados junto (2026-12-09).
+- A conferência automática acusa legenda longa, fora da área segura, abaixo da margem, em cima de imagem ou do rosto; **o olho do Claude nos quadros continua obrigatório**.
+- Comparar com referência sempre medindo no quadro, nunca a olho.
+- Mudou a legenda de um estilo: conferir a prévia do celular com um quadro de vídeo real daquele estilo.

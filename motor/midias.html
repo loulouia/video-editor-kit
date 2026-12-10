@@ -177,6 +177,7 @@ body.narrado .pv .lg{font-weight:500;text-transform:none;letter-spacing:-.01em}b
 .nota{margin-top:10px;width:100%;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--txt);padding:6px 8px;font:inherit;resize:vertical;min-height:32px}
 .nota-resp{margin-top:6px;font-size:12px;line-height:1.35;color:#3c3a35;background:#eef6d6;border-radius:7px;padding:6px 8px}
 .nota-resp.pend{background:#f3efe7;color:#5f5a52}
+.op .nao-baixou{display:block;margin-top:6px;background:#fff1ec;color:#7a2a12;border:1px solid #f3c2b1;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.4}
 .op .nova-op{position:absolute;left:8px;bottom:8px;background:#d7f26a;color:#1d1b17;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;pointer-events:none}
 dialog{border:0;border-radius:12px;padding:0;background:#000;max-width:90vw}
 dialog::backdrop{background:rgba(0,0,0,.7)}
@@ -254,7 +255,7 @@ async function carregar() {
 // UM quadro dela (~10 s, motor/midias_quadros.py --so); enquanto isso a prévia diz "recortando você"
 const RECORTANDO_PV = {};
 const TENTOU_PV = {};   // quantas vezes já pediu o recorte de cada momento: no máximo 2 (2026-11-21: pedia sem parar quando o recorte não saía)
-const pedeRecorte = l => { const ef = efetivo(l); return (ef.recorte || ef.mesclado) && !l.recorte_cheio && l.de != null && !l.oculto_por; };
+const pedeRecorte = l => { const ef = efetivo(l); return (ef.recorte || ef.mesclado) && !l.recorte_cheio && l.de != null && !l.oculto_por && !foraDoVideo(l); };
 function pedirRecortes() {
   for (const l of D.lugares || []) {
     if (!pedeRecorte(l)) { delete RECORTANDO_PV[l.id]; continue; }
@@ -348,7 +349,7 @@ function desenhar() {
   const bt = document.getElementById('enviar');
   bt.classList.toggle('off', falta > 0); bt.setAttribute('aria-disabled', falta > 0);   // apagado, mas o clique leva ao que falta
   bt.title = falta ? 'escolha uma opção em todos os lugares' : '';
-  document.getElementById('lista').innerHTML = biblioteca() + aviso + L.map((l, i) => l.oculto_por ? '' : entreMomentos(l, i) + `
+  document.getElementById('lista').innerHTML = biblioteca() + aviso + L.map((l, i) => l.oculto_por || foraDoVideo(l) ? '' : entreMomentos(l, i) + `
     <section class="lugar ${l.escolha != null || !precisa(l) || pedeBusca(l) ? 'ok' : 'falta'} ${!precisa(l) ? 'sem-midia' : ''} ${l.so_midia ? 'so-midia' : ''}" data-l="${esc(l.id)}">
       <div class="tempo-l">${l.so_midia ? `<span class="t1">${mmss(l.de)}</span><span class="t2">só a mídia</span><span class="t3">${l.dur || 3} s</span>`
         : l.de != null ? `<span class="t1">${mmss(l.de)}</span><span class="t2">até ${mmss(l.ate)}</span>
@@ -376,7 +377,10 @@ function desenhar() {
     op.onmouseenter = () => { const pv = sec.querySelector('.prev'); if (pv) pv.outerHTML = previa(D.lugares[i], i, j); };
     op.onmouseleave = () => { const pv = sec.querySelector('.prev'); if (pv) pv.outerHTML = previa(D.lugares[i], i); };
   });
-  document.querySelectorAll('.nota').forEach(t => t.onchange = () => { D.lugares[+t.dataset.i].nota = t.value; salvar(); });
+  // observação nova depois do envio (Amanda, 2026-12-08: "eu incluí comentário aqui, mas nao processou o comentario para buscar
+  // as midias"): o envio se desfaz, como em toda mudança, e o "Enviar escolhas" volta pra ela mandar o pedido de busca
+  document.querySelectorAll('.nota').forEach(t => t.onchange = () => { const l = D.lugares[+t.dataset.i]; l.nota = t.value;
+    if (pedeBusca(l) && D.enviado) { D.enviado = null; desenhar(); } salvar(); });
   document.querySelectorAll('.som-v input').forEach(c => c.onchange = () => {   // som do vídeo (2026-11-18)
     D.lugares[+c.dataset.i].som_video = c.checked; D.enviado = null; salvar();
   });
@@ -459,7 +463,11 @@ function mostraInteira(l) {
 }
 // o "só você falando" que ela não mudou nunca pede mídia (2026-11-23: o "Enviar escolhas" não liberava)
 const pedeBusca = l => { const n = (l.nota || '').trim(); return !!n && n !== (l.nota_atendida || '').trim(); };
-function precisa(l) { return !l.oculto_por && !(l.so_falando && !l.estilo_escolhido) && !efetivo(l).sem_midia && (l.estilo_escolhido || l.codigo) !== 'B1'; }
+// momento que saiu do vídeo no Preview (Amanda, 2026-12-08, "pode seguir com cautela e inteligencia"): o tempo dele virou
+// zero (menos que uma lasca, 0,07 s); não aparece, não conta no Enviar e não é vizinho. O "só a mídia" nasce com tempo zero de
+// propósito e nunca conta. A MESMA conta do midias_arquivo.fora_do_video (e do video.html)
+const foraDoVideo = l => !!l && !l.so_midia && l.de != null && l.ate != null && l.ate - l.de < 0.07;
+function precisa(l) { return !l.oculto_por && !foraDoVideo(l) && !(l.so_falando && !l.estilo_escolhido) && !efetivo(l).sem_midia && (l.estilo_escolhido || l.codigo) !== 'B1'; }
 function irFalta() {
   const s = [...document.querySelectorAll('section.lugar.falta')]; if (!s.length) return;
   const y = scrollY + 10, prox = s.find(x => x.getBoundingClientRect().top + scrollY > y) || s[0];
@@ -520,7 +528,9 @@ function animPlano(l) {
 }
 const animaAqui = (l, img) => !!(l.animacao && img && !SEM_ANIM.includes(l.estilo_escolhido || l.codigo) && animPlano(l));
 function animPrevia(l, jVer) {
-  const R = animPlano(l), pl = R.planos, es = jVer != null ? [jVer] : escolhasDe(l);
+  // mouse numa opção com animação: as escolhas dela com essa na frente, nunca a mesma foto enchendo tudo (Amanda,
+  // 2026-12-02: no Mural "aparece a mesma imagem selecionada por último repetidamente ... parece que está bugado")
+  const R = animPlano(l), pl = R.planos, es = jVer != null ? [...new Set([jVer, ...escolhasDe(l)])] : escolhasDe(l);
   const nEs = Math.max(1, Math.min(3, es.length)), chaves = Object.keys(pl).map(Number);
   const n = chaves.includes(nEs) ? nEs : chaves[0], itens = pl[String(n)] || [];
   const imgs = es.map(j => imgDe(l, j)).filter(Boolean);      // só as que ela escolheu, repetidas até encher (2026-11-23)
@@ -672,7 +682,7 @@ function previa(l, i, jVer) {
   const j = jVer != null ? jVer : l.escolha;
   const img = j != null ? imgDe(l, j) : '';
   const ef = efetivo(l);   // o jeito de mostrar escolhido por ela embaixo da prévia (ou o do plano)
-  // thumbnail do YouTube nunca é cortada (Amanda, 2026-11-11): inteira; no celular, vira o jeito do padrão (thumbnail_youtube)
+  // thumbnail do YouTube nunca é cortada (Amanda, 2026-11-11): inteira; no celular, vira o Embaixo (o mesmo em todo estilo)
   const ty = j != null && ((l.opcoes || [])[j] || {}).thumb_youtube, alt = ty && (ef.estilo || {}).moldura && l.alt_thumb;
   let caixa = alt ? alt.caixa : (ef.caixa || [0, 0, 100, 100]), estilo = alt ? alt.estilo : ef.estilo, ajuste = ty ? 'conter' : ef.ajuste;
   // "Mostrar inteira, sem cortar" (tela verde; Amanda, 2026-11-18: "tem que aparecer na prévia quando marco ou desmarco"):
@@ -732,17 +742,24 @@ function opcao(o, i, j, ordem, total) {
       <div class="meta"><span class="t">${esc(o.titulo)}</span>${o.fonte ? `<span class="f">${esc(o.fonte)}</span>` : ''}</div>
     </div>`;
   const video = o.tipo === 'youtube' || o.tipo === 'video';
+  // "escolher o trecho": vídeo de rede que toca no player (YouTube, Instagram, TikTok) e o vídeo que ela mandou (2026-12-08)
+  const trechoOk = video && (ytId(o.link || '') || /instagram\.com\/(?:[\w.]+\/)?(?:reel|reels|p)\/|tiktok\.com\/@[\w.-]+\/video\/\d+/.test(o.link || '')
+    || /\.(mp4|mov|m4v|webm)$/i.test(o.local || '') && !/^https?:/.test(o.local || ''));
   const tag = (o.seu ? (o.tipo === 'video' ? 'seu vídeo' : 'sua foto') : ({youtube: 'vídeo', video: 'vídeo', imagem: 'foto', pagina: 'print', logo: 'logo'}[o.tipo] || o.tipo))
     + (o.biblioteca ? ' · da sua biblioteca' : '');   // já escolhida por ela num vídeo anterior (motor/biblioteca_midias.py)
   return `
     <div class="op ${sel ? 'sel' : ''}" onclick="escolher(${i},${j})">
       <div class="thumb ${o.thumb ? '' : 'texto'} ${o.tipo === 'pagina' ? 'print' : ''}" style="${o.thumb ? `background-image:url('${esc(thumbUrl(o))}')` : ''}">${o.thumb ? '' : `<span class="manchete">${esc(o.titulo)}</span>`}
         <span class="tag">${tag}${o.inicio_dela != null ? ' · a partir de ' + mmss(o.inicio_dela) + ' (o seu)' : o.trecho ? ' · ' + esc(o.trecho) : ''}</span>${o.nova ? '<span class="nova-op" title="trazida pelo seu comentário">nova</span>' : ''}<span class="check ${total > 1 ? 'num' : ''}">${total > 1 ? ordem : '✓'}</span>
-        ${video && (ytId(o.link || '') || /instagram\.com\/(?:[\w.]+\/)?(?:reel|reels|p)\//.test(o.link || '')) ? `<button class="play" title="ver o vídeo" onclick="event.stopPropagation();ver(${i},${j})">▶</button>` : ''}
+        ${trechoOk ? `<button class="play" title="ver o vídeo" onclick="event.stopPropagation();ver(${i},${j})">▶</button>` : ''}
       </div>
       <div class="meta"><span class="t">${esc(o.titulo)}</span>${o.fonte ? `<span class="f">${esc(o.fonte)}</span>` : ''}
-        ${video && (ytId(o.link || '') || /instagram\.com\/(?:[\w.]+\/)?(?:reel|reels|p)\//.test(o.link || '')) ? `<a href="#" class="trecho-op" onclick="event.preventDefault();event.stopPropagation();ver(${i},${j})">escolher o trecho</a>` : ''}
-        ${o.link ? `<a href="${esc(o.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">abrir original ↗</a>` : ''}</div>
+        ${trechoOk ? `<a href="#" class="trecho-op" onclick="event.preventDefault();event.stopPropagation();ver(${i},${j})">escolher o trecho</a>` : ''}
+        ${o.link ? `<a href="${esc(o.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">abrir original ↗</a>` : ''}
+        ${o.nao_baixou ? `<span class="nao-baixou">${/tiktok\.com/.test(o.link || '')
+          ? 'Não consegui pegar este vídeo do TikTok. Baixe no seu computador (Mac ou PC): abra <u>ssstik.io/pt</u>, cole o link do “abrir original” e clique em Baixar.'
+          : 'Não consegui baixar este vídeo. Baixe no seu computador (Mac ou PC) pelo “abrir original”.'}
+          Depois mande o arquivo pelo <b>+ Mandar foto ou vídeo seu</b> deste momento; no seu arquivo você também escolhe o trecho.</span>` : ''}</div>
     </div>`;
 }
 // UNIR MOMENTOS (Amanda, 2026-11-18: "unir dois ou mais blocos de forma inteligente e intuitiva"). Entre dois momentos
@@ -751,7 +768,7 @@ function opcao(o, i, j, ordem, total) {
 // as fotos e vídeos de todos ficam nele (as escolhidas também, até o máximo do jeito de mostrar) e os outros saem da
 // lista. "separar" volta cada um como era. O Claude leva pro vídeo com o aplicar_midias.py (um trecho ou cartão só).
 const podeUnir = l => !!l && D.modo !== 'narrado' && !l.grupo && l.de != null && !l.so_midia;
-function vizinhoAntes(i) { for (let k = i - 1; k >= 0; k--) if (!D.lugares[k].oculto_por) return k; return -1; }
+function vizinhoAntes(i) { for (let k = i - 1; k >= 0; k--) if (!D.lugares[k].oculto_por && !foraDoVideo(D.lugares[k])) return k; return -1; }
 function juntaAntes(l, i) {
   const k = vizinhoAntes(i), a = D.lugares[k];
   if (k < 0 || !podeUnir(a) || !podeUnir(l)) return '';
@@ -864,14 +881,13 @@ function ajustarLimites() {
   }
   return cortados.length > 0;
 }
-// "Só você falando" que ganha mídia (Amanda, 2026-11-23: "Ao clicar numa foto ou mandar uma sua, o jeito troca sozinho
-// pro jeito Tela Dividida, e dá pra mudar depois"). Estilo sem Tela dividida: o 1º jeito com mídia. A mesma conta do
-// motor/midias_arquivo.py (o "+" de mandar a sua passa por lá).
-const JEITO_COM_MIDIA = 'LTD';
+// "Só você falando" que ganha mídia (Amanda, 2026-11-23: "o jeito troca sozinho ... e dá pra mudar depois"): o jeito do
+// estilo pra imagem nova (D.jeito_imagem_nova = config.jeito_imagem_nova; 2026-12-05, "O jeito do estilo": o mesmo do
+// Ajuste fino). Fora da lista do momento: o 1º jeito com mídia. A mesma conta do motor/midias_arquivo.py.
 function semMidia(l) { return (l.estilo_escolhido || l.codigo) === 'B1' || !!efetivo(l).sem_midia; }
 function jeitoComMidia(l) {
   const ok = (l.estilos || []).filter(e => !e.pendente && !e.sem_midia && e.codigo !== 'B1');
-  return ((ok.find(e => e.codigo === JEITO_COM_MIDIA) || ok[0]) || {}).codigo || null;
+  return ((ok.find(e => e.codigo === D.jeito_imagem_nova) || ok[0]) || {}).codigo || null;
 }
 function escolher(i, j) {
   const l = D.lugares[i];

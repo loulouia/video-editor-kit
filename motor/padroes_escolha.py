@@ -17,7 +17,7 @@ import glob, json, os, subprocess, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from config import Projeto, RAIZ, tem_layouts_proprios
+from config import Projeto, RAIZ, layouts_de
 
 MINI_V = "2"        # 2 = a miniatura mostra o momento do estilo (2026-11-18); mudou o desenho, sobe: os vídeos antigos refazem
 P = Projeto(sys.argv[1])
@@ -172,17 +172,14 @@ def assinatura(pid, S, im, fonte_arq, cy):
         if not j.get("cheia") and c[1] < 46:       # nada cobre o rosto: embaixo do queixo, diminuindo por igual
             h, w, cx = c[3] - c[1], c[2] - c[0], (c[0] + c[2]) / 2
             k = min(1, 40 / h); c = [cx - w * k / 2, 46, cx + w * k / 2, 46 + h * k]
-        # nunca em cima da legenda (como a montagem): nos estilos de cartões a foto desvia pra baixo da legenda; se não
-        # couber, ela diminui até 75% e a legenda vai pro lugar livre logo embaixo dela
+        # nunca em cima da legenda (como a montagem, em todo estilo): a foto diminui até 75% pra caber acima dela; se
+        # não couber, a legenda vai pro lugar livre logo embaixo dela
         b0, b1 = cy * 100 - 5, cy * 100 + 5
         if c[1] < b1 and c[3] > b0:
             h, w, cx = c[3] - c[1], c[2] - c[0], (c[0] + c[2]) / 2
-            if not tem_layouts_proprios(S) and (86 - (b1 + 1)) >= .5 * h:
-                k = min(1, (86 - (b1 + 1)) / h); c = [cx - w * k / 2, b1 + 1, cx + w * k / 2, b1 + 1 + h * k]
-            else:
-                k = max(.75, (b0 - 2 - c[1]) / h); c = [cx - w * k / 2, c[1], cx + w * k / 2, c[1] + h * k]
-                if c[3] > b0 - 2:
-                    cy = min(.86, (c[3] + 5) / 100)
+            k = max(.75, (b0 - 2 - c[1]) / h); c = [cx - w * k / 2, c[1], cx + w * k / 2, c[1] + h * k]
+            if c[3] > b0 - 2:
+                cy = min(.86, (c[3] + 5) / 100)
         bx = [int(c[0] / 100 * W), int(c[1] / 100 * H), int(c[2] / 100 * W), int(c[3] / 100 * H)]
         bw, bh = bx[2] - bx[0], bx[3] - bx[1]
         mold = int((j.get("moldura_pct") or 0) / 100 * W)
@@ -196,14 +193,15 @@ def assinatura(pid, S, im, fonte_arq, cy):
         t, m = _listrado(bw, bh, "sua foto aqui", raio=(j.get("raio_pct") or 0) / 100 * W)
         im.paste(t, (bx[0], bx[1]), m)
     # o título do começo do estilo, no lugar e no tamanho dele
-    T = S.get("titulo") if isinstance(S.get("titulo"), dict) and S["titulo"].get("tamanho_px") else None
-    G = (S.get("textos") or {}).get("gancho") or {}
-    px = (T or {}).get("tamanho_px") or G.get("px")
+    import config as _cf          # um título só, com a forma dele (config.titulo_do_estilo)
+    TT = _cf.titulo_do_estilo(S) if _cf.tem_titulo_proprio(S) else None
+    T = TT if TT and TT["forma"] != "alto" else None
+    px = (TT or {}).get("tamanho_px")
     if px:
-        topo = (T["posicao"] if T else (G.get("topo") or 15) / 100)
+        topo = TT["posicao"]
         txt = _titulo_amostra()
-        if (T or {}).get("maiusculas"):
-            txt = txt.upper()
+        if T:
+            txt = _cf.caixa_txt(txt, _cf.caixa_do_titulo(T))
         tf = os.path.join(RAIZ, "padroes", pid, ((S.get("titulo") or {}).get("fonte") or {}).get("arquivo", "")) if T and isinstance(T.get("fonte"), dict) else fonte_arq
         try:
             f = ImageFont.truetype(tf if os.path.isfile(tf) else fonte_arq, max(9, round(px * ESC)))
@@ -253,16 +251,16 @@ def miniatura(pid, S, destino):
     if leg.get("posicao") is not None:
         cy = leg["posicao"]
     else:
-        bases = ((S.get("layouts") or {}).get("bases") or [{}])
+        bases = layouts_de(S)["bases"]
         cy = (bases[0].get("legenda_centro") or 67) / 100
-    texto = amostra.upper() if leg.get("maiusculas") else amostra
+    texto = __import__("config").caixa_txt(amostra, __import__("config").caixa_da_legenda(leg))   # a caixa do vídeo (legenda.caixa)
     from config import tela_segura                 # área segura universal (Amanda, 2026-11-14): a miniatura respeita as margens
     import regras
     _tl = tela_segura(S)
     _d = regras.direita_texto(_tl, cy)
     largura_max = W * min(float(str(leg.get("largura", "88%")).rstrip("%")) / 100 if str(leg.get("largura", "")).endswith("%") else .88,
                           _d - _tl["seguro_esquerda"])
-    CX = W * (_tl["seguro_esquerda"] + _d) / 2         # centrado entre as margens, como o motor
+    CX = W * sum(regras.faixa_legenda(_tl, cy)) / 2     # no centro da tela, como o motor (regras.faixa_legenda, 2026-12-09)
     linhas, atual = [], ""
     for p in texto.split():                      # quebra no tamanho da caixa da legenda
         teste = (atual + " " + p).strip()

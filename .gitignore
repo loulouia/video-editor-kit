@@ -68,3 +68,6 @@ padroes/tutorial-caderno/
 .autora
 # Vídeo de exemplo de cada estilo (~1 MB): vai pros clientes (Amanda, 2026-11-19)
 !padroes/*/exemplo/exemplo.mp4
+# Vídeo de exemplo de cada estilo (~1 MB): vai pros clientes (Amanda, 2026-11-19)
+!motor/efeitos_visuais/*/preview.mp4
+!motor/efeitos_visuais/*/*.wav

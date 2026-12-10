@@ -42,8 +42,17 @@ if not SPEED:
     _pl = (json.load(open(_pn, encoding="utf-8")).get("plano") or {}) if os.path.exists(_pn) else {}
     SPEED = velocidade.para_o_video(P.dir, _pl, P.p.get("padrao")) or 1.0
 LUT = P.lut()
-DURS = [float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", b],
-                             capture_output=True, text=True).stdout) for b in ARQS]
+# sem a gravação original em brutos/ (2026-12-07): o corte sai do vídeo cortado de agora (cortar_video.antes_do_corte)
+SEM_GRAVACAO = not all(os.path.isfile(b) for b in ARQS)
+if SEM_GRAVACAO:
+    import cortar_video as _cv
+    if not P.p.get("sem_original"):      # primeiro procurar e pedir o original; sem ele, só com o sim dela
+        sys.exit(_cv.aviso_sem_original(P, [os.path.basename(b) for b in ARQS if not os.path.isfile(b)]))
+    ANTES, DURS = _cv.antes_do_corte(P, SPEED)
+    ARQS = [None]
+else:
+    DURS = [float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", b],
+                                 capture_output=True, text=True).stdout) for b in ARQS]
 INI = [sum(DURS[:k]) for k in range(len(DURS))]   # onde cada arquivo começa na gravação inteira
 dur = sum(DURS)
 FIM = P.p.get("fim", dur)
@@ -108,6 +117,9 @@ if QUADRO_EXATO:
         return t
     keep = [(x_, y_) for x_, y_ in ((_no_quadro(a_), _no_quadro(b_)) for a_, b_ in keep) if y_ - x_ > 0.02]
 
+if SEM_GRAVACAO:
+    keep, TRECHOS_CORTADO = _cv.no_cortado(keep, ANTES, SPEED, real=REAL)
+
 
 def to_final(x):
     """Tempo do bruto -> tempo final (depois dos cortes, da ordem e da aceleracao)."""
@@ -146,6 +158,14 @@ for a, b in keep:                    # onde cada insert ficou no vídeo cortado 
     _acc += b - a
 if _ins_tl:
     _TL["insertos"] = _ins_tl
+
+if SEM_GRAVACAO:      # a imagem e o som vêm do vídeo cortado de agora, já na velocidade e na cor (o filtro não muda)
+    _cv.cortar_do_cortado(P, TRECHOS_CORTADO, os.path.join(P.assets, "aroll.mp4"))
+    json.dump(_TL, open(P.path("timeline.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if os.path.exists(os.path.join(P.assets, "aroll_sem_filtro.mp4")):
+        os.remove(os.path.join(P.assets, "aroll_sem_filtro.mp4"))
+    print(f"sem o original: cortado do vídeo cortado | trechos: {len(keep)} | duracao final: {total:.2f}s")
+    sys.exit(0)
 
 # arquivos intermediários (este, aplicar_filtro, compor_camadas, montar_layouts) em -preset veryfast crf 16 (2026-11-17):
 # medido num trecho do C0286, 2,2× mais rápido que o medium com a mesma nota de qualidade (SSIM 0,9669 x 0,9653) e

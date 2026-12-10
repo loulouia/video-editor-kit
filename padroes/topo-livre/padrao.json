@@ -24,6 +24,7 @@
     "padrao": false
   },
   "titulo": {
+    "forma": "encher",
     "posicao": 0.272,
     "altura": 0.065,
     "peso": 600,
@@ -32,7 +33,7 @@
     "subtitulo_peso": 300,
     "entrelinha": 1.0,
     "espacamento": "-0.01em",
-    "maiusculas": true,
+    "caixa": "maiusculas",
     "colagem": {
       "quantidade": 3,
       "largura": 0.29,
@@ -57,7 +58,6 @@
   },
   "legenda": {
     "posicao": 0.8,
-    "posicao_fundo_mesclado": 0.8,
     "altura": 0.045,
     "tamanho_px": 38,
     "peso": 500,
@@ -66,107 +66,35 @@
     "espacamento": "0",
     "sombra": "0 1px 6px rgba(0,0,0,.35)",
     "fim_extra_s": 0.35,
-    "maiusculas": false,
+    "caixa": "normal",
     "linhas_max": 2,
     "caracteres_por_linha": 31,
     "equilibrar_linhas": true,
-    "prender_ligacao": true,
-    "variacoes": {
-      "simples": {
-        "texto": "Simples",
-        "explica": "uma frase curta por vez, como sempre neste estilo",
-        "palavra_por_palavra": null,
-        "palavras_por_linha": null,
-        "_sobre": "a legenda de sempre deste estilo (nada muda)"
-      },
-      "blocos2": {
-        "linhas_max": 2,
-        "palavras_por_linha": 3,
-        "palavras_max": 6,
-        "linha_inteira": false,
-        "palavra_por_palavra": {
-          "entrada": {
-            "duracao": 0.25,
-            "desfoque_px": 10
-          },
-          "saida": {
-            "duracao": 0.18,
-            "desfoque_px": 8
-          }
-        },
-        "destaque": {
-          "escala": 1.94,
-          "intervalo_max_s": 4.0,
-          "intervalo_min_s": 2.5,
-          "alternar_sozinha": true,
-          "ate_palavras": 2,
-          "escala_min": 1.4
-        },
-        "altura_x": 0.514,
-        "folga_linhas": 0.65,
-        "espaco_palavras": 0.2,
-        "folga_minima": 0.06,
-        "ultima_palavra_min_s": 0.4,
-        "entrelinha": 1.0,
-        "equilibrar_linhas": false,
-        "caracteres_por_linha": 22,
-        "texto": "Blocos com 2 linhas",
-        "explica": "palavra por palavra, com uma palavra de destaque maior; no máximo 2 linhas",
-        "_sobre": "o jeito do Elegante (legendas_blocos.py + o trecho 'PP' do gerar.py), na fonte e no tamanho deste estilo (Amanda, 2026-11-19); altura_x 0.514 medida na fonte do estilo"
-      },
-      "blocos3": {
-        "linhas_max": 3,
-        "palavras_por_linha": 3,
-        "palavras_max": 9,
-        "linha_inteira": false,
-        "palavra_por_palavra": {
-          "entrada": {
-            "duracao": 0.25,
-            "desfoque_px": 10
-          },
-          "saida": {
-            "duracao": 0.18,
-            "desfoque_px": 8
-          }
-        },
-        "destaque": {
-          "escala": 1.94,
-          "intervalo_max_s": 4.0,
-          "intervalo_min_s": 2.5,
-          "alternar_sozinha": true,
-          "ate_palavras": 2,
-          "escala_min": 1.4
-        },
-        "altura_x": 0.514,
-        "folga_linhas": 0.65,
-        "espaco_palavras": 0.2,
-        "folga_minima": 0.06,
-        "ultima_palavra_min_s": 0.4,
-        "entrelinha": 1.0,
-        "equilibrar_linhas": false,
-        "caracteres_por_linha": 22,
-        "texto": "Blocos com 3 linhas",
-        "explica": "palavra por palavra, com uma palavra de destaque maior",
-        "_sobre": "o jeito do Elegante (legendas_blocos.py + o trecho 'PP' do gerar.py), na fonte e no tamanho deste estilo (Amanda, 2026-11-19); altura_x 0.514 medida na fonte do estilo"
-      }
+    "_prender_ligacao": true,
+    "estilo_padrao": "frase",
+    "_posicao_fundo_mesclado": 0.8,
+    "blocos": {
+      "altura_x": 0.514
     },
-    "estilo_padrao": "simples",
-    "_divisao": "Divisão da legenda nas Escolhas (Amanda, 2026-11-19): Simples (a de sempre, de fábrica), Blocos com 2 linhas e Blocos com 3 linhas, do jeito do Elegante."
+    "estilos_apelidos": {
+      "simples": "frase"
+    },
+    "_estilo_da_legenda": "Estilo da legenda: a lista única do editor (config.LEGENDA_OPCOES: Frase curta, Uma linha, Blocos com 2 e com 3 linhas), igual em todo estilo; aqui só a que vem marcada (estilo_padrao), as medidas deste estilo pros blocos (blocos) e os nomes antigos (estilos_apelidos). Amanda, 2026-12-05: \"Uma lista só\"."
   },
   "caixa_topo": {
     "topo": 0.17,
     "largura": 0.66,
     "proporcao": 1.7778,
     "raio_px": 0,
-    "troca_s": 3.0,
-    "nunca_vazia": true,
-    "cabeca_ideal": [
+    "_troca_s": 3.0,
+    "_nunca_vazia": true,
+    "_cabeca_ideal": [
       0.38,
       0.4
     ]
   },
   "cartoes": {
-    "modelos": [
+    "_modelos": [
       "pedra",
       "carvao",
       "papel"
@@ -187,7 +115,6 @@
   },
   "palavras_chave": {
     "posicao": 0.56,
-    "posicao_fundo_mesclado": 0.56,
     "pequena_px": 42,
     "espacamento_pequena": "-0.02em",
     "principal_min_px": 100,
@@ -207,10 +134,14 @@
     "saida": {
       "duracao": 0.18,
       "desfoque_px": 10
-    }
+    },
+    "_posicao_fundo_mesclado": 0.56
   },
+  "jeito_imagem_nova": "CARD",
+  "_jeito_imagem_nova": "o jeito de mostrar da opção que ela escolhe num momento em que só fala, no Ajuste fino (config.jeito_imagem_nova, 2026-12-04): o Cartão do estilo",
   "cards": {
     "posicao": 0.47,
+    "lugar": "acima",
     "raio_px": 0,
     "raio_noticia_px": 0,
     "largura": 0.66,
@@ -232,35 +163,32 @@
     "espacamento": -0.045,
     "sombra": 0.35
   },
-  "fundo_mesclado": {
-    "altura_imagem": 0.64,
-    "degrade_de": 0.56,
-    "cabeca_alvo": 0.46,
-    "deslocamento_max": 0.3,
-    "transicao": "corte seco",
-    "zoom_lento": 1.06,
-    "posicao_vertical_imagem": 0.3
-  },
-  "zoom": {
-    "escala": 1.0,
-    "origem": "50% 40%"
-  },
   "aceleracao": {
     "min": 1.1,
     "max": 1.15,
     "alvo_palavras_s": 3.7
   },
   "recursos": {
-    "titulo": true,
-    "legendas": true,
-    "caixa_topo": true,
-    "cartoes_frase": true,
-    "palavras_chave": "opcional",
-    "efeito_negativo": "opcional",
+    "_tabela": 2,
+    "_sobre": "Tabela única de recursos (Amanda, 2026-12-03: \"Todos os estilos têm que ter as mesmas features\"): os mesmos nomes em todo estilo; true = sempre, \"opcional\" = ela escolhe nas Escolhas, false = este estilo ainda não tem. Lida pelo config.recurso().",
+    "titulo": "opcional",
+    "titulo_caixa": true,
+    "legenda": "opcional",
+    "palavras_destaque": "opcional",
+    "glow": "opcional",
+    "negativo": "opcional",
+    "flash_branco": "opcional",
+    "final_preto": "opcional",
     "texto_atras": false,
-    "fundo_mesclado": false,
-    "zoom_jump_cut": false,
-    "logo": "opcional"
+    "logo": "opcional",
+    "efeitos": true,
+    "midias": true,
+    "zoom": true,
+    "colagem": false,
+    "tela_cor": false,
+    "perfil": false,
+    "tela_verde": "opcional",
+    "efeitos_sonoros": true
   },
   "capa": {
     "_sobre": "Capa do post (motor/post.py; decisão da Amanda, 2026-11-10): ela escolhe o quadro (12 candidatos do vídeo gravado) e a cor da caixa (branca ou preta) na aba Entrega; título do gancho no meio da tela, com a fonte \"Classic\" do Instagram (Instagram Sans — procurada nas fontes instaladas, nunca vai no pacote; sem ela, a fonte do padrão), em caixas arredondadas por linha como o texto com fundo do Instagram; nunca em cima do rosto e dentro do recorte 4:5 do perfil (zona_4x5).",
@@ -277,7 +205,7 @@
     "entrelinha": 1.22,
     "folga_px": 16,
     "raio_fator": 0.32,
-    "maiusculas": false,
+    "caixa": "normal",
     "cores": {
       "branca": {
         "fundo": "#FFFFFF",
@@ -347,18 +275,6 @@
       }
     ]
   },
-  "opcionais_escolha": [
-    {
-      "id": "palavras_chave",
-      "texto": "Palavras-chave",
-      "explica": "palavras grandes na tela nos momentos fortes"
-    },
-    {
-      "id": "efeito_negativo",
-      "texto": "Efeito negativo",
-      "explica": "letras que invertem a cor do vídeo atrás"
-    }
-  ],
   "apresentacao": {
     "nome": "Shelby Sapp (TikTok)",
     "resumo": "título grande no alto da tela, você falando e fotos em cartão",
@@ -370,5 +286,15 @@
       "de": 0.0,
       "ate": 12.0
     }
+  },
+  "_fundo_mesclado": {
+    "altura_imagem": 0.64,
+    "degrade_de": 0.56,
+    "cabeca_alvo": 0.46,
+    "deslocamento_max": 0.3,
+    "_transicao": "corte seco",
+    "zoom_lento": 1.06,
+    "posicao_vertical_imagem": 0.3,
+    "_nota": "o fundo mesclado antigo virou o jeito Topo mesclado (2026-12-05): os valores do jeito estão em motor/layouts_universais.json, iguais em todo estilo"
   }
 }

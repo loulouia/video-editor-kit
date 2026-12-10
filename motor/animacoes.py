@@ -174,12 +174,6 @@ def planejar(tipo, n, face, tela, dur):
     return out
 
 
-def orbita_pos(A, t):
-    """posição (centro, em %) e profundidade (−1 atrás … +1 na frente) de um cartão da órbita no instante t."""
-    ang = A["fase"] + 2 * math.pi * t / A["volta_s"]
-    return A["cx"] + A["rx"] * math.cos(ang), A["cy"] + A["ry"] * math.sin(ang), math.sin(ang)
-
-
 def bloco(plano):
     """a caixa que envolve todas as fotos da animação [x0, y0, x1, y1] (% da tela), ou None."""
     cs = [it["caixa"] for it in plano or [] if it.get("caixa")]
@@ -232,14 +226,9 @@ def rosto_do_lugar(pd, l, S, E=None):
     import json, os
     if "anim_rosto" in l:
         return l["anim_rosto"]
-    ler = lambda *p: json.load(open(os.path.join(pd, *p), encoding="utf-8")) if os.path.exists(os.path.join(pd, *p)) else {}
-    R = ler("cache", "rosto.json").get("rostos") or []
-    from config import tem_layouts_proprios
-    cards = [c for c in ((E or {}).get("cards") or []) if isinstance(c, dict)]
-    if not R and S.get("modo") != "narrado" and not tem_layouts_proprios(S) and cards:
-        R = ler("cache", "rosto_rapido.json").get("rostos") or []
+    R = __import__("config").mapa_do_rosto(pd)      # o mapa do rosto de todo leitor (o completo, ou o rápido)
     t = (l["de"] + l["ate"]) / 2
-    r = min(R, key=lambda x: abs(x[0] - t)) if R else None
+    r = __import__("config").amostra_do_rosto(R, t)     # a conta única
     if r and abs(r[0] - t) < 1.5:
         return [r[1], r[2], r[3], r[4]]
     q = l.get("quadro")

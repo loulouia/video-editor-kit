@@ -186,6 +186,8 @@ O vídeo pode ou não terminar com um clipe. Quando terminar, o clipe usa **tela
 
 ### 4.5 Topo mesclado (opcional — só quando a Amanda pedir)
 
+**Desde 2026-12-05 é o jeito de mostrar "Topo mesclado" (LTM), o mesmo em todo estilo** (`motor/layouts_universais.json`, montado pela montagem como todo jeito; o plano antigo vira trechos LTM ao abrir). O que está abaixo é a origem do jeito; a regra que vale é a do jeito (`motor/regras/jeitos.md`).
+
 **Não é padrão.** Só é aplicado quando a Amanda pedir no pedido ou aprovar no plano. O Claude pode sugerir, sempre marcado como sugestão.
 
 - **Divisão da tela: imagem em 60% em cima, no máximo 40% embaixo** (decisão da Amanda; a imagem pode ocupar mais, nunca menos). Padrão: imagem sólida até 56% e degradê de 56% a 64% (meio do degradê em 60%), mesclando com o fundo real do vídeo.

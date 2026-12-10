@@ -13,7 +13,7 @@ O storyboard.py recusa enquanto faltar (`faltam`). Vídeo que não baixar: fica 
 Uso: python motor/midias_trecho.py projetos/<slug>          (baixa o que falta)
      python motor/midias_trecho.py projetos/<slug> --ver    (só lista)
 """
-import json, os, shutil, subprocess, sys
+import json, os, re, shutil, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import Projeto, RAIZ, ytdlp_bin  # noqa: E402
@@ -24,19 +24,36 @@ def _escolhidas(L):
     return L.get("escolhas") or ([L["escolha"]] if L.get("escolha") is not None else [])
 
 
+def _fim(L, o):
+    """até onde o pedaço precisa ir (segundos no vídeo original): o tempo do momento (no "só a mídia", a duração que ela
+    escolheu) + 1 s de folga."""
+    _d = float(L.get("dur") or 3) if L.get("so_midia") else L["ate"] - L["de"]
+    return int(o["inicio_dela"]) + int(round(max(_d, 0.5) + 1))
+
+
+def _curto(L, o):
+    """o pedaço baixado é mais curto que o momento agora (2026-12-08: ela passou o "só a mídia" de 3 pra 5 s e o pedaço
+    de 4,2 s ia congelar no fim). Pedaço de antes sem a marca: pela duração do arquivo."""
+    if o.get("trecho_fim") is not None:
+        return o["trecho_fim"] < _fim(L, o)
+    f = o.get("arquivo") or ""
+    f = f if os.path.isabs(f) else os.path.join(RAIZ, f)
+    return os.path.isfile(f) and int(o["inicio_dela"]) + _duracao(f) < _fim(L, o) - 0.5
+
+
 def faltam(pj):
-    """[(lugar, j, opcao)] das escolhidas com um trecho dela ainda não baixado."""
+    """[(lugar, j, opcao)] das escolhidas com um trecho dela ainda não baixado, ou curto demais pro momento."""
     f = os.path.join(pj, "midias.json")
     if not os.path.exists(f):
         return []
     D = json.load(open(f, encoding="utf-8"))
     out = []
     for L in D.get("lugares", []):
-        if L.get("oculto_por") or L.get("de") is None:
+        if L.get("oculto_por") or L.get("de") is None or MA.fora_do_video(L):     # saiu do vídeo: não baixa
             continue
         for j in _escolhidas(L):
             o = (L.get("opcoes") or [])[j] if 0 <= j < len(L.get("opcoes") or []) else None
-            if o and o.get("link") and o.get("inicio_dela") is not None and o.get("trecho_baixado") != o["inicio_dela"]:
+            if o and o.get("link") and o.get("inicio_dela") is not None and (o.get("trecho_baixado") != o["inicio_dela"] or _curto(L, o)):
                 out.append((L, j, o))
     return out
 
@@ -56,21 +73,65 @@ def _duracao(f):
         return 99.0
 
 
-def _baixar(link, ini, fim, destino):
+def _do_arquivo(link, ini, fim, destino):
+    """o trecho do vídeo que ELA mandou (Amanda, 2026-12-08: "vídeos carregados pelo usuário devem permitir escolher o
+    trecho"): cortado do arquivo dela (insercoes/...), que fica como está; nada é baixado."""
+    src = link if os.path.isabs(link) else os.path.join(RAIZ, link)
+    if not os.path.isfile(src):
+        return "o arquivo não está mais na pasta de inserções"
+    if ini >= _duracao(src) - 0.3:
+        return "o vídeo termina antes desse ponto"
+    r = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{ini}", "-t", f"{fim - ini}", "-i", src,
+                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+                        "-movflags", "+faststart", destino + ".parte.mp4"], capture_output=True, text=True, timeout=600)
+    if r.returncode or not os.path.exists(destino + ".parte.mp4"):
+        return (r.stderr or "não consegui cortar").strip().splitlines()[-1][:160]
+    os.replace(destino + ".parte.mp4", destino)
+    return ""
+
+
+def _h264(f):
+    """o vídeo baixado no formato que todo computador toca na montagem (2026-12-08: o TikTok só tem 1080p em H.265, que o
+    Chrome do Windows e do Linux nem sempre abre): o que não for H.264 é convertido, no mesmo arquivo."""
+    try:
+        c = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name", "-of", "csv=p=0", f],
+                           capture_output=True, text=True, timeout=30).stdout.strip()
+    except Exception:  # noqa: BLE001 — sem o ffprobe: fica como veio
+        return ""
+    if not c or c == "h264":
+        return ""
+    r = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", f, "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
+                        "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", f + ".parte.mp4"],
+                       capture_output=True, text=True, timeout=900)
+    if r.returncode or not os.path.exists(f + ".parte.mp4"):
+        return (r.stderr or "não consegui converter").strip().splitlines()[-1][:160]
+    os.replace(f + ".parte.mp4", f)
+    return ""
+
+
+def _baixar(link, ini, fim, destino, leve=False):
+    """o vídeo de um link (fim=None: inteiro, como no Ajuste fino) ou o arquivo dela (só o trecho). A porta única de baixar
+    vídeo de rede: "" = deu certo, senão o motivo. leve=True: a cópia só pra assistir no player (H.264 até 720, já no
+    formato que todo computador toca, sem converter: ~5 s e ~5 MB num TikTok de 1 a 3 min, 2026-12-08)."""
+    if link and not re.match(r"https?://", link):        # o arquivo dela: corta, não baixa
+        return _do_arquivo(link, ini, fim, destino)
     yt = ytdlp_bin()
     if not yt:
         return "sem o yt-dlp neste computador"
-    cmd = [yt, "-q", "--no-warnings", "-f", "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080]",
-           "--merge-output-format", "mp4", "--download-sections", f"*{ini}-{fim}", "-o", destino, link]
-    cmd[1:1] = ["--js-runtimes", "node"] if ("youtube" in link or "youtu.be" in link) else ["--cookies-from-browser", "chrome"]
-    for _vez in range(2):
+    cmd = [yt, "-q", "--no-warnings", "-f", "bv*[ext=mp4]+ba[ext=m4a]/b", "-S", "vcodec:h264,res:720" if leve else "res:1080",   # até 1080 no lado MENOR: vídeo em pé vem 1080×1920 (2026-12-08; antes vinha 576×1024)
+           "--merge-output-format", "mp4"] + (["--download-sections", f"*{ini}-{fim}"] if fim else []) + ["-o", destino, link]
+    # TikTok sem os cookies do Chrome (2026-12-08: o yt-dlp novo baixa direto; com os cookies parava em "could not find
+    # chrome cookies database" e o trecho dela não baixava)
+    cmd[1:1] = ["--js-runtimes", "node"] if ("youtube" in link or "youtu.be" in link) else [] if "tiktok.com" in link \
+        else ["--cookies-from-browser", "chrome"]
+    for _vez in range(2):     # vídeo que não baixou tenta de novo uma vez sozinho, sem pedir nada a ela (2026-11-22)
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
         if r.returncode == 0 and os.path.exists(destino) and os.path.getsize(destino) > 0:
             # ponto depois do fim do vídeo: o yt-dlp devolve um arquivo de centésimos de segundo, só com som (2026-11-23)
-            if _duracao(destino) < 0.3:
+            if fim and _duracao(destino) < 0.3:
                 os.remove(destino)
                 return "o vídeo termina antes desse ponto"
-            return ""
+            return "" if leve else _h264(destino)
     return (r.stderr or r.stdout or "não baixou").strip().splitlines()[-1][:160]
 
 
@@ -113,18 +174,23 @@ def baixar(pj):
             if (L.get("id"), j) not in pend:
                 continue
             o = L["opcoes"][j]
-            _d = float(L.get("dur") or 3) if L.get("so_midia") else L["ate"] - L["de"]    # "só a mídia": a duração dela
-            ini = int(o["inicio_dela"]); fim = ini + int(round(max(_d, 0.5) + 1))
+            ini, fim = int(o["inicio_dela"]), _fim(L, o)
             nome = _nome(L, o, ini)
             dest = os.path.join(ins, nome)
-            erro = "" if os.path.exists(dest) else _baixar(o["link"], ini, fim, dest)
+            ja = os.path.exists(dest) and _duracao(dest) >= (fim - ini) - 0.5      # o pedaço que já está serve (do tamanho)
+            erro = "" if ja else _baixar(o["link"], ini, fim, dest + ".novo.mp4")     # o curto de antes só sai quando o novo chega
+            if not ja and not erro:
+                os.replace(dest + ".novo.mp4", dest)
             tempo = f"{int(L['de'] // 60)}:{int(L['de'] % 60):02d}"
             if erro:
                 erros.append(f"{tempo}: o trecho de \"{o.get('titulo', '')}\" não baixou ({erro})")
+                if re.match(r"https?://", o.get("link") or ""):
+                    o["nao_baixou"] = True      # o cartão da aba Mídias mostra o passo a passo pra ela mandar o arquivo
                 continue
             import armazem; armazem.enviar_fundo_processo(f"insercoes/{bruto}/{nome}")   # modo Drive: o pedaço sobe pro Drive
+            o.pop("nao_baixou", None)
             velho = os.path.basename(o.get("arquivo") or "")
-            o.update({"arquivo": os.path.relpath(dest, RAIZ), "inicio": 0, "trecho_baixado": o["inicio_dela"]})
+            o.update({"arquivo": os.path.relpath(dest, RAIZ).replace(os.sep, "/"), "inicio": 0, "trecho_baixado": o["inicio_dela"], "trecho_fim": fim})
             if E is not None and velho and os.path.exists(os.path.join(P.assets, "img", velho)):
                 if _trocar_no_edicao(E, velho, nome):
                     shutil.copy2(dest, os.path.join(P.assets, "img", nome))

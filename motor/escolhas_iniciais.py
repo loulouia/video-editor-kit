@@ -3,7 +3,8 @@
 Tudo o que não depende da fala sai aqui, na ordem da skill video-editor-editar (etapa 8):
 padrão (miniatura de cada um, motor/padroes_escolha.py) → [gancho] → filtro de cada padrão (motor/filtros.py --padrao,
 com os 5 s do vídeo dela rodando no celular) → música (faixas de _audio/musicas/) → efeitos sonoros (todo
-padrão; o narrado só se tiver audio.efeitos_sonoros) → fotos e vídeos → opcionais (padrao.json -> opcionais_escolha).
+padrão com o recurso efeitos_sonoros) → fotos e vídeos → opcionais (a lista única, config.opcionais_do_estilo: o que a tabela
+de recursos do estilo marca "opcional").
 
 O gancho depende da transcrição: o Claude escreve 2–3 títulos e roda de novo com --gancho; as respostas que ela já
 deu continuam marcadas (motor/plano.py guarda a resposta dela).
@@ -55,29 +56,23 @@ def perguntas_estilo(p, Sp, filtro, multi=True):
         if multi:
             q["padrao"] = p
         qs.append(q)
-    if (Sp.get("modo") != "narrado" or (Sp.get("audio") or {}).get("efeitos_sonoros")) and Sp.get("modo") != "caderno":   # todo padrão (2026-11-17); o caderno não tem sons
+    from config import recurso as _rec
+    if _rec(Sp, "efeitos_sonoros", lambda: (Sp.get("modo") != "narrado" or (Sp.get("audio") or {}).get("efeitos_sonoros")) and Sp.get("modo") != "caderno"):
         q = {"id": "efeitos", "titulo": "Efeitos sonoros", "explica": "whoosh, pop e impacto nos momentos fortes", "tipo": "um",
              "opcoes": [{"id": "sim", "texto": "Sim"}, {"id": "nao", "texto": "Não"}], "resposta": None}
         if multi:
             q["padrao"] = p
         qs.append(q)
-    # estilo da legenda DENTRO do padrão (basico: blocos com 3 linhas, blocos com 2 linhas, simples). Só aparece no
-    # padrão que tem legenda.variacoes; grava projeto.json -> "legenda_estilo" (Amanda, 2026-11-13: estilo é do padrão)
-    leg = Sp.get("legenda") or {}
-    if leg.get("variacoes"):
-        q = {"id": "legenda_estilo", "titulo": "Estilo da legenda", "explica": "do jeito que as palavras aparecem", "tipo": "um",
-             "opcoes": [{"id": k, "texto": v.get("texto", k), "explica": v.get("explica", "")} for k, v in leg["variacoes"].items()],
-             "resposta": leg.get("estilo_padrao")}
+    # estilo da legenda: a lista única do editor, igual em todo estilo (config.LEGENDA_OPCOES; Amanda, 2026-12-05: "Uma
+    # lista só"), onde recursos.legenda = "opcional"; grava projeto.json -> "legenda_estilo"
+    from config import pergunta_legenda
+    q = pergunta_legenda(Sp)
+    if q:
         if multi:
             q["padrao"] = p
         qs.append(q)
-    ops = list(Sp.get("opcionais_escolha") or [])
-    from config import tem_palavras_destaque, OPCAO_DESTAQUE, efeitos_legenda, OPCAO_GLOW, OPCAO_NEGATIVO
-    # palavras em destaque e efeitos da legenda em todo estilo de cartão (2026-11-19): a opção entra se o estilo não tem
-    _ef = efeitos_legenda(Sp)
-    for _tem, _op in ((tem_palavras_destaque(Sp), OPCAO_DESTAQUE), (_ef["glow"], OPCAO_GLOW), (_ef["negativo"], OPCAO_NEGATIVO)):
-        if _tem and not any(o.get("id") == _op["id"] for o in ops):
-            ops.append(dict(_op))
+    from config import opcionais_do_estilo      # a lista única de opcionais, pela tabela de recursos (2026-12-05)
+    ops = opcionais_do_estilo(Sp)
     if ops:
         q = {"id": "opcionais", "titulo": "Opcionais", "explica": "pode marcar nenhum", "tipo": "varios", "opcoes": ops, "resposta": []}
         if multi:

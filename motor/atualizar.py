@@ -251,6 +251,10 @@ def ler_entrada_hook():
     try:
         if sys.stdin is None or sys.stdin.isatty():
             return {}
+        if os.name != "nt":            # nada chegou em 2 s (entrada aberta e vazia): segue sem ela, nunca espera pra sempre
+            import select
+            if not select.select([sys.stdin], [], [], 2)[0]:
+                return {}
         t = sys.stdin.read()
         return json.loads(t) if t.strip() else {}
     except Exception:
@@ -352,6 +356,65 @@ def limpar_obsoletos():
     return feitos
 
 
+AVISO_PASTA_DE_CIMA = """# Editor de vídeo
+
+Se ela quiser editar um vídeo: o editor fica na pasta `{pasta}`, aqui dentro, e só funciona com a conversa aberta nela.
+Antes de qualquer coisa, peça pra ela abrir a conversa nessa pasta: embaixo da caixa de mensagem, clicar na pasta,
+**Abrir pasta…** e escolher **{pasta}**. Depois é só escrever "oi" lá.
+"""
+
+
+def aviso_pasta_de_cima():
+    """o aviso na pasta de cima do editor (Amanda, 2026-12-09: uma cliente abria o Claude na pasta de cima e o editor nunca
+    funcionava): um CLAUDE.md curto que faz o Claude pedir pra abrir a pasta do editor. Só se a pasta de cima não tiver um
+    (nunca mexe no que é dela) e nunca na pasta pessoal nem na raiz do disco. Devolve True se criou."""
+    if pasta_da_autora():
+        return False
+    cima = os.path.dirname(RAIZ)
+    if cima == os.path.expanduser("~") or os.path.dirname(cima) == cima or not os.path.isdir(cima):
+        return False
+    f = os.path.join(cima, "CLAUDE.md")
+    if os.path.lexists(f):
+        return False
+    try:
+        open(f, "w", encoding="utf-8").write(AVISO_PASTA_DE_CIMA.format(pasta=os.path.basename(RAIZ)))
+        return True
+    except OSError:
+        return False
+
+
+def pasta_de_memoria(pasta):
+    """onde o Claude Code guarda as anotações de uma pasta (~/.claude/projects/<o caminho com "-">/memory)."""
+    return os.path.join(os.path.expanduser("~"), ".claude", "projects", re.sub(r"[^A-Za-z0-9]", "-", pasta), "memory")
+
+
+def anotacoes_antigas():
+    """as anotações que o Claude guardou quando ela abria a pasta de cima (Amanda, 2026-12-09, "Perguntar e guardar na
+    marca"): [(arquivo, nome, descrição)], vazio se não houver ou se ela já respondeu (config/anotacoes-antigas.json)."""
+    if pasta_da_autora() or os.path.exists(os.path.join(RAIZ, "config", "anotacoes-antigas.json")):
+        return []
+    d = pasta_de_memoria(os.path.dirname(RAIZ))
+    out = []
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if not f.endswith(".md") or f == "MEMORY.md":
+            continue
+        try:
+            t = open(os.path.join(d, f), encoding="utf-8").read()
+        except OSError:
+            continue
+        nome = (re.search(r"^name:\s*(.+)$", t, re.M) or [None, f[:-3]])[1].strip()
+        desc = (re.search(r"^description:\s*(.+)$", t, re.M) or [None, ""])[1].strip().strip('"')
+        out.append((os.path.join(d, f), nome, desc))
+    return out
+
+
+def anotacoes_feitas():
+    """ela já respondeu sobre as anotações antigas: não pergunta de novo (nada é apagado)."""
+    os.makedirs(os.path.join(RAIZ, "config"), exist_ok=True)
+    json.dump({"feito": datetime.now().isoformat(timespec="seconds")},
+              open(os.path.join(RAIZ, "config", "anotacoes-antigas.json"), "w", encoding="utf-8"), ensure_ascii=False)
+
+
 def pasta_da_autora(raiz=None):
     """A pasta de trabalho da autora: tem o arquivo-marcador `.autora` (ignorado pelo git, nunca vai pros clientes) ou o
     repositório git com a marca dela. Só ela atualiza com git; todo cliente atualiza por aqui, mesmo que tenha instalado
@@ -449,6 +512,7 @@ def aplicar(zip_local=None):
             gravar_checagem(d)
         except Exception:
             pass
+        aviso_pasta_de_cima()        # o aviso na pasta de cima (2026-12-09): já na 1ª atualização
         return {"versao": versao, "itens": itens, "backup": backup}
     finally:
         remover(TMP_NOVO)
@@ -510,6 +574,9 @@ def main():
             print(f"Atualização instalada ({len(r['itens'])} itens trocados: motor, padrões, comandos).")
             print("Marcas, projetos, vídeos e a conexão com o Drive não foram alterados.")
             print(f"Cópia do que existia antes: {os.path.relpath(r['backup'], RAIZ)}")
+        elif cmd == "anotacoes-feitas":      # ela respondeu sobre as anotações antigas (2026-12-09)
+            anotacoes_feitas()
+            print("ok: não pergunto de novo sobre as anotações antigas (nada foi apagado)")
         elif cmd == "desfazer":
             r = desfazer()
             print("Pronto: o editor voltou pra versão de antes da última atualização"

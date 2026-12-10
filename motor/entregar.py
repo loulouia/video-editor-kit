@@ -205,11 +205,10 @@ def _faltando():
 if not _ja and _faltando():
     # reentrega (-v2) ou entrega rodada de novo: monta de novo com os mesmos passos do preview (porta única) antes do render
     print("MONTANDO: refazendo os arquivos da montagem que a entrega anterior limpou: " + ", ".join(_faltando()), flush=True)
-    from config import Projeto, passos_montagem, passos_cartoes
+    from config import Projeto, passos_montagem
     _P = Projeto(pj)
     _E = json.load(open(os.path.join(pj, "edicao.json"), encoding="utf-8"))
-    _lay = bool(_P.S.get("layouts") and "trechos" in _E)
-    for _passo in (passos_montagem(_P.S, _E) if (_P.S.get("modo") in ("narrado", "caderno") or _lay) else passos_cartoes(_P.S, _E, pj)):
+    for _passo in passos_montagem(_P.S, _E):
         _r = subprocess.run([sys.executable, "-I", os.path.join(AQUI, _passo), pj], capture_output=True, text=True)
         if _r.returncode:
             print(f"❌ não consegui montar de novo ({_passo}): " + (_r.stderr or _r.stdout).strip()[-400:]); sys.exit(1)
@@ -261,6 +260,9 @@ if not os.path.islink(os.path.abspath(__file__)):
     shutil.copytree(AQUI, os.path.join(ver, "motor"), ignore=shutil.ignore_patterns("__pycache__"), dirs_exist_ok=True)
     for f in ("padrao.json", "PLAYBOOK.md"):
         src = os.path.join(RAIZ, "padroes", p["padrao"], f)
+        # reaberto "igual à entregue": a versão guarda o estilo que o vídeo usou de fato, o da entrega (2026-12-09)
+        if f == "padrao.json" and p.get("estilo_da_entrega") and os.path.isfile(os.path.join(pj, p["estilo_da_entrega"])):
+            src = os.path.join(pj, p["estilo_da_entrega"])
         if os.path.exists(src):
             shutil.copy2(src, os.path.join(ver, f))
 p.setdefault("entregas", []).append({"data": hoje, "arquivo": nome, "versao": "versao/" + hoje})

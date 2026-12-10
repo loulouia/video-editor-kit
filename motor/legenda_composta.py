@@ -37,16 +37,132 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-LIGACAO = {"o", "a", "os", "as", "um", "uma", "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas",
-           "pra", "pro", "e", "&"}
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))     # roda também como programa (-I)
+from regras import LIGACAO      # a lista única das palavras de ligação
 PADRAO = {"pequena_px": 62, "razao_media": 1.45, "razao": 2.1, "largura_max": 0.82, "largura_linha": 1.0,
           "espacamento_pequena": -0.02, "espacamento_grande": -0.045, "folga_em": 0.10, "vao_grupos_em": 0.15,
           "degrau": 0.12, "vao_inicio_max": 0.4, "distancia_em": 0.15, "distancia_mesmo_tamanho_em": 0.15}
 W_TELA = 1080
 
 
-def largura(txt, f, px, esp):
-    return f.getlength(txt) + esp * px * max(len(txt) - 1, 0)
+_EXATAS = {}
+
+
+def _eixos(f, px, peso, largura=None):
+    """os valores dos eixos da fonte variável como o navegador desenha a letra de `px` px na grossura `peso`: a grossura
+    pedida, a largura da letra pedida (eixo wdth, %) e o tamanho óptico automático (o do tamanho da letra, dentro da faixa
+    da fonte); os outros eixos no de fábrica. Fonte comum: None."""
+    try:
+        ax = f.get_variation_axes()
+    except Exception:
+        return None
+    out = []
+    for a in ax:
+        nome = a["name"].decode() if isinstance(a["name"], bytes) else str(a["name"])
+        v = a["default"]
+        if nome == "Weight" and peso:
+            v = float(peso)
+        elif nome == "Width" and largura:
+            v = float(largura)
+        elif nome == "Optical size":
+            v = float(px)
+        out.append(min(a["maximum"], max(a["minimum"], v)))
+    return out
+
+
+def truetype(arq, px, peso=None, largura=None):
+    """a fonte da legenda no tamanho `px`, com os eixos da fonte variável como o navegador desenha (2026-12-04, conserto:
+    o PIL usava o de fábrica, o tamanho óptico de texto miúdo da Inter e a grossura 300 da TikTok Sans, e a palavra medida
+    ficava mais larga ou mais estreita que a desenhada no vídeo: o vão entre as palavras saía desigual)."""
+    f = ImageFont.truetype(arq, px)
+    ex = _eixos(f, px, peso, largura)
+    if ex:
+        f.set_variation_by_axes(ex)
+    f._eixos = ex
+    return f
+
+
+_PARES = {}
+
+
+def _pares(arq):
+    """os pares de letras que a fonte aproxima (kerning: GPOS "kern", ou a tabela kern antiga), em unidades da fonte, o
+    mapa letra -> desenho e as unidades do em. O navegador aplica esse ajuste em todo texto; o PIL deste computador, não
+    (sem libraqm). Fonte variável: o valor de fábrica do par."""
+    if arq in _PARES:
+        return _PARES[arq]
+    from fontTools.ttLib import TTFont
+    t, out = TTFont(arq, lazy=True), {}
+    try:
+        if "GPOS" in t:
+            g = t["GPOS"].table
+            idx = {i for fr in g.FeatureList.FeatureRecord if fr.FeatureTag == "kern" for i in fr.Feature.LookupListIndex}
+            for li in sorted(idx):
+                lk = g.LookupList.Lookup[li]
+                for st in lk.SubTable:
+                    st = st.ExtSubTable if lk.LookupType == 9 else st
+                    if lk.LookupType not in (2, 9) or getattr(st, "LookupType", 2) != 2:
+                        continue
+                    if st.Format == 1:
+                        cov = st.Coverage.glyphs
+                        for i, ps in enumerate(st.PairSet):
+                            for pr in ps.PairValueRecord:
+                                v = getattr(pr.Value1, "XAdvance", 0) or 0
+                                if v:
+                                    out.setdefault((cov[i], pr.SecondGlyph), v)
+                    elif st.Format == 2:
+                        c1, por_classe = st.ClassDef1.classDefs, {}
+                        for gn, k in st.ClassDef2.classDefs.items():
+                            por_classe.setdefault(k, []).append(gn)
+                        for g1 in st.Coverage.glyphs:
+                            for k2, r2 in enumerate(st.Class1Record[c1.get(g1, 0)].Class2Record):
+                                v = getattr(r2.Value1, "XAdvance", 0) or 0
+                                if v and k2:
+                                    for g2 in por_classe.get(k2, []):
+                                        out.setdefault((g1, g2), v)
+        elif "kern" in t:
+            for st in t["kern"].kernTables:
+                for k, v in st.kernTable.items():
+                    out.setdefault(k, v)
+        _PARES[arq] = (out, t.getBestCmap() or {}, t["head"].unitsPerEm)
+    except Exception:  # noqa: BLE001 — fonte sem tabelas legíveis: sem ajuste de pares
+        _PARES[arq] = ({}, {}, 1000)
+    return _PARES[arq]
+
+
+def ajuste_dos_pares(f, txt):
+    """quanto os pares de letras do texto aproximam (px, negativo = mais estreito), como o navegador desenha"""
+    arq = getattr(f, "path", None)
+    if not arq or len(txt) < 2:
+        return 0.0
+    pares, cmap, upm = _pares(arq)
+    gl = [cmap.get(ord(ch)) for ch in txt]
+    return sum(pares.get((a, b), 0) for a, b in zip(gl, gl[1:])) * f.size / upm
+
+
+def avanco(f, txt, pares=False):
+    """a largura exata do texto, como o navegador desenha (2026-12-04, conserto: o PIL arredonda cada letra pro pixel
+    inteiro de cima, pelo hinting da fonte; somado, a palavra longa ficava até 4 px mais larga que no vídeo e o vão até a
+    palavra seguinte, desigual). Medida na fonte em 1000 px, com os mesmos eixos, e trazida pro tamanho da letra."""
+    ex = getattr(f, "_eixos", None)
+    k = (getattr(f, "path", None), getattr(f, "index", 0), tuple(ex) if ex else None)
+    if not k[0]:
+        return f.getlength(txt)
+    if k not in _EXATAS:
+        _EXATAS[k] = ImageFont.truetype(k[0], 1000, index=k[1])
+        if ex:
+            _EXATAS[k].set_variation_by_axes(ex)
+    return _EXATAS[k].getlength(txt) * f.size / 1000 + (ajuste_dos_pares(f, txt) if pares else 0.0)
+
+
+def largura(txt, f, px, esp, css=False):
+    """A medida única da largura de um texto (2026-12-05, pente fino: era feita em 4 lugares, com 3 jeitos de abrir a
+    fonte). `esp` = o espaçamento entre as letras em fração do tamanho (em). css=True: como o navegador encaixa um texto
+    (o título, o bloco simples, as palavras em destaque, a caixa do topo): o espaço também depois da última letra (medido
+    no Chrome: 23 letras × 1 px) e os pares de letras aproximados (kerning), até 0,7 px do Chrome. css=False: o encaixe da
+    legenda, que põe cada palavra no lugar e mede como foi aprovado (sem o último espaço e sem os pares)."""
+    n = len(txt) if css else max(len(txt) - 1, 0)
+    return avanco(f, txt, pares=css) + esp * px * n
 
 
 def mascara(txt, f, px, esp):
@@ -56,7 +172,7 @@ def mascara(txt, f, px, esp):
     x, y0 = 0, int(px * 0.2)
     for ch in txt:
         d.text((x, y0), ch, font=f, fill=255)
-        x += f.getlength(ch) + esp * px
+        x += avanco(f, ch) + esp * px
     m = np.asarray(im) > 80
     ys = np.where(m.any(1))[0]
     return m[ys[0]:ys[-1] + 1], ys[0] - y0
@@ -102,13 +218,13 @@ def compor(grupos, cfg=None, fonte=None, centro_y=960):
 
     def fonte_de(nivel, txt):
         px = tam[nivel]
-        f = ImageFont.truetype(fonte, px)
+        f = truetype(fonte, px, c.get("peso"))
         while nivel and largura(txt, f, px, esp[nivel]) > c["largura_max"] * W_TELA and px > pp:
             px -= 2
-            f = ImageFont.truetype(fonte, px)
+            f = truetype(fonte, px, c.get("peso"))
         return f, px
 
-    fp = ImageFont.truetype(fonte, pp)
+    fp = truetype(fonte, pp, c.get("peso"))
     linhas = []  # (txt, nivel, fonte, px, espacamento, grupo)
     for gi, grupo in enumerate(grupos):
         maiores = [largura(t, *fonte_de(n, t), esp[n]) for t, n in grupo if n]
@@ -311,7 +427,7 @@ def compor(grupos, cfg=None, fonte=None, centro_y=960):
                 (lado != "abaixo" or len(np.where(~livre_baixo)[0])):
             t, n, f, px, e, g = linhas[k]
             px2 = round(px * escala)
-            f2 = ImageFont.truetype(fonte, px2)
+            f2 = truetype(fonte, px2, c.get("peso"))
             linhas[k] = (t, n, f2, px2, e, g)
             larg[k] = largura(t, f2, px2, e)
             mascaras[k] = mascara(t, f2, px2, e)
@@ -366,15 +482,15 @@ def compor(grupos, cfg=None, fonte=None, centro_y=960):
     return out
 
 
-def desenhar(bloco, fonte, tela=(W_TELA, 1920), fundo=(40, 40, 40)):
+def desenhar(bloco, fonte, tela=(W_TELA, 1920), fundo=(40, 40, 40), peso=None):
     im = Image.new("RGB", tela, fundo)
     d = ImageDraw.Draw(im)
     for o in bloco:
-        f = ImageFont.truetype(fonte, o["px"])
+        f = truetype(fonte, o["px"], peso)
         x = o["x"]
         for ch in o["txt"]:
             d.text((x, o["y"]), ch, font=f, fill="white")
-            x += f.getlength(ch) + o["esp"] * o["px"]
+            x += avanco(f, ch) + o["esp"] * o["px"]
     return im
 
 

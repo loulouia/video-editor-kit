@@ -3,7 +3,7 @@ Chamado pelo compor_camadas.py. Lê o plano do motor/narrado.py (edicao.json -> 
   composicao/assets/aroll_comp.mp4  as imagens com movimento + telas especiais, com a voz (e música/efeitos), 24 quadros/s
                                     com cada quadro repetido (o "travadinho" da referência: a tela muda 12 vezes por segundo)
   cache/layouts.json                um trecho por troca de imagem (o storyboard faz um cartão por trecho)
-A legenda NÃO entra aqui: é o gerar_narrado.py (por cima, no HyperFrames). O valor que conta subindo entra aqui.
+A legenda NÃO entra aqui: é a composição de todo estilo (gerar_layouts.py, por cima, no HyperFrames). O valor que conta subindo entra aqui.
 
 Cada pedaço fica em cache/segmentos/<chave>.mp4: refazer depois de uma troca refaz só os pedaços que mudaram.
 Uso: python motor/montar_narrado.py projetos/<video>
@@ -166,7 +166,10 @@ def quadro_jeito(q, jeito, cy_leg, px_leg, tela, caixa=None):
     bx0, by0, bx1, by1 = (round(v) for v in box)
     bw, bh = max(bx1 - bx0, 10), max(by1 - by0, 10)
     m = round((cam.get("moldura_pct") or 0) * W / 100)
-    r = round((cam.get("raio_pct") or 0) * W / 100)
+    _rp = cam.get("raio_pct") or 0
+    if (S_JEITO or {}).get("_bordas"):      # os cantos que ela escolheu nas Escolhas (config.aplicar_bordas, a mesma conta)
+        _rp = 0 if S_JEITO["_bordas"] == "reta" else (_rp or __import__("config").BORDA_RAIO_PCT)
+    r = round(_rp * W / 100)
     # a imagem entra INTEIRA, nunca cortada (Amanda, 2026-11-17: "cortando a imagem não faz sentido"): q é a imagem
     # original (não o quadro de tela cheia); fora do celular a caixa encolhe pro formato dela, centrada no lugar
     if not m:
@@ -374,14 +377,7 @@ def quadro_contador(fundo, ct, t, dur, fonte, px, peso, cx, cy, cor):
     return im
 
 
-# ---------- som ----------
-def lufs(args):
-    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats"] + args + ["-vn", "-af", "ebur128", "-f", "null", "-"],
-                       capture_output=True, text=True).stderr
-    m = re.findall(r"I:\s+(-?[\d.]+) LUFS", r)
-    return float(m[-1]) if m else None
-
-
+# ---------- som (a mistura é a de todo estilo, motor/som.py; aqui só os sons dos momentos especiais) ----------
 def efeitos_narrado(E, S):
     """sons só nos momentos fortes (decisão da Amanda): começo da colagem, tela de cor e valor subindo."""
     if not E.get("efeitos_sonoros"):
@@ -449,7 +445,8 @@ def montar(P):
         seg = os.path.join(SEGC, chave + ".mp4")
         usadas.add(chave)
         info.append({"de": t["de"], "ate": t["ate"], "layout": t["layout"], "chave": chave, "zoom": None, "zoom_anim": None,
-                     "rosto_tela": None, "midias_tela": midias_tela_jeito(t, cy_leg, px_leg, S), "camadas": [], "legenda_centro": leg["posicao"],
+                     "rosto_tela": None, "midias_tela": midias_tela_jeito(t, cy_leg, px_leg, S), "camadas": [],
+                     "legenda_centro": (leg.get("posicao_jeitos") or {}).get(t.get("jeito")) or leg["posicao"],   # Topo/Embaixo maior: a legenda sai do meio
                      "assunto": t.get("assunto"), "mov": t.get("mov")})
         segs.append(seg)
         if os.path.exists(seg):
@@ -508,77 +505,20 @@ def montar(P):
         pr.wait()
         os.replace(seg + ".parte.mp4", seg)
 
-    # som (Amanda, 2026-11-14: "mesma altura do vídeo original"): voz firme e constante (compressor), música um tanto
-    # abaixo da voz, efeitos com o pico um tanto abaixo do pico da voz, e no fim o volume total do padrão (audio.lufs)
-    AROLL = os.path.join(AS, "aroll.mp4")
-    AU = S.get("audio") or {}
-    VZ = AU.get("voz") or {}
-    voz_wav = os.path.join(TMP, "voz.wav")
-    cadeia = VZ.get("ffmpeg") or "anull"
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", AROLL, "-vn", "-af", cadeia, "-ac", "2", "-ar", "48000", voz_wav], check=True)
-    aud, af, k_in = ["-i", voz_wav], "[0:a]anull", 1
-    MU = E.get("musica")
-    if MU and not MU.get("confirmada"):
-        AVISOS.append("música sem \"confirmada\": true — não entrou (a música é sempre confirmada com ela)")
-        MU = None
-    voz_lufs = lufs(["-i", voz_wav])
-    if MU:
-        marq = os.path.join(RAIZ, MU["arquivo"])
-        mus = lufs(["-t", f"{D}", "-i", marq])
-        abaixo = MU.get("abaixo_da_voz_db", (AU.get("musica") or {}).get("abaixo_da_voz_db", 11))
-        ganho = (voz_lufs - abaixo) - mus if voz_lufs is not None and mus is not None else -abaixo
-        aud += ["-stream_loop", "-1", "-ss", f"{MU.get('inicio_s', 0)}", "-t", f"{D}", "-i", marq]
-        af = f"[1:a]volume={ganho:.2f}dB,afade=t=out:st={max(D - 1.5, 0):.3f}:d=1.5[m];[0:a][m]amix=inputs=2:normalize=0:duration=first"
-        print(f"música: {MU['arquivo']} ({ganho:+.1f} dB, {abaixo} dB abaixo da voz)")
-        k_in = 2
-    EF = efeitos_narrado(E, S)
-    if EF:
-        def pico(arq):
-            r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", arq, "-vn", "-af", "volumedetect", "-f", "null", "-"],
-                               capture_output=True, text=True).stderr
-            m = re.findall(r"max_volume:\s+(-?[\d.]+) dB", r)
-            return float(m[-1]) if m else -6.0
-        pv = pico(voz_wav)
-        abaixo_ef = ((AU.get("efeitos_sonoros") or {}).get("abaixo_do_pico_da_voz_db", 3))
-        partes = []
-        for k, ef in enumerate(EF):
-            aud += ["-i", ef["arquivo"]]
-            g = (pv - abaixo_ef) - pico(ef["arquivo"])
-            ms = int(max(ef["t"] - 0.05, 0) * 1000)
-            partes.append(f"[{k_in + k}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume={g:.2f}dB,adelay={ms}|{ms}[e{k}]")
-        af = af + "[vz];" + ";".join(partes) + ";[vz]" + "".join(f"[e{k}]" for k in range(len(EF))) + \
-             f"amix=inputs={len(EF) + 1}:normalize=0:duration=first"
-    mix = os.path.join(TMP, "mix.wav")
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y"] + aud + ["-filter_complex", af + "[a]", "-map", "[a]", "-t", f"{D}",
-                    "-ar", "48000", mix], check=True)
-    audio = os.path.join(TMP, "audio.m4a")
-    norm = "anull"
-    if AU.get("lufs") is not None and lufs(["-i", mix]) is not None:
-        # volume total do padrão (a referência é bem alta, -7,6 LUFS): ganho + limitador, medindo o resultado e
-        # corrigindo até chegar perto do alvo; o limitador come volume, então o ganho sobe a cada volta
-        lim = 10 ** (AU.get("pico_max_db", -1.5) / 20)
-        ganho, final = AU["lufs"] - lufs(["-i", mix]), None
-        for _ in range(6):
-            norm = f"volume={ganho:.2f}dB,alimiter=limit={lim:.3f}:level=false:attack=1:release=50:asc=1"
-            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", mix, "-af", norm, "-c:a", "aac", "-b:a", "192k", audio], check=True)
-            final = lufs(["-i", audio])
-            if final is None or abs(AU["lufs"] - final) < 0.3:
-                break
-            ganho += (AU["lufs"] - final) * 1.5
-            if ganho > 24:
-                break
-        print(f"volume final: {final} LUFS (alvo {AU['lufs']})")
-        if final is not None and AU["lufs"] - final > 1:
-            AVISOS.append(f"o volume ficou em {final:.1f} LUFS, abaixo do alvo do estilo ({AU['lufs']}): mais que isso distorce")
-    else:
-        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", mix, "-c:a", "aac", "-b:a", "192k", audio], check=True)
+    # som (Amanda, 2026-11-14: "mesma altura do vídeo original"): a mistura única de todo estilo (motor/som.py), com os
+    # valores do Narrado (voz firme pelo compressor, música um tanto abaixo da voz, efeitos com o pico um tanto abaixo do
+    # pico da voz, o volume total alto com o limitador corrigindo em voltas); os sons são os dos momentos especiais
+    import som
+    EF = [{"t": e["t"], "arquivo": os.path.relpath(e["arquivo"], RAIZ), "inicio": max(e["t"] - 0.05, 0), "pula": 0, "max_s": None,
+           "som": e["uso"]} for e in efeitos_narrado(E, S)]
+    audio, AUDIO_INFO = som.mixar(P, S, E, D, os.path.join(AS, "aroll.mp4"), TMP, efeitos=EF, aviso=AVISOS.append)
     lista = os.path.join(TMP, "lista.txt")
     open(lista, "w", encoding="utf-8").write("".join(f"file '{s}'\n" for s in segs))
     OUT = os.path.join(AS, "aroll_comp.mp4")
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", lista, "-i", audio, "-map", "0:v",
                     "-map", "1:a", "-c:v", "copy", "-c:a", "copy", "-t", f"{D}", "-movflags", "+faststart", OUT], check=True)
     json.dump({"trechos": info, "rascunho": False, "avisos": AVISOS, "modo": "narrado",
-               "audio": {"musica": MU and {"arquivo": MU["arquivo"]}, "efeitos": [{"t": e["t"], "arquivo": os.path.relpath(e["arquivo"], RAIZ)} for e in EF]}},
+               "audio": AUDIO_INFO},     # cada som como todo estilo registra (motor/som.py): começo, corte, ganho
               open(P.path("cache/layouts.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     for f in os.listdir(SEGC):
         if f.endswith(".mp4") and f.split(".")[0] not in usadas:

@@ -18,6 +18,7 @@
     "limiar_fundo_escuro": 120
   },
   "titulo": {
+    "forma": "bloco",
     "posicao": 0.4,
     "altura": 0.105,
     "tamanho_px": 54,
@@ -28,7 +29,6 @@
   },
   "legenda": {
     "posicao": 0.54,
-    "posicao_fundo_mesclado": 0.71,
     "altura": 0.04,
     "tamanho_px": 40,
     "largura": "88%",
@@ -40,91 +40,16 @@
     "linhas_max": 1,
     "equilibrar_linhas": false,
     "palavras_max": 5,
-    "variacoes": {
-      "simples": {
-        "texto": "Simples",
-        "explica": "uma frase curta por vez, como sempre neste estilo",
-        "palavra_por_palavra": null,
-        "palavras_por_linha": null,
-        "_sobre": "a legenda de sempre deste estilo (nada muda)"
-      },
-      "blocos2": {
-        "linhas_max": 2,
-        "palavras_por_linha": 3,
-        "palavras_max": 6,
-        "linha_inteira": false,
-        "palavra_por_palavra": {
-          "entrada": {
-            "duracao": 0.25,
-            "desfoque_px": 10
-          },
-          "saida": {
-            "duracao": 0.18,
-            "desfoque_px": 8
-          }
-        },
-        "destaque": {
-          "escala": 1.94,
-          "intervalo_max_s": 4.0,
-          "intervalo_min_s": 2.5,
-          "alternar_sozinha": true,
-          "ate_palavras": 2,
-          "escala_min": 1.4
-        },
-        "altura_x": 0.516,
-        "folga_linhas": 0.65,
-        "espaco_palavras": 0.2,
-        "folga_minima": 0.06,
-        "ultima_palavra_min_s": 0.4,
-        "entrelinha": 1.0,
-        "equilibrar_linhas": false,
-        "caracteres_por_linha": 22,
-        "texto": "Blocos com 2 linhas",
-        "explica": "palavra por palavra, com uma palavra de destaque maior; no máximo 2 linhas",
-        "_sobre": "o jeito do Elegante (legendas_blocos.py + o trecho 'PP' do gerar.py), na fonte e no tamanho deste estilo (Amanda, 2026-11-19); altura_x 0.516 medida na fonte do estilo"
-      },
-      "blocos3": {
-        "linhas_max": 3,
-        "palavras_por_linha": 3,
-        "palavras_max": 9,
-        "linha_inteira": false,
-        "palavra_por_palavra": {
-          "entrada": {
-            "duracao": 0.25,
-            "desfoque_px": 10
-          },
-          "saida": {
-            "duracao": 0.18,
-            "desfoque_px": 8
-          }
-        },
-        "destaque": {
-          "escala": 1.94,
-          "intervalo_max_s": 4.0,
-          "intervalo_min_s": 2.5,
-          "alternar_sozinha": true,
-          "ate_palavras": 2,
-          "escala_min": 1.4
-        },
-        "altura_x": 0.516,
-        "folga_linhas": 0.65,
-        "espaco_palavras": 0.2,
-        "folga_minima": 0.06,
-        "ultima_palavra_min_s": 0.4,
-        "entrelinha": 1.0,
-        "equilibrar_linhas": false,
-        "caracteres_por_linha": 22,
-        "texto": "Blocos com 3 linhas",
-        "explica": "palavra por palavra, com uma palavra de destaque maior",
-        "_sobre": "o jeito do Elegante (legendas_blocos.py + o trecho 'PP' do gerar.py), na fonte e no tamanho deste estilo (Amanda, 2026-11-19); altura_x 0.516 medida na fonte do estilo"
-      }
+    "estilo_padrao": "frase",
+    "caixa": "maiusculas",
+    "_posicao_fundo_mesclado": 0.71,
+    "estilos_apelidos": {
+      "simples": "frase"
     },
-    "estilo_padrao": "simples",
-    "_divisao": "Divisão da legenda nas Escolhas (Amanda, 2026-11-19): Simples (a de sempre, de fábrica), Blocos com 2 linhas e Blocos com 3 linhas, do jeito do Elegante."
+    "_estilo_da_legenda": "Estilo da legenda: a lista única do editor (config.LEGENDA_OPCOES: Frase curta, Uma linha, Blocos com 2 e com 3 linhas), igual em todo estilo; aqui só a que vem marcada (estilo_padrao), as medidas deste estilo pros blocos (blocos) e os nomes antigos (estilos_apelidos). Amanda, 2026-12-05: \"Uma lista só\"."
   },
   "palavras_chave": {
     "posicao": 0.47,
-    "posicao_fundo_mesclado": 0.64,
     "pequena_px": 46,
     "espacamento_pequena": "-0.03em",
     "principal_min_px": 110,
@@ -144,7 +69,8 @@
     "saida": {
       "duracao": 0.18,
       "desfoque_px": 10
-    }
+    },
+    "_posicao_fundo_mesclado": 0.64
   },
   "texto_atras": {
     "tamanho_px": 250,
@@ -153,6 +79,8 @@
     "espacamento": -0.045,
     "sombra": 0.35
   },
+  "jeito_imagem_nova": "CARD",
+  "_jeito_imagem_nova": "o jeito de mostrar da opção que ela escolhe num momento em que só fala, no Ajuste fino (config.jeito_imagem_nova, 2026-12-04): o Cartão do estilo",
   "cards": {
     "posicao": 0.47,
     "raio_px": 26,
@@ -169,33 +97,32 @@
       "escala_inicial": 0.94
     }
   },
-  "fundo_mesclado": {
-    "altura_imagem": 0.64,
-    "degrade_de": 0.56,
-    "cabeca_alvo": 0.46,
-    "deslocamento_max": 0.3,
-    "transicao": "corte seco",
-    "zoom_lento": 1.06,
-    "posicao_vertical_imagem": 0.3
-  },
-  "zoom": {
-    "escala": 1.12,
-    "origem": "50% 32%"
-  },
   "aceleracao": {
     "min": 1.1,
     "max": 1.15,
     "alvo_palavras_s": 3.7
   },
   "recursos": {
-    "titulo": true,
-    "legendas": true,
-    "palavras_chave": "opcional",
-    "efeito_negativo": "opcional",
+    "_tabela": 2,
+    "_sobre": "Tabela única de recursos (Amanda, 2026-12-03: \"Todos os estilos têm que ter as mesmas features\"): os mesmos nomes em todo estilo; true = sempre, \"opcional\" = ela escolhe nas Escolhas, false = este estilo ainda não tem. Lida pelo config.recurso().",
+    "titulo": "opcional",
+    "titulo_caixa": false,
+    "legenda": "opcional",
+    "palavras_destaque": "opcional",
+    "glow": "opcional",
+    "negativo": "opcional",
+    "flash_branco": "opcional",
+    "final_preto": "opcional",
     "texto_atras": "opcional",
-    "fundo_mesclado": "opcional",
-    "cards": true,
-    "zoom_jump_cut": true
+    "logo": true,
+    "efeitos": true,
+    "midias": true,
+    "zoom": true,
+    "colagem": false,
+    "tela_cor": false,
+    "perfil": false,
+    "tela_verde": "opcional",
+    "efeitos_sonoros": true
   },
   "capa": {
     "_sobre": "Capa do post (motor/post.py; decisão da Amanda, 2026-11-10): ela escolhe o quadro (12 candidatos do vídeo gravado) e a cor da caixa (branca ou preta) na aba Entrega; título do gancho no meio da tela, com a fonte \"Classic\" do Instagram (Instagram Sans — procurada nas fontes instaladas, nunca vai no pacote; sem ela, a fonte do padrão), em caixas arredondadas por linha como o texto com fundo do Instagram; nunca em cima do rosto e dentro do recorte 4:5 do perfil (zona_4x5).",
@@ -212,7 +139,7 @@
     "entrelinha": 1.22,
     "folga_px": 16,
     "raio_fator": 0.32,
-    "maiusculas": false,
+    "caixa": "normal",
     "cores": {
       "branca": {
         "fundo": "#FFFFFF",
@@ -282,28 +209,6 @@
       }
     ]
   },
-  "opcionais_escolha": [
-    {
-      "id": "palavras_chave",
-      "texto": "Palavras-chave",
-      "explica": "palavras grandes na tela nos momentos fortes"
-    },
-    {
-      "id": "texto_atras",
-      "texto": "Texto atrás de você",
-      "explica": "o texto passa por trás do seu corpo"
-    },
-    {
-      "id": "fundo_mesclado",
-      "texto": "Fundo mesclado",
-      "explica": "fundo desfocado atrás de você"
-    },
-    {
-      "id": "efeito_negativo",
-      "texto": "Efeito negativo",
-      "explica": "letras que invertem a cor do vídeo atrás"
-    }
-  ],
   "apresentacao": {
     "nome": "Amanda 2",
     "resumo": "você falando, fotos em cartão e título forte no começo",
@@ -315,5 +220,15 @@
       "de": 0.0,
       "ate": 12.0
     }
+  },
+  "_fundo_mesclado": {
+    "altura_imagem": 0.64,
+    "degrade_de": 0.56,
+    "cabeca_alvo": 0.46,
+    "deslocamento_max": 0.3,
+    "_transicao": "corte seco",
+    "zoom_lento": 1.06,
+    "posicao_vertical_imagem": 0.3,
+    "_nota": "o fundo mesclado antigo virou o jeito Topo mesclado (2026-12-05): os valores do jeito estão em motor/layouts_universais.json, iguais em todo estilo"
   }
 }

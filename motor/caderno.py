@@ -1,13 +1,14 @@
-"""Modo caderno (estilo Tutorial Caderno, Amanda, 2026-12-02): monta a composição da tela dividida.
+"""Tutorial Caderno (Amanda, 2026-12-02): ela no quadro de cima, embaixo a folha creme com o título do começo, o
+esquema feito pelo Claude pela fala (itens + chaves) e as marcas à mão (círculo, sublinhado, seta, palavra escrita) que
+entram no tempo da palavra dita; a moldura fixa (estrelinha no alto, rodapé com a marca e o assunto).
 
-Em cima, o quadro dela (largura toda, faixa do `padrao.json` -> caderno.quadro); embaixo, a folha creme com o
-título do começo, o esquema feito pelo Claude pela fala (itens + chaves) e as marcas à mão (círculo, sublinhado,
-seta, palavra escrita) que entram no tempo da palavra dita; a moldura fixa (estrelinha no alto, rodapé com a
-marca e o assunto) e a legenda branca na base do quadro dela.
-
-Uso (prévia, por enquanto fora das abas):
-  motor/caderno.py <projeto> <spec.json> <pasta_saida> [--de S] [--ate S]
-spec.json = {"assunto": "...", "titulo": {...}, "folhas": [...]} (formato em padroes/tutorial-caderno/PLAYBOOK.md).
+Uma peça própria dentro do caminho de todo estilo (unificação, 2026-12-04: "só o repetido" sai daqui):
+- montar_base: a montagem (config.passos_montagem) — o quadro dela e o cache/layouts.json no formato de todo estilo;
+- camada: a folha como camada da composição de todo estilo (motor/gerar_layouts.py), que faz o vídeo, a legenda e os
+  textos de todo estilo;
+- capcut_extras: as imagens da folha pro projeto do CapCut (a rota de todo estilo, motor/capcut.py);
+- previa_dados / momentos: o celular das Escolhas e os quadros do storyboard.
+Uso: motor/caderno.py projetos/<video>   (a montagem; o esquema em edicao.json -> caderno, formato no PLAYBOOK do estilo)
 Nenhum valor visual fixo aqui: medidas, cores e fontes vêm do padrao.json do estilo."""
 import json
 import os
@@ -34,37 +35,6 @@ def _medir(texto, fonte, px, peso=400):
     except Exception:
         pass
     return f.getlength(texto)
-
-
-def _grupos(palavras, de, ate, maximo=3):
-    """índices das palavras de cada bloco: até `maximo`, quebrando na pontuação."""
-    B, cur = [], []
-    for k, w in enumerate(palavras):
-        if w["s"] < de - 0.01 or w["s"] >= ate:
-            continue
-        cur.append(k)
-        if len(cur) >= maximo or re.search(r"[.,!?;:]$", w["w"]):
-            B.append(cur)
-            cur = []
-    if cur:
-        B.append(cur)
-    return B
-
-
-def _texto_bloco(palavras, idx):
-    txt = " ".join(palavras[k]["w"] for k in idx).lower()
-    return re.sub(r"[.,!?;:]+(\s|$)", r"\1", txt).strip()
-
-
-def blocos_legenda(palavras, de, ate, maximo=3):
-    """blocos de até `maximo` palavras, quebrando na pontuação; minúsculas e sem pontuação no fim (como a referência)."""
-    B = _grupos(palavras, de, ate, maximo)
-    out = []
-    for i, b in enumerate(B):
-        ini = palavras[b[0]]["s"] - de
-        fim = (palavras[B[i + 1][0]]["s"] - de) if i + 1 < len(B) else min(palavras[b[-1]]["e"] + 0.3, ate) - de
-        out.append((ini, max(fim, ini + 0.2), _texto_bloco(palavras, b)))
-    return out
 
 
 def _rng(semente):
@@ -180,18 +150,15 @@ def _mao_letras(texto, semente):
     return "".join(out)
 
 
-def _linhas_titulo(linhas):
-    """as linhas do título do começo e do cartão final: partes [texto, "" normal (maiúsculas) | "b" negrito | "i" serifa itálica]."""
-    return "<br>".join("".join(f'<span class="{k}">{t if k == "i" else t.upper()}</span>' for t, k in ln) for ln in linhas)
+def _linhas_titulo(linhas, caixa="maiusculas"):
+    """as linhas do título do começo e do cartão final: partes [texto, "" normal | "b" negrito | "i" serifa itálica]; a
+    caixa das partes normal e negrito = caderno.titulo.caixa (de fábrica, maiúsculas); a serifa itálica fica como escrita."""
+    cx = __import__("config").caixa_txt
+    return "<br>".join("".join(f'<span class="{k}">{t if k == "i" else cx(t, caixa)}</span>' for t, k in ln) for ln in linhas)
 
 
 def _linha(pts):
     return "M" + " L".join(f"{qx:.1f},{qy:.1f}" for qx, qy in pts)
-
-
-def _caminho_circulo(x, y, w, h, semente=0):
-    """o caminho do meio da volta (usado pelo teste e pela máscara que revela o traço)."""
-    return _linha(_pontos_circulo(x, y, w, h, semente)[0])
 
 
 def _estrela(x, y, t):
@@ -214,7 +181,8 @@ def folha_pronta(F, fonte=None):
     as marcas: "raiz", "g1", "g2"…, e "g1.1", "g1.2"… (o 1º item do 1º galho). Folha com "itens" já prontos fica igual."""
     if "esquema" not in F or F.get("itens"):
         return F
-    fonte = fonte or os.path.join(RAIZ, "padroes", "tutorial-caderno", "fontes", "Inter-Variable.ttf")
+    # sem a fonte da folha (a lista de quadros do storyboard só lê os textos): a Inter do próprio editor, nunca a de um estilo
+    fonte = fonte or os.path.join(os.path.dirname(os.path.abspath(__file__)), "fontes", "Inter-Variable.ttf")
     es = F["esquema"]
     gs = es.get("galhos") or []
     ny = {1: [1222], 2: [1040, 1390], 3: [985, 1222, 1460]}.get(len(gs), [1222])
@@ -241,12 +209,10 @@ def topo_recorte(pj, C, de=0.0, ate=1e9):
     """onde começa o pedaço do vídeo dela que entra no quadro de cima (px do vídeo 1080×1920): a cabeça perto do alto,
     pelo mapa do rosto (o mesmo no vídeo e no celular das Escolhas)."""
     qh = int(C["quadro"]["base"] * H) - int(C["quadro"]["topo"] * H)
-    rj = os.path.join(pj, "cache", "rosto.json") if pj else ""
-    if pj and not os.path.isfile(rj):
-        rj = os.path.join(pj, "cache", "rosto_rapido.json")
-    ro = _json(rj)["rostos"] if pj and os.path.isfile(rj) else []
-    tops = sorted(r[2] for r in ro if de <= r[0] < ate) or [0.2]
-    cab = tops[len(tops) // 2] * H
+    from config import mapa_do_rosto       # o mapa do rosto de todo leitor (o completo, ou o rápido)
+    ro = mapa_do_rosto(pj) if pj else []
+    _r = __import__("config").rosto_no_trecho(ro, de, ate, modo="meio", folga=0, perto_se_vazio=False, ate_aberto=True)
+    cab = (_r[1] if _r else 0.2) * H     # a conta única do rosto no trecho
     return int(max(0, min(H - qh, cab - qh * C["quadro"].get("folga_cabeca", 0.06))))
 
 
@@ -302,51 +268,27 @@ def previa_dados(S, pid, pj=None, marca=""):
     }
 
 
-def montar(pj, spec, saida, de=0.0, ate=None, S=None, palavras=None, pasta_estilo=None, opc=None):
-    """opc = o que ela escolheu nas Escolhas pra legenda: {"fonte": arquivo, "peso", "cor", "caixa", "desloca", "mov",
-    "som": vídeo com a música já mixada}. Sem opc: a legenda do estilo (prévia de fora das abas)."""
-    opc = opc or {}
-    P = _json(os.path.join(pj, "projeto.json"))
-    pasta_estilo = pasta_estilo or os.path.join(RAIZ, "padroes", P.get("padrao") or "tutorial-caderno")
-    if not os.path.isfile(os.path.join(pasta_estilo, "padrao.json")) or \
-            _json(os.path.join(pasta_estilo, "padrao.json")).get("modo") != "caderno":
-        pasta_estilo = os.path.join(RAIZ, "padroes", "tutorial-caderno")    # prévia de um vídeo de outro estilo
-    S = S or _json(os.path.join(pasta_estilo, "padrao.json"))
+def camada(P, E, dur):
+    """A FOLHA DO CADERNO como uma camada da composição de todo estilo (motor/gerar_layouts.py, unificação 2026-12-04:
+    "só o repetido" sai do caderno; a folha e os desenhos à mão ficam aqui, peça própria): a moldura (estrelinha, rodapé
+    com a marca e o assunto), o título do começo, a lousa com as folhas, as chaves e as marcas à mão (círculo, sublinhado,
+    seta, palavra escrita) que entram no tempo da palavra, o cartão do final e o documento em tela inteira. O vídeo dela no
+    quadro de cima, a legenda e o CapCut são os de todo estilo. Devolve {"html", "tl", "css", "tapa"}: tapa = o que tapa a
+    legenda (o título da folha e o documento em tela inteira), a regra de todo estilo."""
+    S = P.S
     C = S["caderno"]
-    mj = os.path.join(RAIZ, "marcas", P.get("marca") or "", "marca.json")
-    marca = _json(mj).get("nome", "") if P.get("marca") and os.path.isfile(mj) else ""
-    words = palavras
-    if words is None:
-        words = _json(os.path.join(pj, "transcricao", "aroll.words.json"))
-        words = words.get("words", words) if isinstance(words, dict) else words
-    aroll = opc.get("som") or os.path.join(pj, "composicao", "assets", "aroll.mp4")
-    if ate is None:
-        ate = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", aroll],
-                                   capture_output=True, text=True).stdout)
-    dur = round(ate - de, 3)
-    os.makedirs(os.path.join(saida, "assets", "fonts"), exist_ok=True)
-    fdir = os.path.join(pasta_estilo, "fontes")
+    spec = E.get("caderno") or {}
+    mj = os.path.join(RAIZ, "marcas", P.p.get("marca") or "", "marca.json")
+    marca = _json(mj).get("nome", "") if P.p.get("marca") and os.path.isfile(mj) else ""
+    os.makedirs(os.path.join(P.assets, "fonts"), exist_ok=True)
+    fdir = os.path.join(P.padrao_dir, "fontes")
     mao_arq = C["folha"].get("fonte_mao_arquivo", "Caveat-Variable.ttf")
     MK = C.get("marcas", {})
     for f in ("Inter-Variable.ttf", "InstrumentSerif-Italic.ttf", mao_arq):
-        shutil.copy(os.path.join(fdir, f), os.path.join(saida, "assets", "fonts", f))
+        shutil.copy(os.path.join(fdir, f), os.path.join(P.assets, "fonts", f))
     inter = os.path.join(fdir, "Inter-Variable.ttf")
-
-    # o quadro dela: largura toda, a cabeça perto do alto da faixa (pelo mapa do rosto)
-    qt, qb = int(C["quadro"]["topo"] * H), int(C["quadro"]["base"] * H)
-    qh = qb - qt
-    y0 = topo_recorte(pj, C, de, ate)
-    # o quadro cortado só é refeito quando o vídeo dela ou o corte mudam (leve por regra)
-    qv, qk = os.path.join(saida, "assets", "quadro.mp4"), os.path.join(saida, "assets", "quadro.chave")
-    chave = json.dumps([os.path.basename(aroll), os.path.getmtime(aroll), de, dur, y0, qh])
-    if not (os.path.isfile(qv) and os.path.isfile(qk) and open(qk, encoding="utf-8").read() == chave):
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(de), "-t", str(dur), "-i", aroll,
-                        "-vf", f"crop={W}:{qh}:0:{y0}", "-c:v", "libx264", "-crf", "16", "-preset", "veryfast",
-                        "-c:a", "aac", qv], check=True)
-        open(qk, "w", encoding="utf-8").write(chave)
-
+    qb = int(C["quadro"]["base"] * H)
     fundo, tinta = C["fundo"], C["tinta"]
-    L = S["legenda"]
     html, tl = [], []
     # moldura
     m = C["moldura"]
@@ -361,13 +303,12 @@ def montar(pj, spec, saida, de=0.0, ate=None, S=None, palavras=None, pasta_estil
 
     # título do começo (B1): partes [texto, "i" itálico | "b" negrito | ""]
     T = spec.get("titulo")
-    t_ate = 0
+    tit_html = []
     if T:
         Ct = C["titulo"]
-        t_ate = T["ate"]
         px, pxi = int(Ct.get("px", 60)), int(Ct.get("px_italico", 74))
-        html.append(f'<div id="tit" class="tit" style="left:{int(Ct["x"] * W)}px;top:{int(Ct["topo"] * H)}px;'
-                    f'font-size:{px}px;--pxi:{pxi}px">' + _linhas_titulo(T["linhas"]) + "</div>")
+        tit_html.append(f'<div id="tit" class="tit" style="left:{int(Ct["x"] * W)}px;top:{int(Ct["topo"] * H)}px;'
+                        f'font-size:{px}px;--pxi:{pxi}px">' + _linhas_titulo(T["linhas"], __import__("config").caixa_de(Ct, "maiusculas")) + "</div>")
 
     # a lousa (Amanda, 2026-12-02: "como se fosse movendo um whiteboard e indo para outra parte dele"): título, folhas
     # e marcas ficam num quadro grande; cada folha (e cada tempo sem folha) é um lugar dele, e a lousa desliza até lá
@@ -375,10 +316,10 @@ def montar(pj, spec, saida, de=0.0, ate=None, S=None, palavras=None, pasta_estil
     # o cartão do final (B3): nos últimos segundos, a chamada na folha, no estilo do título, num lugar novo da lousa
     FIN = spec.get("final")
     if FIN and FIN.get("linhas"):
-        de_f = float(FIN.get("de", dur + de - C.get("final", {}).get("ultimos_s", 4.0)))
+        de_f = float(FIN.get("de", dur - C.get("final", {}).get("ultimos_s", 4.0)))
         folhas = [dict(f, ate=min(f["ate"], de_f)) for f in folhas if f["de"] < de_f - 0.3]
-        folhas.append({"de": de_f, "ate": dur + de, "_final": FIN})
-    lugares = lugares_lousa(folhas, (T or {}).get("ate", 0), dur + de, C.get("lousa"))
+        folhas.append({"de": de_f, "ate": dur, "_final": FIN})
+    lugares = lugares_lousa(folhas, (T or {}).get("ate", 0), dur, C.get("lousa"))
     pos = {k: (x, y) for k, _, x, y in lugares}
     lousa_html = []
     for fi, F in enumerate(folhas):
@@ -391,7 +332,7 @@ def montar(pj, spec, saida, de=0.0, ate=None, S=None, palavras=None, pasta_estil
             Ct = C["titulo"]
             partes.append(f'<div class="tit" style="left:{int(Ct["x"] * W)}px;top:{int(Ct["topo"] * H)}px;'
                           f'font-size:{int(Ct.get("px", 60))}px;--pxi:{int(Ct.get("px_italico", 74))}px">'
-                          + _linhas_titulo(F["_final"]["linhas"]) + "</div>")
+                          + _linhas_titulo(F["_final"]["linhas"], __import__("config").caixa_de(Ct, "maiusculas")) + "</div>")
         for it in F.get("itens", []):
             px, peso = it.get("px", 30), it.get("peso", 600)
             w = _medir(it["texto"].upper(), inter, px, peso) + (48 if it.get("pilula") else 0)
@@ -409,7 +350,7 @@ def montar(pj, spec, saida, de=0.0, ate=None, S=None, palavras=None, pasta_estil
             mid = f"{fid}m{mi}"
             dur_m = M.get("dur", 0.6)
             # a marca termina antes de a lousa sair dessa folha (arrasto começa ~0,4 s antes do fim): senão sai cortada
-            t = max(F["de"], min(M["t"], F["ate"] - dur_m - (C.get("lousa") or {}).get("antes_s", 0.4) - 0.15)) - de
+            t = max(F["de"], min(M["t"], F["ate"] - dur_m - (C.get("lousa") or {}).get("antes_s", 0.4) - 0.15))
             if M["tipo"] in ("circulo", "sublinhado", "seta"):
                 sem = (fi + 1) * 101 + mi * 7 + int(M.get("semente", 0))
                 if M["tipo"] == "seta":
@@ -444,106 +385,34 @@ def montar(pj, spec, saida, de=0.0, ate=None, S=None, palavras=None, pasta_estil
             f'stroke-dasharray="{L:.1f} {L:.1f}" stroke-dashoffset="{L:.1f}"/></mask>' for i, d, c, g, L in svg_paths) + "</defs>" + "".join(
             f'<path id="{i}" d="{d}" fill="{tinta}" mask="url(#{i}m)" opacity="0"/>' for i, d, c, g, L in svg_paths) + "</svg>")
         lousa_html.append(f'<div id="{fid}" class="folha" style="left:{ox}px;top:{oy}px">' + "".join(partes) + "</div>")
-    tit_html = [h_ for h_ in html if 'id="tit"' in h_]
-    html = [h_ for h_ in html if 'id="tit"' not in h_]
     # a lousa só aparece na janela da folha (do fim do quadro dela até antes do rodapé): ao deslizar, nada passa por
     # cima da estrelinha nem do rodapé
-    jan_b = int(m["rodape_y"][0] * H) - int(C.get("lousa", {}).get("folga_rodape_px", 16))
-    html.insert(0, f'<div id="janela" style="top:{qb}px;height:{jan_b - qb}px"><div id="lousa" style="top:{-qb}px">'
+    jan_b = ry - int(C.get("lousa", {}).get("folga_rodape_px", 16))
+    # a folha que sai desliza por baixo do quadro dela de propósito: a conferência do HyperFrames é avisada (2026-12-04,
+    # conserto: o preview do Tutorial Caderno parava em "hyperframes check falhou" com o texto da folha de antes coberto)
+    html.insert(0, f'<div id="janela" style="top:{qb}px;height:{jan_b - qb}px"><div id="lousa" data-layout-allow-occlusion style="top:{-qb}px">'
                 + "".join(tit_html + lousa_html) + "</div></div>")
     tl.append('tl.set("#lousa",{x:0,y:0},0);')
-    tl += arrastos_lousa(lugares, de, C.get("lousa"))
-
-    # legenda: na base do quadro dela, fora do tempo do título, com o que ela escolheu (fonte, cor, tamanho, maiúsculas,
-    # lugar, movimento) e nas margens de texto do editor (iguais em todo estilo); posicao = o alto do bloco, como no celular
-    sys.path.insert(0, AQUI)
-    from config import tela_segura, caixa_txt
-    import regras as _rg
-    tela = tela_segura(S)
-    lh = L["tamanho_px"] * 1.18
-    topo = L["posicao"] * H + float(opc.get("desloca") or 0) * H
-    topo = max(qt + 8, min(qb - lh - 6, topo))
-    esq = tela["seguro_esquerda"] * W
-    dir_ = _rg.direita_texto(tela, (topo + lh) / H) * W
-    caixa = opc.get("caixa") or ("minusculas" if L.get("minusculas", True) else "maiusculas" if L.get("maiusculas") else "normal")
-    mov = opc.get("mov") if opc.get("mov") in ("suave", "palavra", "maquina") else None
-    cur = '<i class="mvcur"></i>' if mov == "maquina" else ""
-    LEGS = opc.get("legendas")          # [texto, i, j] do vídeo (o texto que ela pode ter mudado no Ajuste fino)
-    grupos = [list(range(l_[1], l_[2] + 1)) for l_ in LEGS] if LEGS else _grupos(words, de, ate, L.get("palavras_max", 3))
+    tl += arrastos_lousa(lugares, 0.0, C.get("lousa"))
     # o documento em tela inteira (L02): a página sobe por cima de tudo (você, a moldura e a legenda somem), fica e desce
     DOCS = sorted(spec.get("documentos") or [], key=lambda d_: d_["de"])
     for di, D in enumerate(DOCS):
-        a_d, b_d = D["de"] - de, D["ate"] - de
+        a_d, b_d = D["de"], D["ate"]
         corpo = (f'<div class="doc-t">{D.get("titulo", "")}</div>' if D.get("titulo") else "") + "".join(
             f'<div class="doc-q"><b>{k}. {x.get("pergunta", "")}</b>{"<br>" + x["texto"] if x.get("texto") else ""}</div>'
             for k, x in enumerate(D.get("itens") or [], 1))
         html.append(f'<div id="doc{di}" class="doc">{corpo}</div>')
         tl.append(f'tl.fromTo("#doc{di}",{{y:{H}}},{{y:0,duration:0.5,ease:"power3.out",immediateRender:false}},{a_d:.3f});'
                   f'tl.fromTo("#doc{di}",{{y:0}},{{y:{H},duration:0.45,ease:"power2.in",immediateRender:false}},{max(a_d + 0.5, b_d - 0.45):.3f});')
-    legs_capcut = []
-    for i, g in enumerate(grupos):
-        a = words[g[0]]["s"] - de
-        b = (words[grupos[i + 1][0]]["s"] - de) if i + 1 < len(grupos) else min(words[g[-1]]["e"] + 0.3, ate) - de
-        a, b = max(a, t_ate), max(b, a + 0.2)
-        if b <= a or words[g[-1]]["e"] - de <= t_ate:
-            continue
-        if any(d_["de"] - de < b and d_["ate"] - de > a for d_ in DOCS):     # sem legenda por cima do documento
-            continue
-        pal = []
-        txt_ela = re.sub(r"\|\d", "", LEGS[i][0]).replace(" / ", " ").replace("_", " ").split() if LEGS else None
-        if txt_ela is not None and len(txt_ela) != len(g):       # ela mudou o número de palavras: o bloco inteiro de uma vez
-            g_ = []
-            w = " ".join(txt_ela)
-            w = caixa_txt(w, caixa) if caixa != "normal" else w
-            pal.append(f'<span class="mvw" data-t="{a:.3f}" data-d="{b - a:.3f}" data-n="{len(w)}" data-dest="0" '
-                       f'style="display:inline-block;position:relative"><span class="mvx" style="display:inline-block">{w}</span>{cur}</span>')
-        else:
-            g_ = g
-        for k in g_:
-            w = txt_ela[g.index(k)] if txt_ela is not None else words[k]["w"]
-            w = re.sub(r"[.,!?;:]+$", "", w) if k == g[-1] else w
-            w = caixa_txt(w, caixa) if caixa != "normal" else w
-            pal.append(f'<span class="mvw" data-t="{max(a, words[k]["s"] - de):.3f}" data-d="{words[k]["e"] - words[k]["s"]:.3f}" '
-                       f'data-n="{len(w)}" data-dest="0" style="display:inline-block;position:relative">'
-                       f'<span class="mvx" style="display:inline-block">{w}</span>{cur}</span>')
-        legs_capcut.append({"de": round(a, 3), "ate": round(b, 3), "texto": " ".join(re.sub(r"<[^>]+>", "", x_) for x_ in pal).strip(),
-                            "topo": round(topo, 1), "cx": round((esq + dir_) / 2, 1), "px": L["tamanho_px"]})
-        html.append(f'<div id="lg{i}" class="leg" style="top:{topo:.0f}px;left:{esq:.0f}px;width:{dir_ - esq:.0f}px;'
-                    f'font-size:{L["tamanho_px"]}px"><div class="lgb" data-mv-bloco="1" data-a="{a:.3f}" data-b="{b:.3f}" '
-                    f'data-fala="1">{" ".join(pal)}</div></div>')
-        tl.append(f'tl.set("#lg{i}",{{opacity:1}},{a:.3f}); tl.set("#lg{i}",{{opacity:0}},{b:.3f});')
-    leg_fonte = opc.get("fonte")
-    if leg_fonte and os.path.isfile(leg_fonte):
-        shutil.copy(leg_fonte, os.path.join(saida, "assets", "fonts", "legenda" + os.path.splitext(leg_fonte)[1]))
-        leg_face = f'@font-face {{ font-family: "Leg"; src: url("assets/fonts/legenda{os.path.splitext(leg_fonte)[1]}"); font-weight: 100 900; }}'
-    else:
-        leg_face = ""
-    mov_js = open(os.path.join(AQUI, "movimento.js"), encoding="utf-8").read() if mov else ""
-    try:      # as legendas como o vídeo mostra: o projeto do CapCut lê daqui (capcut_dados); só no vídeo de verdade
-        if os.path.abspath(saida) != os.path.abspath(os.path.join(pj, "composicao")):
-            raise OSError("prévia de fora das abas: nada grava no projeto")
-        os.makedirs(os.path.join(pj, "cache"), exist_ok=True)
-        json.dump({"legendas": legs_capcut, "lh": 1.18, "cor": opc.get("cor") or S.get("cor_texto", "#fff"),
-                   "peso": opc.get("peso") or L.get("peso", 400), "fonte": leg_fonte if leg_fonte and os.path.isfile(leg_fonte) else None},
-                  open(os.path.join(pj, "cache", "caderno_legendas.json"), "w", encoding="utf-8"), ensure_ascii=False)
-    except OSError:
-        pass
-
-    doc = f"""<!doctype html>
-<html lang="pt-BR"><head><meta charset="UTF-8" /><meta name="viewport" content="width={W}, height={H}" />
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
-<style>
-@font-face {{ font-family: "Inter"; src: url("assets/fonts/Inter-Variable.ttf"); font-weight: 100 900; }}
+    css = f"""@font-face {{ font-family: "Inter"; src: url("assets/fonts/Inter-Variable.ttf"); font-weight: 100 900; }}
 @font-face {{ font-family: "Serifa"; src: url("assets/fonts/InstrumentSerif-Italic.ttf"); font-style: italic; }}
 @font-face {{ font-family: "Mao"; src: url("assets/fonts/{mao_arq}"); }}
-{leg_face}
-body {{ margin: 0; background: {fundo}; -webkit-font-smoothing: antialiased; }}
-#root {{ position: relative; width: {W}px; height: {H}px; overflow: hidden; background: {fundo}; font-family: "Inter"; color: {tinta}; }}
-.quadro {{ position: absolute; left: 0; top: {qt}px; width: {W}px; height: {qh}px; object-fit: cover; }}
+#root {{ background: {fundo}; }}
+.rod, #janela, .doc {{ font-family: "Inter"; font-weight: 400; color: {tinta}; }}
 .rod {{ position: absolute; font-weight: 500; letter-spacing: 0.01em; }}
 #janela {{ position: absolute; left: 0; width: {W}px; overflow: hidden; z-index: 1; }}
 #lousa {{ position: absolute; left: 0; width: {W}px; height: {H}px; will-change: transform; }}
-.quadro, .rod, .estrela {{ z-index: 2; }} .leg {{ z-index: 3; }}
+.rod, .estrela {{ z-index: 2; }}
 .tit {{ position: absolute; font-weight: 400; line-height: 1.22; width: {int(0.81 * W)}px; }}
 .tit .b {{ font-weight: 700; }} .tit .i {{ font-family: "Serifa"; font-style: italic; font-size: var(--pxi); line-height: 0.8; }}
 .folha {{ position: absolute; width: {W}px; height: {H}px; }}
@@ -556,26 +425,67 @@ body {{ margin: 0; background: {fundo}; -webkit-font-smoothing: antialiased; }}
 .ch, .marcas {{ position: absolute; left: 0; top: 0; }}
 .mao {{ position: absolute; opacity: 0; font-family: "Mao"; white-space: nowrap; padding: 0.1em 0.35em 0.2em 0;
         -webkit-text-stroke: {MK.get("mao_grossura_px", 1.4)}px {tinta}; transform-origin: left center; }}
-.mao span {{ display: inline-block; }}
-.leg {{ position: absolute; text-align: center; color: {opc.get("cor") or S.get("cor_texto", "#fff")}; opacity: 0;
-       font-family: {'"Leg", ' if leg_face else ''}"Inter"; font-weight: {opc.get("peso") or L.get("peso", 400)}; line-height: 1.18; }}
-.lgb {{ position: relative; }}
-</style></head><body>
-<div id="root" data-composition-id="main" data-start="0" data-width="{W}" data-height="{H}" data-duration="{dur}">
-<video id="aroll" class="quadro" src="assets/quadro.mp4" playsinline data-has-audio="true" data-start="0" data-duration="{dur}" data-track-index="0"></video>
-{chr(10).join(html)}
-</div>
-<script>
-window.__timelines = window.__timelines || {{}};
-const tl = gsap.timeline({{paused: true}});
-tl.set({{}}, {{}}, {dur});
-{chr(10).join(tl)}
-window.MV_MODO = {json.dumps(mov or "")};
-{mov_js}
-window.__timelines["main"] = tl;
-</script></body></html>"""
-    open(os.path.join(saida, "index.html"), "w", encoding="utf-8").write(doc)
-    return saida
+.mao span {{ display: inline-block; }}"""
+    tapa = ([(0.0, float(T["ate"]))] if T and T.get("ate") else []) + [(float(D["de"]), float(D["ate"])) for D in DOCS]
+    return {"html": html, "tl": tl, "css": css, "tapa": tapa}
+
+
+def montar_base(pj):
+    """A MONTAGEM do Tutorial Caderno (config.passos_montagem, depois do som.py quando tem música): o pedaço do vídeo dela
+    que entra no quadro de cima (composicao/assets/quadro.mp4: largura toda, a cabeça perto do alto, pelo mapa do rosto;
+    só refeito quando o vídeo ou o corte mudam), as legendas do plano quando ainda não são dele (blocos de até
+    legenda.palavras_max palavras fechando na pontuação: legendas_texto.dividir com legenda.dividir = palavras, a mesma divisão do Narrado) e
+    cache/layouts.json no formato de todo estilo: o vídeo no quadro de cima sobre a cor da folha ("base"), onde o rosto
+    dela fica na tela, a folha embaixo (o que a legenda não cobre) e o centro da legenda do estilo."""
+    sys.path.insert(0, AQUI)
+    from config import Projeto
+    import json_seguro, regras, voz
+    P = Projeto(pj)
+    S, E = P.S, P.edicao()
+    C, L = S["caderno"], S["legenda"]
+    spec = E.get("caderno")
+    if not spec:
+        sys.exit("falta o esquema da folha (edicao.json -> caderno): o Claude escreve pela fala antes de montar")
+    som = P.path("composicao/assets/aroll_som.mp4")      # música escolhida (motor/som.py), senão o som do vídeo dela
+    aroll = som if os.path.isfile(som) else P.path("composicao/assets/aroll.mp4")
+    dur = round(float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", aroll],
+                                     capture_output=True, text=True).stdout), 3)
+    # o quadro dela: largura toda, a cabeça perto do alto da faixa (pelo mapa do rosto)
+    qt, qb = int(C["quadro"]["topo"] * H), int(C["quadro"]["base"] * H)
+    qh = qb - qt
+    y0 = topo_recorte(P.dir, C, 0.0, dur)
+    qv, qk = P.path("composicao/assets/quadro.mp4"), P.path("composicao/assets/quadro.chave")
+    chave = json.dumps([os.path.basename(aroll), os.path.getmtime(aroll), 0.0, dur, y0, qh])
+    if not (os.path.isfile(qv) and os.path.isfile(qk) and open(qk, encoding="utf-8").read() == chave):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", "0.0", "-t", str(dur), "-i", aroll,
+                        "-vf", f"crop={W}:{qh}:0:{y0}", "-c:v", "libx264", "-crf", "16", "-preset", "veryfast",
+                        "-c:a", "aac", qv], check=True)
+        open(qk, "w", encoding="utf-8").write(chave)
+    # as legendas: as que já são do caderno ficam (ela pode ter mudado o texto no Ajuste fino; tirar e mover ajustam os
+    # números das palavras); a 1ª vez, ou se não batem mais com a fala, em blocos de até legenda.palavras_max palavras
+    W_ = voz.alinhar(P, json.load(open(P.path("transcricao/aroll.words.json"), encoding="utf-8")))
+    t_ate = (spec.get("titulo") or {}).get("ate", 0)
+    legs = E.get("legendas") if "legendas_caderno" in E else None
+    if not legs or any(not (0 <= l_[1] <= l_[2] < len(W_)) for l_ in legs):
+        legs = [[re.sub(r"[.,!?;:]+(\s|$)", r"\1", " ".join(W_[k]["w"] for k in range(i, j + 1))).strip(), i, j]
+                for _, i, j in __import__("legendas_texto").dividir(W_, L) if W_[j]["e"] > t_ate]
+    with json_seguro.editar(P.path("edicao.json")) as e:
+        e["duracao"], e["legendas"], e["legendas_caderno"] = dur, legs, "1"
+    # onde o rosto dela fica na tela: o do mapa do rosto, no quadro de cima
+    from config import mapa_do_rosto
+    _r = __import__("config").rosto_no_trecho(mapa_do_rosto(P.dir), 0, dur, modo="meio", folga=0, perto_se_vazio=False,
+                                              ate_aberto=True)     # a conta única do rosto no trecho
+    tela_y = lambda v: round(min(qb, max(qt, v * H - y0 + qt)) / H, 4)
+    rosto = [round(_r[0], 4), tela_y(_r[1]), round(_r[2], 4), tela_y(_r[3])] if _r else None
+    lh = L["tamanho_px"] * 1.18
+    topo_leg = max(qt + 8, min(qb - lh - 6, L["posicao"] * H))      # na base do quadro dela
+    jan_b = int(C["moldura"]["rodape_y"][0] * H) - int(C.get("lousa", {}).get("folga_rodape_px", 16))
+    json.dump({"base": {"arquivo": "quadro.mp4", "caixa": [0, round(qt / H, 4), 1, round(qb / H, 4)], "fundo": C["fundo"]},
+               "trechos": [{"de": 0.0, "ate": dur, "layout": "B1", "rosto_tela": rosto, "midias_tela": [[0, round(qb / H, 4), 1, round(jan_b / H, 4)]],
+                            "legenda_centro": round((topo_leg + lh / 2) / H, 4),
+                            "camadas": [{"tipo": "pessoa", "janela_ini": [0, 0, 1], "janela_fim": [0, 0, 1], "pb": False}]}],
+               "avisos": []}, open(P.path("cache/layouts.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    return qv
 
 
 def lugares_lousa(folhas, t_titulo, fim, cfg=None):
@@ -676,33 +586,26 @@ def momentos(spec, dur):
     return sorted(out + vazios)
 
 
-def capcut_dados(pj):
-    """o que o projeto do CapCut lê no modo caderno (só no clique do botão: gerar.py com VE_CAPCUT=1):
-    - o vídeo-base: a faixa dela (quadro.mp4) no lugar do quadro de cima, num fundo da cor da folha;
-    - cada momento (título, folha, folha vazia, documento, final) como uma imagem da tela inteira no fim do tempo dela,
-      já com as marcas desenhadas e com a janela do quadro transparente (o documento cobre tudo);
-    - a legenda como texto do CapCut, no lugar e na fonte do vídeo.
-    Grava cache/capcut_camadas.json e cache/capcut_textos.json (o formato do capcut_antigo.py)."""
+def capcut_extras(P):
+    """o que a folha põe no projeto do CapCut (só no clique do botão: a composição de todo estilo com VE_CAPCUT=1): cada
+    momento (título, folha, folha vazia, documento, final) como uma imagem da tela inteira no fim do tempo dela, já com as
+    marcas desenhadas e com a janela do quadro transparente (o documento cobre tudo). O vídeo dela no quadro de cima e a
+    legenda vão pela rota de todo estilo (motor/capcut.py: layouts.json -> base; textos.json). Devolve (extras, avisos)."""
     sys.path.insert(0, AQUI)
-    from config import Projeto, hyperframes
+    from config import hyperframes
     from PIL import Image
-    import capcut_antigo as ca
-    P = Projeto(pj)
-    E, S = P.edicao(), P.S
-    C, spec, dur = S["caderno"], E.get("caderno") or {}, float(E["duracao"])
+    import regras
+    import textos_medidos as ca
+    E, C = P.edicao(), P.S["caderno"]
+    spec, dur = E.get("caderno") or {}, float(E["duracao"])
     comp = P.path("composicao")
     qt, qb = int(C["quadro"]["topo"] * H), int(C["quadro"]["base"] * H)
-    base = os.path.join(comp, "assets", "aroll_caderno.mp4")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(comp, "assets", "quadro.mp4"),
-                    "-f", "lavfi", "-i", f"color=c={C['fundo']}:s={W}x{H}:r=30", "-filter_complex",
-                    f"[1][0]overlay=0:{qt}:shortest=1[v]", "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-crf", "18",
-                    "-preset", "veryfast", "-c:a", "copy", base], check=True)
     # as imagens: a composição sem o vídeo e sem a legenda, fotografada no fim de cada momento
     tmp = P.path("cache", "capcut_caderno")
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp)
     h_ = open(os.path.join(comp, "index.html"), encoding="utf-8").read()
-    h_ = h_.replace("</style>", ".leg, #aroll { visibility: hidden !important; }\n</style>", 1)
+    h_ = h_.replace("</style>", ".cap, #cam { visibility: hidden !important; }\n</style>", 1)
     open(os.path.join(tmp, "index.html"), "w", encoding="utf-8").write(h_)
     os.symlink(os.path.join(comp, "assets"), os.path.join(tmp, "assets"))
     mom = momentos(spec, dur)
@@ -710,87 +613,20 @@ def capcut_dados(pj):
               for a, b, t_, _ in mom]
     subprocess.run([*hyperframes(), "snapshot", "--at", ",".join(map(str, tempos)), "--no-end", "--describe", "false",
                     "-o", os.path.join(tmp, "q"), "--timeout", "30000"], cwd=tmp, check=True, capture_output=True)
-    import regras
     fotos = regras.ordem_quadros([f for f in os.listdir(os.path.join(tmp, "q")) if f.startswith("frame-")])
     os.makedirs(os.path.join(comp, "assets", "img"), exist_ok=True)
-    extras, avisos = [], ["a lousa troca de folha sem deslizar no CapCut, e os círculos, sublinhados e palavras à mão "
-                          "aparecem já desenhados (cada folha é uma imagem)"]
+    extras = []
     for k, ((a, b, t_, _), f) in enumerate(zip(mom, fotos)):
         im = Image.open(os.path.join(tmp, "q", f)).convert("RGBA").resize((W, H))
         if not t_.startswith("Documento"):          # a janela do quadro dela fica transparente (o vídeo-base aparece)
-            buraco = Image.new("RGBA", (W, qb - qt), (0, 0, 0, 0))
-            im.paste(buraco, (0, qt))
+            im.paste(Image.new("RGBA", (W, qb - qt), (0, 0, 0, 0)), (0, qt))
         arq = f"img/caderno-{k:02d}.png"
         im.save(os.path.join(comp, "assets", arq))
         extras.append({"de": round(a, 3), "ate": round(b, 3), "camada": ca.midia(arq, (0, 0, W, H))})
     shutil.rmtree(tmp, ignore_errors=True)
-    # a legenda
-    LJ = _json(P.path("cache", "caderno_legendas.json"))
-    fonte_arq = LJ.get("fonte") or os.path.join(P.padrao_dir, "fontes", "Inter-Variable.ttf")
-    ca.PASTA_FONTES = P.path("cache", "fontes")
-    os.makedirs(ca.PASTA_FONTES, exist_ok=True)
-    textos = []
-    for x in LJ.get("legendas") or []:
-        f = ca.fonte(fonte_arq, x["px"], LJ.get("peso"))
-        pal = ca.bloco([x["texto"]], f, x["px"], LJ.get("lh", 1.18), 0, x["cx"], x["topo"], LJ.get("cor", "#ffffff"))
-        fs_ = [p.pop("_f", None) for p in pal]
-        textos.append({"tipo": "legenda", "de": x["de"], "ate": x["ate"], "palavras": pal, "fonte": next((v for v in fs_ if v), None)})
-    if P.p.get("movimento") in ("suave", "palavra", "maquina"):
-        avisos.append("o movimento da legenda não vai pro CapCut (ela aparece e some)")
-    json.dump({"trechos": [{"de": 0.0, "camadas": [{"tipo": "pessoa", "janela_ini": [0, 0, 1], "janela_fim": [0, 0, 1], "pb": False}]}],
-               "extras": extras, "video_base": os.path.basename(base), "avisos": avisos, "audio": {}},
-              open(P.path("cache", "capcut_camadas.json"), "w", encoding="utf-8"), ensure_ascii=False)
-    json.dump({"fonte": fonte_arq, "textos": textos}, open(P.path("cache", "capcut_textos.json"), "w", encoding="utf-8"),
-              ensure_ascii=False)
-    return len(extras), len(textos)
-
-
-def gerar_projeto(pj):
-    """o vídeo de verdade (chamado pelo gerar.py no estilo de modo caderno): o esquema que o Claude escreveu em
-    edicao.json -> "caderno" ({"assunto", "titulo", "folhas"}, formato no PLAYBOOK do estilo) vira composicao/index.html.
-    Grava também a duração e as legendas ([texto, i, j]) que o storyboard, a conferência e o Ajuste fino leem."""
-    sys.path.insert(0, AQUI)
-    from config import Projeto
-    import voz
-    P = Projeto(pj)
-    E = P.edicao()
-    spec = E.get("caderno")
-    if not spec:
-        sys.exit("falta o esquema da folha (edicao.json -> caderno): o Claude escreve pela fala antes de montar")
-    W_ = json.load(open(P.path("transcricao/aroll.words.json"), encoding="utf-8"))
-    W_ = voz.alinhar(P, W_)                    # legenda nunca antes da fala
-    som = P.path("composicao/assets/aroll_som.mp4")      # música escolhida (motor/som.py), senão o som do vídeo dela
-    opc = {"fonte": P.fonte_video()[0], "peso": (P.S.get("legenda") or {}).get("peso") or P.S["fonte"].get("peso"),
-           "cor": P.cores_video()["texto"], "caixa": P.p.get("fonte_caixa"), "desloca": P.p.get("legenda_desloca"),
-           "mov": P.p.get("movimento"), "som": som if os.path.isfile(som) else None}
-    aroll = P.path("composicao/assets/aroll.mp4")
-    dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", aroll],
-                               capture_output=True, text=True).stdout)
-    t_ate = (spec.get("titulo") or {}).get("ate", 0)
-    # as legendas: as que o caderno já fez ficam (ela pode ter mudado o texto no Ajuste fino; tirar e mover ajustam os
-    # números das palavras); a 1ª vez, ou se não batem mais com a fala, o motor divide em blocos de até 3 palavras
-    E0 = P.edicao()
-    legs = E0.get("legendas") if "legendas_caderno" in E0 else None
-    if not legs or any(not (0 <= l_[1] <= l_[2] < len(W_)) for l_ in legs):
-        legs = [[_texto_bloco(W_, b_), b_[0], b_[-1]] for b_ in _grupos(W_, 0, dur, P.S["legenda"].get("palavras_max", 3))
-                if W_[b_[-1]]["e"] > t_ate]
-    opc["legendas"] = legs
-    assin = "1"
-    montar(P.dir, spec, P.path("composicao"), 0.0, None, P.S, W_, P.padrao_dir, opc)
-    h_ = open(P.path("composicao/index.html"), encoding="utf-8").read()
-    dur = float(re.search(r'data-duration="([\d.]+)"', h_).group(1))
-    sys.path.insert(0, AQUI)
-    import json_seguro
-    with json_seguro.editar(P.path("edicao.json")) as e:
-        e["duracao"], e["legendas"], e["legendas_caderno"] = dur, legs, assin
-    return P.path("composicao/index.html")
+    return extras, ["a lousa troca de folha sem deslizar no CapCut, e os círculos, sublinhados e palavras à mão "
+                    "aparecem já desenhados (cada folha é uma imagem)"]
 
 
 if __name__ == "__main__":
-    a = sys.argv[1:]
-    if len(a) == 1:
-        print(gerar_projeto(a[0]))
-        sys.exit(0)
-    de = float(a[a.index("--de") + 1]) if "--de" in a else 0.0
-    ate = float(a[a.index("--ate") + 1]) if "--ate" in a else None
-    print(montar(a[0], _json(a[1]), a[2], de, ate))
+    print(montar_base(sys.argv[1]))

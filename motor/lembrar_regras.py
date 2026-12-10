@@ -96,6 +96,21 @@ def cliente_sempre(raiz=RAIZ, limite=6000):
     return t[i:j if j > 0 else len(t)].strip()[:limite]
 
 
+def preferencias_marcas(raiz=RAIZ, limite=1500):
+    """os gostos de edição de cada marca (marcas/<marca>/preferencias.md, 2026-12-09, decisão dela: os gostos moram na marca,
+    nunca na memória do Claude): o motor/inicio.py põe no começo de toda conversa. Vazio sem nenhum arquivo."""
+    out = []
+    base = os.path.join(raiz, "marcas")
+    for m in sorted(os.listdir(base)) if os.path.isdir(base) else []:
+        f = os.path.join(base, m, "preferencias.md")
+        if not os.path.isfile(f):
+            continue
+        t = "\n".join(l for l in open(f, encoding="utf-8").read().splitlines() if l.strip() and not l.startswith("#")).strip()
+        if t:
+            out.append(f"Marca {m}:\n{t[:limite]}")
+    return "\n".join(out)
+
+
 def arquivos_da_area(a):
     """o destilado da área: um arquivo ou uma lista (área grande, como a aba Escolhas, 2026-11-21)."""
     v = a.get("arquivo")

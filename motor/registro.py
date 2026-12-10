@@ -181,8 +181,11 @@ def iniciar(nome, padrao, marca, outras=()):
 
 def etapa(slug, nova, **extra):
     r = carregar()
-    v = next(x for x in r["videos"] if x["slug"].lower() == slug.lower())   # a pasta pode vir com outra caixa (C0290 × c0290)
+    v = next((x for x in r["videos"] if x["slug"].lower() == slug.lower()), None)   # a pasta pode vir com outra caixa (C0290 × c0290)
+    if v is None:       # vídeo fora da lista (uma cópia de teste): nada a marcar (2026-12-09, a entrega avisava "StopIteration")
+        return False
     v["etapa"] = nova; v.update(extra); salvar(r)
+    return True
 
 
 if __name__ == "__main__":
@@ -192,7 +195,7 @@ if __name__ == "__main__":
     elif a and a[0] == "copiar":
         print(json.dumps(copiar(a[1]), ensure_ascii=False))
     elif a and a[0] == "etapa":
-        etapa(a[1], a[2]); print("ok")
+        print("ok" if etapa(a[1], a[2]) else "vídeo fora da lista: nada marcado")
     else:
         linhas, sumidos = situacao()
         if "--json" in a:

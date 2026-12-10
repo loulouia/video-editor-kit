@@ -16,8 +16,14 @@ Trava automática da pasta da autora: toda mudança no sistema (motor, páginas 
     Cada registro vira uma linha em motor/HISTORICO-DE-AJUSTES.md (data, o que mudou, arquivos), que fica no projeto.
   - Só vale na pasta da autora (motor/estilos.py autora): nas clientes o pacote chega já conferido.
 
+ENXUTO (Amanda, 2026-12-03: "história só pras minhas decisões; teste de uso real no lugar do teste de frase"):
+  - DECISÃO DELA (o que o editor faz ou mostra mudou porque ela pediu) → a regra na área + uma linha de história + o teste.
+  - CONSERTO sem decisão nova (defeito, código repetido, limpeza) → só o teste: `--conserto "o que foi consertado"`
+    (nenhuma regra nova; regra nunca descreve o código).
+  - O teste conta em motor/testar.py ou nos testes de uso real (motor/testar_uso.py).
+
 Uso: python motor/conferir_regras.py               (lista o que está pendente)
-     python motor/conferir_regras.py --ok "resumo" [--sem-regra "porquê"] [--sem-teste "porquê"]
+     python motor/conferir_regras.py --ok "resumo" [--conserto "o quê"] [--sem-regra "porquê"] [--sem-teste "porquê"]
      python motor/conferir_regras.py --hook         (o hook Stop do .claude/settings.json)
      python motor/conferir_regras.py --inicio       (linha pro começo da sessão; vazio se nada pendente)
 """
@@ -37,8 +43,6 @@ def _rel(f):
 def sistema():
     fs = [f for e in ("py", "html", "js", "json", "css") for f in glob.glob(os.path.join(AQUI, f"*.{e}"))
           if os.path.basename(f) not in FORA]
-    # a cópia da legenda do caminho sem estilo (motor/legenda_livre.py, 2026-11-19): adaptação nela também é ajuste do sistema
-    fs += [f for e in ("py", "js", "diff") for f in glob.glob(os.path.join(AQUI, "livre", f"*.{e}"))]
     fs += glob.glob(os.path.join(RAIZ, ".claude", "skills", "*", "SKILL.md"))
     fs += [os.path.join(RAIZ, ".claude", "settings.json")]
     fs += glob.glob(os.path.join(RAIZ, "padroes", "*", "padrao.json"))
@@ -54,6 +58,7 @@ def regras():
 
 
 TESTE = "motor/testar.py"
+TESTE_USO = "motor/testar_uso.py"      # os testes de uso real (montagem e página), só na pasta da autora
 
 
 def impressao(rel):
@@ -88,28 +93,29 @@ def pendentes(L=None):
         return [], [], False
     I = L.get("arquivos", {})
     mud = [f for f in sistema() if I.get(f) != impressao(f)]
-    mud += [f for f in I if f not in set(sistema()) | set(regras()) | {TESTE} and os.path.basename(f) != "testar.py"
+    mud += [f for f in I if f not in set(sistema()) | set(regras()) | {TESTE, TESTE_USO} and os.path.basename(f) != "testar.py"
             and not os.path.exists(os.path.join(RAIZ, f))]          # apagado também conta
     reg = [f for f in regras() if I.get(f) != impressao(f)]
-    return sorted(set(mud)), reg, I.get(TESTE) != impressao(TESTE)
+    return sorted(set(mud)), reg, I.get(TESTE) != impressao(TESTE) or I.get(TESTE_USO) != impressao(TESTE_USO)
 
 
-def registrar(resumo, sem_regra=None, sem_teste=None, primeira=False):
+def registrar(resumo, sem_regra=None, sem_teste=None, primeira=False, conserto=None):
+    sem_regra = sem_regra or (f"conserto: {conserto}" if conserto else None)    # conserto não pede regra nova
     L = _ledger()
     mud, reg, tst = pendentes(L) if L else (sistema(), regras(), True)
     if not primeira:
         if not mud and not reg and not tst:
             return "nada pendente"
         if mud and not reg and not sem_regra:
-            raise SystemExit("RECUSADO: o sistema mudou e nenhuma regra foi escrita (CLAUDE.md, skill, PLAYBOOK ou LEIA-ME). "
-                             "Escreva a regra com a data e as palavras dela. Só sem regra: --sem-regra \"porquê\".\n  "
+            raise SystemExit("RECUSADO: o sistema mudou e nenhuma regra foi escrita. Se foi DECISÃO DELA, escreva a regra na "
+                             "área com a data e as palavras dela. Se foi CONSERTO sem decisão nova: --conserto \"o quê\".\n  "
                              + "\n  ".join(mud))
         if mud and not tst and not sem_teste:
-            raise SystemExit("RECUSADO: o sistema mudou e o motor/testar.py não ganhou teste. Toda regra nova ou erro "
-                             "corrigido ganha um teste no mesmo passo. Só sem teste: --sem-teste \"porquê\".\n  "
+            raise SystemExit("RECUSADO: o sistema mudou e nenhum teste mudou (motor/testar.py ou motor/testar_uso.py). Toda "
+                             "decisão nova ou conserto ganha um teste de uso real no mesmo passo. Só sem teste: --sem-teste \"porquê\".\n  "
                              + "\n  ".join(mud))
     novo = {"quando": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
-            "arquivos": {f: impressao(f) for f in sistema() + regras() + [TESTE]}}
+            "arquivos": {f: impressao(f) for f in sistema() + regras() + [TESTE, TESTE_USO]}}
     with open(LEDGER + ".parte", "w", encoding="utf-8") as fh:
         json.dump(novo, fh, ensure_ascii=False, indent=0, sort_keys=True)
     os.replace(LEDGER + ".parte", LEDGER)
@@ -145,9 +151,9 @@ def lembrete_comercial(mudados):
 def texto_pendente(mud, reg, tst):
     falta = []
     if not reg:
-        falta.append("a REGRA (CLAUDE.md, skill, PLAYBOOK ou LEIA-ME, com a data e as palavras dela)")
+        falta.append("a REGRA, se foi decisão dela (conserto sem decisão nova: --conserto)")
     if not tst:
-        falta.append("o TESTE no motor/testar.py")
+        falta.append("o TESTE de uso real (motor/testar.py ou motor/testar_uso.py)")
     return ("[regras] ATENÇÃO: o sistema mudou e ainda não foi formalizado: " + ", ".join(mud[:12])
             + (f" (+{len(mud) - 12})" if len(mud) > 12 else "") + ". "
             + (("Falta " + " e ".join(falta) + ". ") if falta else "")
@@ -183,7 +189,7 @@ if __name__ == "__main__":
     if "--ok" in a:
         i = a.index("--ok")
         opc = lambda k: a[a.index(k) + 1] if k in a else None
-        print(registrar(a[i + 1], opc("--sem-regra"), opc("--sem-teste"), primeira="--primeira" in a))
+        print(registrar(a[i + 1], opc("--sem-regra"), opc("--sem-teste"), primeira="--primeira" in a, conserto=opc("--conserto")))
         sys.exit(0)
     mud, reg, tst = pendentes()
     if _ledger() is None:

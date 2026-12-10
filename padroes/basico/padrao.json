@@ -7,15 +7,16 @@
     "arquivo": "fontes/InstrumentSerif-Italic.ttf",
     "peso": 400
   },
-  "fonte_regular": {
+  "_fonte_regular": {
     "arquivo": "fontes/InstrumentSerif-Regular.ttf",
     "peso": 400
   },
   "cor_texto": "#fff",
   "tela": {
     "folga_rosto": 0.02,
-    "sobreposicao_rosto": 0.06,
-    "_sobreposicao": "Sobreposição leve (decisão da Amanda, medida no IMG_4802): quando o bloco não cabe abaixo do queixo, a legenda pode cobrir até 6% da altura do rosto acima do queixo — metade da distância boca→queixo (12–15% do rosto). Nunca chega na boca. Se nem assim couber, o bloco é dividido."
+    "_sobreposicao": "Sobreposição leve (decisão da Amanda, medida no IMG_4802): quando o bloco não cabe abaixo do queixo, a legenda pode cobrir até 6% da altura do rosto acima do queixo — metade da distância boca→queixo (12–15% do rosto). Nunca chega na boca. Se nem assim couber, o bloco é dividido.",
+    "_sobreposicao_rosto_antigo": 0.06,
+    "_sobreposicao_rosto_nota": "nada cobre o rosto em todo estilo (a legenda única, 2026-12-04): o texto nunca cobre a pontinha do queixo; valor sem leitor (pente fino 2, 2026-12-05)"
   },
   "logo": {
     "topo": "14%",
@@ -26,6 +27,7 @@
     "padrao": false
   },
   "titulo": {
+    "forma": "bloco",
     "posicao": 0.35,
     "altura": 0.08,
     "tamanho_px": 52,
@@ -36,7 +38,6 @@
   },
   "legenda": {
     "posicao": 0.65,
-    "posicao_fundo_mesclado": 0.72,
     "altura": 0.0382,
     "tamanho_px": 84,
     "_tamanho": "84 px (Amanda, 2026-11-14: −15% dos 99 px do kit, escolhido numa simulação lado a lado com o C0286; o destaque acompanha pela escala 1,94× = 163 px; altura 0,045 → 0,0382 na mesma proporção)",
@@ -44,80 +45,27 @@
     "espacamento": "-0.03em",
     "sombra": "0 2px 10px rgba(0,0,0,.45)",
     "fim_extra_s": 0.3,
-    "caracteres_por_linha": 22,
-    "linhas_max": 3,
-    "equilibrar_linhas": false,
-    "palavras_max": 9,
-    "maiusculas": false,
+    "caixa": "normal",
     "italico": true,
-    "prender_ligacao": true,
-    "palavras_por_linha": 3,
-    "palavra_por_palavra": {
-      "entrada": {
-        "duracao": 0.25,
-        "desfoque_px": 10
-      },
-      "saida": {
-        "duracao": 0.18,
-        "desfoque_px": 8
-      }
-    },
-    "destaque": {
-      "escala": 1.94,
-      "intervalo_max_s": 4.0,
-      "intervalo_min_s": 2.5,
-      "alternar_sozinha": true,
-      "ate_palavras": 2,
-      "escala_min": 1.4
-    },
+    "_prender_ligacao": true,
     "glow": "0 0 4px rgba(255,255,255,.9), 0 0 12px rgba(255,255,255,.65), 0 0 26px rgba(255,255,255,.4)",
-    "altura_x": 0.516,
-    "folga_linhas": 0.65,
     "entrelinha": 1.0,
-    "espaco_palavras": 0.2,
-    "folga_minima": 0.06,
+    "_espaco_palavras": 0.2,
+    "_folga_minima": 0.06,
     "estilo_padrao": "blocos3",
-    "variacoes": {
-      "blocos3": {
-        "linhas_max": 3,
-        "palavras_por_linha": 3,
-        "palavras_max": 9,
-        "linha_inteira": false,
-        "_sobre": "Blocos de até 3 linhas (linha pequena / destaque grande / linha pequena), palavra por palavra.",
-        "texto": "Blocos com 3 linhas",
-        "explica": "a palavra de destaque grande no meio, palavra por palavra"
-      },
-      "blocos2": {
-        "linhas_max": 2,
-        "palavras_por_linha": 3,
-        "palavras_max": 6,
-        "linha_inteira": false,
-        "_sobre": "Blocos de até 2 linhas, palavra por palavra, com os mesmos destaques.",
-        "texto": "Blocos com 2 linhas",
-        "explica": "igual, com no máximo 2 linhas"
-      },
-      "simples": {
-        "linhas_max": 1,
-        "palavras_por_linha": 3,
-        "palavras_max": 3,
-        "_sobre": "Uma linha por vez, até 3 palavras, que aparece INTEIRA quando a primeira palavra é falada; mesmos destaques (o destaque sozinho ocupa a tela só com ele).",
-        "linha_inteira": true,
-        "texto": "Simples",
-        "explica": "1 linha por vez, até 3 palavras, aparece inteira"
-      }
-    },
     "estilos_apelidos": {
-      "blocos": "blocos3"
+      "blocos": "blocos3",
+      "simples": "linha"
     },
-    "ultima_palavra_min_s": 0.4,
     "sincronia": "tom",
-    "_sincronia": "palavra entra junto com a voz pelo detector de tom (motor/sincronizar.py); o acerto pelo volume (voz.alinhar) não roda por cima"
+    "_sincronia": "palavra entra junto com a voz pelo detector de tom (motor/sincronizar.py); o acerto pelo volume (voz.alinhar) não roda por cima",
+    "_posicao_fundo_mesclado": 0.72,
+    "_estilo_da_legenda": "Estilo da legenda: a lista única do editor (config.LEGENDA_OPCOES: Frase curta, Uma linha, Blocos com 2 e com 3 linhas), igual em todo estilo; aqui só a que vem marcada (estilo_padrao), as medidas deste estilo pros blocos (blocos) e os nomes antigos (estilos_apelidos). Amanda, 2026-12-05: \"Uma lista só\"."
   },
   "palavras_chave": {
     "caixa": "normal",
     "_caixa": "palavras grandes como foram faladas, igual à legenda (Amanda, 2026-11-29: em maiúsculas ficava bizarro); a escolha dela nos Detalhes da fonte vale por cima",
     "posicao": 0.5,
-    "posicao_fundo_mesclado": 0.6,
     "pequena_px": 40,
     "espacamento_pequena": "-0.02em",
     "principal_min_px": 90,
@@ -137,8 +85,11 @@
     "saida": {
       "duracao": 0.16,
       "desfoque_px": 8
-    }
+    },
+    "_posicao_fundo_mesclado": 0.6
   },
+  "jeito_imagem_nova": "CARD",
+  "_jeito_imagem_nova": "o jeito de mostrar da opção que ela escolhe num momento em que só fala, no Ajuste fino (config.jeito_imagem_nova, 2026-12-04): o Cartão do estilo",
   "cards": {
     "posicao": 0.47,
     "raio_px": 16,
@@ -154,21 +105,8 @@
       "duracao": 0.2,
       "escala_inicial": 0.95
     },
-    "tela_cheia_ajuste": "cover",
+    "_tela_cheia_ajuste": "cover",
     "tela_cheia_base": 0.55
-  },
-  "fundo_mesclado": {
-    "altura_imagem": 0.64,
-    "degrade_de": 0.56,
-    "cabeca_alvo": 0.46,
-    "deslocamento_max": 0.3,
-    "transicao": "corte seco",
-    "zoom_lento": 1.04,
-    "posicao_vertical_imagem": 0.3
-  },
-  "zoom": {
-    "escala": 1.08,
-    "origem": "50% 38%"
   },
   "aceleracao": {
     "padrao": 1.0,
@@ -176,7 +114,7 @@
     "max": 1.0,
     "alvo_palavras_s": 3.5,
     "_opcional": "Só se o usuário pedir: de 1,05× a 1,15×, mirando ~3,5 palavras/s.",
-    "opcional": {
+    "_opcional_valores": {
       "min": 1.05,
       "max": 1.15,
       "alvo_palavras_s": 3.5
@@ -206,20 +144,26 @@
     "_sobre": "limite do motor/respiros.py (todo padrão): igual ao corte do basico, 0,2 s; pausa intencional só quando pedida (projeto.json -> cortes_config.manter)"
   },
   "recursos": {
+    "_tabela": 2,
+    "_sobre": "Tabela única de recursos (Amanda, 2026-12-03: \"Todos os estilos têm que ter as mesmas features\"): os mesmos nomes em todo estilo; true = sempre, \"opcional\" = ela escolhe nas Escolhas, false = este estilo ainda não tem. Lida pelo config.recurso().",
     "titulo": "opcional",
-    "legendas": true,
-    "palavras_chave": "opcional",
-    "efeito_negativo": false,
-    "texto_atras": false,
-    "fundo_mesclado": false,
-    "cards": "opcional",
-    "zoom_jump_cut": true,
-    "logo": "opcional",
-    "aceleracao": "opcional",
+    "titulo_caixa": false,
+    "legenda": "opcional",
+    "palavras_destaque": "opcional",
     "glow": "opcional",
-    "destaques_legenda": true,
-    "tela_cheia_se_nao_couber": true,
-    "estilo_legenda": "opcional"
+    "negativo": "opcional",
+    "flash_branco": "opcional",
+    "final_preto": "opcional",
+    "texto_atras": false,
+    "logo": "opcional",
+    "efeitos": true,
+    "midias": true,
+    "zoom": true,
+    "colagem": false,
+    "tela_cor": false,
+    "perfil": false,
+    "tela_verde": "opcional",
+    "efeitos_sonoros": true
   },
   "capa": {
     "_sobre": "Capa do post (motor/post.py; decisão da Amanda, 2026-11-10): ela escolhe o quadro (12 candidatos do vídeo gravado) e a cor da caixa (branca ou preta) na aba Entrega; título do gancho no meio da tela, com a fonte \"Classic\" do Instagram (Instagram Sans — procurada nas fontes instaladas, nunca vai no pacote; sem ela, a fonte do padrão), em caixas arredondadas por linha como o texto com fundo do Instagram; nunca em cima do rosto e dentro do recorte 4:5 do perfil (zona_4x5).",
@@ -236,7 +180,7 @@
     "entrelinha": 1.22,
     "folga_px": 16,
     "raio_fator": 0.32,
-    "maiusculas": false,
+    "caixa": "normal",
     "cores": {
       "branca": {
         "fundo": "#FFFFFF",
@@ -306,28 +250,6 @@
       }
     ]
   },
-  "opcionais_escolha": [
-    {
-      "id": "glow",
-      "texto": "Glow na legenda",
-      "explica": "um brilho branco leve em volta das letras"
-    },
-    {
-      "id": "palavras_chave",
-      "texto": "Palavras-chave",
-      "explica": "palavras grandes na tela nos momentos fortes"
-    }
-  ],
-  "textos": {
-    "gancho": {
-      "px": 52,
-      "topo": 35.0,
-      "entrelinha": 1.1,
-      "espacamento": 0,
-      "peso": 400,
-      "_sobre": "medidas do título do começo pra prévia da aba Escolhas (as mesmas do vídeo: padrao.json -> titulo; o gerar.py lê o \"titulo\")"
-    }
-  },
   "apresentacao": {
     "nome": "Elegante",
     "resumo": "legenda em letra fina que entra palavra por palavra, junto com a sua voz",
@@ -335,5 +257,15 @@
     "jeito_amostra": "CARD",
     "_sobre": "como o estilo aparece pra pessoa na aba Escolhas (motor/estilo_info.py; Amanda, 2026-11-18): nome e resumo pelo resultado, a legenda em poucas palavras e o jeito de mostrar da prévia do celular",
     "foto_na_miniatura": false
+  },
+  "_fundo_mesclado": {
+    "altura_imagem": 0.64,
+    "degrade_de": 0.56,
+    "cabeca_alvo": 0.46,
+    "deslocamento_max": 0.3,
+    "_transicao": "corte seco",
+    "zoom_lento": 1.04,
+    "posicao_vertical_imagem": 0.3,
+    "_nota": "o fundo mesclado antigo virou o jeito Topo mesclado (2026-12-05): os valores do jeito estão em motor/layouts_universais.json, iguais em todo estilo"
   }
 }

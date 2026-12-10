@@ -112,7 +112,7 @@ def fazer(P, pid, base, saida, palavras):
     pr.stdin.close()
     pr.wait()
     os.replace(saida + ".parte.mp4", saida)
-    # o papel amassadinho por cima (a página põe em soft-light e troca no ritmo do padrão, como o gerar_narrado.py)
+    # o papel amassadinho por cima (a página põe em soft-light e troca no ritmo do padrão, como a composição)
     PA = S.get("papel")
     if PA:
         for k in range(int(PA.get("variacoes", 4))):

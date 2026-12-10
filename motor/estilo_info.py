@@ -15,7 +15,7 @@ import glob, json, os, sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
-from config import RAIZ, layouts_de, niveis_zoom, tem_layouts_proprios  # noqa: E402
+from config import RAIZ, layouts_de, niveis_zoom, zoom_regras  # noqa: E402
 
 
 def _jeito(S, cod):
@@ -40,13 +40,11 @@ def marcas(S):
     caderno = S.get("modo") == "caderno"
     out = ["só a sua voz" if narrado else "você no quadro de cima" if caderno else "você aparece falando"]
     out.append("imagens o tempo todo" if narrado else "esquema desenhado na folha" if caderno
-               else "muitas fotos e vídeos" if tem_layouts_proprios(S) else "fotos em cartão")
+               else "fotos em cartão" if (A.get("jeito_amostra") or "CARD") == "CARD" else "muitas fotos e vídeos")
     if caderno:
         out.append("círculos e notas à mão")
     if not narrado and not caderno:
-        zm = ((S.get("ritmo") or {}).get("zooms") or {})
-        esc = (S.get("zoom") or {}).get("escala")
-        out.append("zoom nos cortes" if zm else "zoom leve" if isinstance(esc, (int, float)) and esc > 1.001 else "sem zoom")
+        out.append("zoom nos cortes" if zoom_regras(S) else "sem zoom")      # o zoom do editor, igual em todo estilo
     ac = S.get("aceleracao") or {}
     if ac.get("padrao") is not None and abs(float(ac["padrao"]) - 1) < 0.01:
         out.append("fala no ritmo natural")
@@ -64,7 +62,7 @@ def apresentacao(pid, S):
     mc = marcas(S)
     amostra = None
     if S.get("modo") not in ("narrado", "caderno"):
-        cod = A.get("jeito_amostra") or ("CARD" if not tem_layouts_proprios(S) else None)
+        cod = A.get("jeito_amostra") or "CARD"
         j = _jeito(S, cod) if cod else None
         if not j:          # o primeiro jeito com imagem que não seja tela inteira
             for e in (layouts_de(S).get("insercao") or []):
@@ -72,14 +70,14 @@ def apresentacao(pid, S):
                 if j and not j["cheia"]:
                     break
         nz = niveis_zoom(S)
-        zm = ((S.get("ritmo") or {}).get("zooms") or {})
         leg = S.get("legenda") or {}
-        bases = ((S.get("layouts") or {}).get("bases") or [{}]) if tem_layouts_proprios(S) else [{}]
+        bases = layouts_de(S)["bases"]
         lc = leg.get("posicao") if leg.get("posicao") is not None else (bases[0].get("legenda_centro") or 67) / 100
-        amostra = {"zoom": nz.get("padrao") or (nz["medio"] if zm else 1.0), "jeito": j, "leg_centro": lc,
-                   "cartoes": not tem_layouts_proprios(S)}
+        # o zoom que o vídeo usa (os níveis de todo estilo, 2026-12-03: não existe mais "zoom do estilo"): o médio
+        amostra = {"zoom": nz["medio"] if zoom_regras(S) else 1.0, "jeito": j, "leg_centro": lc}
     import exemplo_estilo
     return {"nome": nome, "resumo": A.get("resumo") or ", ".join(mc[:3]), "marcas": mc, "amostra": amostra,
+            "titulo_tapa": (S.get("titulo") or {}).get("bloqueia_legenda", True) is not False,     # o título tapa a legenda (como no vídeo)
             "narrado": S.get("modo") == "narrado", "caderno": S.get("modo") == "caderno", "exemplo": exemplo_estilo.exemplo_de(pid),
             "sistema": not pid.startswith("meu-")}
 

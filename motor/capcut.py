@@ -7,8 +7,9 @@ Ela descompacta o .zip e põe a pasta dentro da pasta de projetos do CapCut (Mac
 com.lveditor.draft; Windows: %LOCALAPPDATA%\\CapCut\\User Data\\Projects\\com.lveditor.draft). O projeto aponta pras
 mídias da pasta "midias" do próprio projeto, com a marcação de pasta do CapCut (funciona em qualquer computador).
 
-O que entra, em camadas (lido do que o motor montou: cache/layouts.json -> trechos[].camadas e audio,
-cache/textos.json -> legendas, título, textos):
+O que entra, em camadas (lido do que o motor montou, o mesmo em todo estilo: cache/layouts.json -> trechos[].camadas e
+audio, cache/textos.json -> legendas, título, palavras em destaque, textos, e as camadas que não são de um corte (extras:
+a colagem do título, a caixa do topo, a logo); o Tutorial Caderno grava os dele em cache/capcut_*.json):
   - o vídeo dela cortado (aroll.mp4), um pedaço por trecho, com o zoom e o enquadramento do trecho (zoom animado =
     pontos de animação de tamanho e posição); a voz vai junto, no volume final do vídeo entregue;
   - cada foto/print na própria camada, no lugar e no tamanho do Studio, recortada, com os cantos, a sombra e a moldura
@@ -19,15 +20,17 @@ cache/textos.json -> legendas, título, textos):
     como vídeo com transparência (.mov);
   - legendas (uma linha = um texto), título do começo, etiquetas/nomes (com o fundo) e a palavra do final como TEXTO;
   - música e efeitos sonoros, cada um na sua faixa, no momento, no volume e com o sumiço suave do Studio.
-Não sai igual: o movimento do texto, as animações das imagens (ficam paradas no lugar final), o efeito negativo, o preto e branco, o "palavra a palavra" da legenda composta,
-a sombra do texto e a flutuação das fotos. Molde do formato: motor/capcut_modelo.json (CapCut do Mac). No Windows
+Não sai igual (cada um vira aviso, avisos_de_texto e os avisos de cada camada): o movimento do texto escolhido nas Escolhas
+(as palavras entram na hora certa, paradas), as animações das imagens (paradas no lugar final), o efeito negativo, o
+preto e branco, o título com a letra mais larga, a sombra do texto e a flutuação das fotos. Molde do formato: motor/capcut_modelo.json (CapCut do Mac). No Windows
 ainda não foi testado. Sem caminho pessoal: o endereço da pasta de projetos é calculado no computador de quem baixa.
 """
 import copy, glob, json, os, platform, re, shutil, subprocess, sys, tempfile, time, uuid, zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import Projeto, RAIZ
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import legenda_composta as LC       # a fonte e a medida únicas dos textos (2026-12-05, pente fino)
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 W, H, FPS = 1080, 1920, 30
@@ -95,21 +98,22 @@ def _mt(f):
     return os.path.getmtime(f) if os.path.exists(f) else 0
 
 
-def com_layouts(pd):
-    """padrão com layouts (amanda-dinamico: montar_layouts.py) ou montado pelo gerar.py (amanda, topo-livre)?"""
-    try:
-        LS = Projeto(pd).S.get("layouts")
-    except Exception:
-        return True
-    return isinstance(LS, dict) and bool(LS.get("bases") or LS.get("insercao"))
-
-
 def arquivos(pd):
-    """de onde o projeto do CapCut lê as camadas e os textos: montar_layouts.py/gerar_layouts.py (padrão com layouts) ou
-    o gerar.py dos padrões antigos (motor/capcut_antigo.py, nomes próprios pra nada mais ler)."""
-    if com_layouts(pd):
-        return os.path.join(pd, "cache", "layouts.json"), os.path.join(pd, "cache", "textos.json")
-    return os.path.join(pd, "cache", "capcut_camadas.json"), os.path.join(pd, "cache", "capcut_textos.json")
+    """de onde o projeto do CapCut lê as camadas e os textos, em todo estilo: a montagem (cache/layouts.json) e a
+    composição (cache/textos.json)."""
+    return os.path.join(pd, "cache", "layouts.json"), os.path.join(pd, "cache", "textos.json")
+
+
+def base_na_caixa(P, B):
+    """o vídeo da montagem numa caixa sobre uma cor (layouts.json -> base; o quadro de cima do Tutorial Caderno), na tela
+    inteira: o vídeo-base do CapCut. Feito só no clique, a partir do vídeo da montagem."""
+    x0, y0, x1, y1 = B["caixa"]
+    w, h = int(round((x1 - x0) * 1080 / 2) * 2), int(round((y1 - y0) * 1920 / 2) * 2)
+    src, out = P.path("composicao", "assets", B["arquivo"]), P.path("composicao", "assets", "aroll_caixa.mp4")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-f", "lavfi", "-i", f"color=c={B.get('fundo', '#000')}:s=1080x1920:r=30",
+                    "-filter_complex", f"[0:v]scale={w}:{h}[q];[1][q]overlay={int(x0 * 1080)}:{int(y0 * 1920)}:shortest=1[v]",
+                    "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-c:a", "copy", out], check=True)
+    return out
 
 
 def assinatura(pd):
@@ -147,7 +151,7 @@ def previsao(pd):
             m += 20
     except Exception:
         pass
-    if com_layouts(pd) and precisa_montar(pd):     # estilos de cartões: o clique sempre remonta o texto (segundos)
+    if precisa_montar(pd):     # a montagem velha é refeita no clique (o que não mudou pula)
         m += 20
     return f"uns {m} min"
 
@@ -162,6 +166,12 @@ def escala_para(mw, mh, largura_px):
     """o CapCut encaixa a mídia inteira na tela e depois aplica a escala: escala que deixa a mídia com largura_px."""
     caber = min(W / mw, H / mh)
     return largura_px / (mw * caber)
+
+
+def desliza_no_clip(pes):
+    """quanto o vídeo dela desce (negativo) ou sobe no CapCut pelo deslocamento da montagem (layouts.json -> pessoa ->
+    desliza_y, fração da altura da tela, pra baixo positivo): o CapCut mede a posição em meia tela, pra cima positivo."""
+    return round(-2 * float((pes or {}).get("desliza_y") or 0), 6)
 
 
 def janela_para_clip(jan):
@@ -185,6 +195,52 @@ def linhas_do_bloco(palavras):
     return linhas
 
 
+def entrada_da_palavra(t, k, de, ate, antes=0.0):
+    """o instante em que o vídeo mostra a palavra k de um bloco de legenda [de, ate) que fala t (cache/textos.json): a
+    mesma conta da composição (gerar_layouts.py). Palavra por palavra: o fade começa `antes` da fala; nas outras, a
+    primeira palavra entra com o bloco e as seguintes quando são faladas (até 0,05 s antes do fim); sem tempo, com o bloco."""
+    if t is None:
+        return de
+    if antes:
+        return round(max(de, t - antes), 3)
+    if k and t > de + 0.02:
+        return round(min(t, ate - 0.05), 3)
+    return de
+
+
+def fade_antes_da_fala(S):
+    """quanto a palavra começa a aparecer antes da fala na legenda palavra por palavra do estilo (o fade da entrada,
+    legenda.palavra_por_palavra.entrada, a mesma conta da composição); nos outros tipos de legenda, 0."""
+    pp = ((__import__("config").legenda_da_opcao(S) or {}).get("legenda") or {}).get("palavra_por_palavra")
+    if not pp:
+        return 0.0
+    ent = (pp if isinstance(pp, dict) else {}).get("entrada") or {}
+    return __import__("config").legenda_entrada_antes(ent.get("duracao", 0.12))
+
+
+def niveis_das_palavras(texto, palavras):
+    """o nível de cada palavra de um bloco de legenda (0 pequena, 1 média, 2 grande), pelo texto marcado do plano
+    (edicao.json -> legendas, "o que a_maioria|1 / não sabe|2", o mesmo que o encaixe lê) casado em ordem com as palavras
+    de cache/textos.json (o bloco dividido no corte tem só um pedaço delas). Sem casar: grande = 2, as outras 0."""
+    import legenda_composta as LC
+    marc = [(w.lstrip("<"), nv) for g in LC.ler(texto or "") for trecho, nv in g for w in trecho.split()]
+    chave = lambda s: s.lower().strip()
+    nomes = [chave(p["txt"]) for p in palavras]
+    for ini in range(len(marc) - len(nomes) + 1):
+        if [chave(w) for w, _ in marc[ini:ini + len(nomes)]] == nomes:
+            return [nv for _, nv in marc[ini:ini + len(nomes)]]
+    return [2 if p.get("grande") else 0 for p in palavras]
+
+
+def espacamento_do_nivel(cfg, nivel):
+    """o espaço entre as letras (fração do tamanho) com que o vídeo desenha a palavra desse nível: a mesma tabela do
+    encaixe (legenda_composta.compor), com os valores da legenda do estilo (config.cfg_legenda)."""
+    import legenda_composta as LC
+    c = dict(LC.PADRAO, **(cfg or {}))
+    pe, pg = c["espacamento_pequena"], c["espacamento_grande"]
+    return {0: pe, 1: (pe + pg) / 2, 2: pg}.get(nivel, pe)
+
+
 def ajuste_entrelinha(distancias, tamanhos):
     """distância (px) entre o meio de linhas seguidas no Studio e o tamanho do CapCut da linha de baixo -> o ajuste de
     entrelinha do CapCut que reproduz essas distâncias (média), dentro de limites que o CapCut aceita."""
@@ -192,22 +248,6 @@ def ajuste_entrelinha(distancias, tamanhos):
         return 0.02
     alvo = sum(d / t for d, t in zip(distancias, tamanhos)) / len(distancias)
     return round(max(-1.2, min(0.6, (alvo - LINHA_A) / LINHA_B)), 3)
-
-
-def quebrar_titulo(texto, fonte, px, largura, espacamento=-0.02):
-    """linhas do título como o navegador quebra no Studio: cabe na largura, com o espaçamento entre letras do padrão."""
-    larg = lambda s: fonte.getlength(s) + espacamento * px * max(len(s) - 1, 0)
-    linhas, atual = [], ""
-    for w_ in texto.split():
-        prova = (atual + " " + w_).strip()
-        if atual and larg(prova) > largura:
-            linhas.append(atual)
-            atual = w_
-        else:
-            atual = prova
-    if atual:
-        linhas.append(atual)
-    return linhas
 
 
 def faixa_livre(trilhas_existentes, ini, fim):
@@ -224,6 +264,19 @@ def _conteudo(src, cam):
     u0, v0, u1, v1 = cam["corte"]
     mw, mh = im.size
     return im.crop((round(u0 * mw), round(v0 * mh), round(u1 * mw), round(v1 * mh)))
+
+
+def mascara_do_degrade(cam, bw, bh):
+    """o degradê da foto no Topo mesclado e na Tela dividida, a MESMA conta da montagem (montar_layouts.mascara_degrade):
+    opaca até degrade[0]% da tela e some em linha reta até degrade[1]%, por cima do vídeo dela. Volta a máscara (L) no
+    tamanho da caixa, que multiplica o alfa da foto (2026-12-05: "A divisão sutil e com fade no meio nao funciona no
+    capcut! Corrija."; antes a foto entrava com a borda reta)."""
+    by = cam["caixa"][1]
+    a0, a1 = cam["degrade"][0] / 100 * H - by, cam["degrade"][1] / 100 * H - by
+    col = [255 if y <= a0 else 0 if y >= a1 else round(255 * (a1 - y) / max(a1 - a0, 1)) for y in range(bh)]
+    im = Image.new("L", (1, bh))
+    im.putdata(col)
+    return im.resize((bw, bh))
 
 
 def quadro_imagem(conteudo, cam, zoom=1.0):
@@ -243,6 +296,8 @@ def quadro_imagem(conteudo, cam, zoom=1.0):
         ImageDraw.Draw(mk).rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius=max(r - m, 0), fill=255)
         out.paste(im, (m, m), mk)
         im = out
+    elif cam.get("degrade"):   # Topo mesclado / Tela dividida: a foto some em degradê no vídeo dela, como na montagem
+        im.putalpha(ImageChops.multiply(im.getchannel("A"), mascara_do_degrade(cam, im.width, im.height)))
     elif r:
         mk = Image.new("L", im.size, 0)
         ImageDraw.Draw(mk).rounded_rectangle((0, 0, bw - 1, bh - 1), radius=r, fill=255)
@@ -265,6 +320,16 @@ def imagem_pronta(src, cam, destino):
     return im.width, im.height, sobra
 
 
+def saida_com_alfa(vf=None, grafo=None):
+    """o fim do comando do ffmpeg de todo vídeo com transparência que vai pro CapCut (o recorte dela, a foto com zoom):
+    ProRes 4444 com a cor PRÉ-MULTIPLICADA pelo alfa, que é como o CapCut junta as camadas. Com a cor reta, a borda
+    meio transparente do recorte guardava a cor da parede e o CapCut somava de novo o fundo: um contorno claro em volta
+    dela que o vídeo não tem (2026-12-04, conferido abrindo no CapCut; na borda, 215 contra 162 do vídeo)."""
+    pre = ["-filter_complex", grafo + ",premultiply=inplace=1[o]", "-map", "[o]"] if grafo else \
+        ["-vf", (vf + "," if vf else "") + "premultiply=inplace=1"]
+    return pre + ["-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le"]
+
+
 def imagem_com_zoom(src, cam, dur, destino):
     """foto com zoom lento: vídeo com transparência (.mov) com o zoom dentro do quadro, como no Studio."""
     cont = _conteudo(src, cam)
@@ -273,8 +338,7 @@ def imagem_com_zoom(src, cam, dur, destino):
     primeiro, sobra = quadro_imagem(cont, cam, 1.0)
     w, h = primeiro.width + primeiro.width % 2, primeiro.height + primeiro.height % 2
     p = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{w}x{h}",
-                          "-r", str(FPS), "-i", "-", "-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le",
-                          destino], stdin=subprocess.PIPE)
+                          "-r", str(FPS), "-i", "-"] + saida_com_alfa() + [destino], stdin=subprocess.PIPE)
     for k in range(n):
         q, _ = quadro_imagem(cont, cam, 1 + (zl - 1) * k / (n - 1))
         if q.size != (w, h):
@@ -294,18 +358,39 @@ def video_pronto(src, cam, de, dur, destino, com_som=False):
     u0, v0, u1, v1 = cam["corte"]
     bx, by, bw, bh = cam["caixa"]
     vf = f"crop=iw*{u1 - u0:.5f}:ih*{v1 - v0:.5f}:iw*{u0:.5f}:ih*{v0:.5f},scale={bw}:{bh},setsar=1"
+    if cam.get("degrade"):   # vídeo em degradê (Topo mesclado / Tela dividida): .mov com transparência, a mesma máscara
+        mk = destino + ".mascara.png"
+        mascara_do_degrade(cam, bw, bh).save(mk)
+        try:
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-stream_loop", "-1", "-ss", f"{de:.3f}", "-t", f"{dur:.3f}",
+                            "-i", src, "-loop", "1", "-t", f"{dur:.3f}", "-i", mk]
+                           + saida_com_alfa(grafo=f"[0:v]{vf},format=rgba[v];[1:v]format=gray,scale={bw}:{bh}[k];[v][k]alphamerge")
+                           + (["-map", "0:a:0?", "-c:a", "aac", "-b:a", "192k"] if com_som else ["-an"]) + ["-t", f"{dur:.3f}", destino], check=True)
+        finally:
+            os.remove(mk)
+        return
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-stream_loop", "-1", "-ss", f"{de:.3f}", "-t", f"{dur:.3f}",
                     "-i", src, "-vf", vf] + (["-c:a", "aac", "-b:a", "192k"] if com_som else ["-an"])
                    + ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", destino], check=True)
 
 
+def fonte_do_recorte(pd, sub, cam, de):
+    """o arquivo do recorte dela daquele trecho e onde ele começa: o mesmo que a montagem usou (layouts.json -> recorte ->
+    fonte, fonte_de: o recorte só do momento em cache/recortes, ou o do vídeo inteiro); sem a marca, o do vídeo
+    inteiro no tempo do trecho. (None, 0) se o arquivo não está no computador."""
+    if cam.get("fonte"):
+        f = os.path.join(pd, cam["fonte"])
+        return (f, float(cam.get("fonte_de") or 0)) if os.path.exists(f) else (None, 0)
+    return (sub, de) if os.path.exists(sub) else (None, 0)
+
+
 def recorte_pronto(sub, cam, de, dur, destino):
-    """o recorte dela (tela verde) daquele trecho, no tamanho e no corte do Studio, com transparência (.mov)."""
+    """o recorte dela (tela verde) daquele trecho, no tamanho e no corte do Studio, com transparência (.mov). `sub` e
+    `de`: o arquivo do recorte e onde o trecho começa nele (fonte_do_recorte)."""
     sw, sh = round(W * cam["escala"] / 2) * 2, round(H * cam["escala"] / 2) * 2
     vf = f"format=rgba,scale={sw}:{sh}" + (f",crop={sw}:{round(sh * cam['alto'] / 2) * 2}:0:0" if cam.get("alto", 1) < 0.999 else "")
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-c:v", "libvpx-vp9", "-ss", f"{de:.3f}", "-t", f"{dur:.3f}",
-                    "-i", sub, "-vf", vf, "-an", "-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le",
-                    destino], check=True)
+                    "-i", sub, "-an"] + saida_com_alfa(vf) + [destino], check=True)
     return sw, round(sh * cam.get("alto", 1) / 2) * 2
 
 
@@ -394,9 +479,11 @@ class Projeto_CapCut:
             k["keyframe_list"].append(p)
         return k
 
-    def texto(self, linhas, fonte, de, dur, cx, cy, entrelinha=0.02, fundo=None, raio_px=0):
+    def texto(self, linhas, fonte, de, dur, cx, cy, entrelinha=0.02, fundo=None, raio_px=0, espaco=0.0):
         """linhas = [[(palavra, tamanho_px, cor_hex), ...], ...] -> um texto do CapCut com cada palavra no tamanho e na cor
-        dela. fundo = cor do fundo da etiqueta (como no Studio)."""
+        dela. fundo = cor do fundo da etiqueta (como no Studio). espaco = o espaço entre as letras, em fração do tamanho
+        (em): a MESMA unidade do vídeo (medido no CapCut, 2026-12-05: 0 / -0,05 / -0,1 deram 459,7 / 432,0 / 404,3 px
+        de largura pra "mudam" a 130 px, 26 px a cada 0,05 nos 4 vãos)."""
         txt, estilos = "", []
         for li, ln in enumerate(linhas):
             for wi, (pal, px, cor) in enumerate(ln):
@@ -414,7 +501,7 @@ class Projeto_CapCut:
         m.update({"id": novo_id(), "type": "text", "content": json.dumps({"styles": estilos, "text": txt}, ensure_ascii=False),
                   "base_content": "", "font_path": fonte, "font_size": round(maior / CAPCUT_PX, 2), "alignment": 1,
                   "text_color": "#FFFFFF", "words": {"start_time": [], "end_time": [], "text": []}, "fonts": [],
-                  "line_spacing": entrelinha, "letter_spacing": 0.0, "name": "", "recognize_type": 0, "check_flag": 7,
+                  "line_spacing": entrelinha, "letter_spacing": round(float(espaco or 0.0), 4), "name": "", "recognize_type": 0, "check_flag": 7,
                   "line_max_width": 0.95, "has_shadow": False})
         if fundo:     # etiqueta: o fundo colorido do Studio (cor de destaque), com os cantos do padrão
             m.update({"background_color": fundo if fundo.startswith("#") else "#000000", "background_alpha": 1.0,
@@ -482,8 +569,7 @@ def _tamanho(fs):
 
 
 def serve(P):
-    """dá pra fazer o projeto do CapCut deste vídeo? Devolve None, ou a frase pra página. Padrão com layouts: lido do
-    montar_layouts.py; padrão antigo (amanda, topo-livre): lido do gerar.py (motor/capcut_antigo.py)."""
+    """dá pra fazer o projeto do CapCut deste vídeo? Devolve None, ou a frase pra página."""
     try:
         E = P.edicao()
     except Exception:
@@ -522,37 +608,61 @@ def gerar(pj, avisar=print):
     return z, avisos
 
 
+def avisos_de_texto(P, E, TXJ):
+    """o que dos textos não sai igual no CapCut vira aviso (entrega.md: "Tudo que não sai igual vira aviso"): o efeito
+    negativo da legenda e da palavra em destaque (no CapCut a letra fica na cor normal), o movimento do texto escolhido
+    nas Escolhas (as palavras entram na hora certa, mas paradas) e o título com a letra mais larga (o CapCut não alarga a
+    letra). Os avisos que a rota antiga dava (capcut_antigo.py) e a rota única tinha perdido."""
+    from config import mmss
+    av = []
+    for tx in (TXJ or {}).get("textos") or []:
+        if tx.get("tipo") == "legenda" and tx.get("negativo"):
+            av.append(f"{mmss(tx['de'])}: o efeito negativo da legenda não vai pro CapCut (ela ficou na cor normal)")
+    if any((k or {}).get("efeito") == "negativo" for k in (E or {}).get("palavras_chave") or []):
+        av.append("o efeito negativo da palavra em destaque não vai pro CapCut (ela ficou na cor de destaque)")
+    mov = (getattr(P, "p", None) or {}).get("movimento")
+    if mov in ("suave", "palavra", "maquina") and ((P.S or {}).get("legenda") or {}).get("entrada") != "seca":
+        nome = {"suave": "Suave", "palavra": "Palavra por palavra", "maquina": "Máquina de escrever"}[mov]
+        av.append(f"o movimento do texto ({nome}) não vai pro CapCut: as palavras entram na hora certa, mas paradas")
+    from config import titulo_do_estilo
+    if (E or {}).get("titulo") and (titulo_do_estilo(P.S) or {}).get("largura_fonte"):
+        av.append(f"{mmss(E['titulo'].get('de', 0))}: no CapCut o título do começo sai com a letra na largura normal (no vídeo ela é mais larga)")
+    return av
+
+
 def _gerar(P, avisar):
     import restaurar
     avisos = []
     falta = restaurar.restaurar(P.dir, avisar=avisar)   # o vídeo cortado, o mapa do rosto, as imagens, o recorte
     if falta:
         raise RuntimeError("; ".join(falta))
-    if not com_layouts(P.dir):
-        # estilos de cartões: os dados do CapCut só são feitos agora, no clique, a partir do vídeo como ele está
-        # (Amanda, 2026-11-22); cada passo da montagem pula sozinho o que não mudou
-        avisar("preparando os textos e as camadas pro CapCut…")
-        restaurar.montar(P.dir, capcut=True)
-    elif precisa_montar(P.dir):
-        avisar("montando o vídeo de novo pra ler as camadas…")
-        restaurar.montar(P.dir)
+    # os textos medidos com a fonte de cada peso num arquivo próprio só são feitos agora, no clique, a partir do vídeo
+    # como ele está (Amanda, 2026-11-22); cada passo da montagem pula sozinho o que não mudou
+    avisar("preparando os textos e as camadas pro CapCut…")
+    restaurar.montar(P.dir, capcut=True)
     E = P.edicao()
     LJ, TJ = arquivos(P.dir)
     LAYJ = json.load(open(LJ, encoding="utf-8"))
+    import config as _cf          # o nome de cada jeito nos avisos (o mesmo da aba Mídias), nunca o de outro jeito
+    NOME_JEITO = {it["codigo"]: it.get("nome_simples") or it.get("nome") or it["codigo"]
+                  for g in ("bases", "insercao") for it in _cf.layouts_de(P.S).get(g) or []}
     TXJ = json.load(open(TJ, encoding="utf-8"))
+    ENTRADA_ANTES = fade_antes_da_fala(P.S)
+    CFG_LEG = _cf.cfg_legenda(P.S, TXJ.get("fonte"))     # o espaço entre as letras de cada nível, o do vídeo
     M = json.load(open(os.path.join(AQUI, "capcut_modelo.json"), encoding="utf-8"))
     D = E["duracao"]
     titulo = nome_seguro(P.p.get("titulo") or os.path.basename(P.dir))
     nome = f"{titulo} (Studio)"
     assets = P.path("composicao", "assets")
-    aroll = os.path.join(assets, LAYJ.get("video_base") or "aroll.mp4")   # padrão antigo: com o fundo mesclado já junto
-    if not com_layouts(P.dir):
-        avisos += LAYJ.get("avisos") or []     # o que o capcut_antigo.py já sabe que não entra igual
+    aroll = os.path.join(assets, LAYJ.get("video_base") or "aroll.mp4")   # com o fundo mesclado ou o texto atrás já junto
+    if LAYJ.get("base") and not LAYJ.get("video_base"):     # o vídeo da montagem numa caixa (o quadro de cima do Caderno)
+        aroll = base_na_caixa(P, LAYJ["base"])
+    avisos += TXJ.get("avisos") or []          # o que a medida dos textos e a folha do caderno já sabem que não entra igual
     sub = P.path("cache", "subject.webm")
 
     # espaço: a cópia de trabalho + o .zip ficam no mesmo disco (~2× as mídias); com pouco espaço, parar antes de começar
     midias = [aroll] + [os.path.join(assets, c["arquivo"]) for c in [c for t in LAYJ["trechos"] for c in t.get("camadas") or []]
-                        + [x["camada"] for x in LAYJ.get("extras") or []] if c["tipo"] == "midia" and c["arquivo"] != "aroll"]
+                        + [x["camada"] for x in (LAYJ.get("extras") or []) + (TXJ.get("extras") or [])] if c["tipo"] == "midia" and c["arquivo"] != "aroll"]
     preciso = 2 * _tamanho(set(midias)) + 300e6
     livre = shutil.disk_usage(P.dir).free
     if livre < preciso:
@@ -595,7 +705,7 @@ def _gerar(P, avisar):
             vol_mid = 0.0
             if c["video"]:
                 cont["video"] += 1
-                f = f"video-{cont['video']:02d}.mp4"
+                f = f"video-{cont['video']:02d}.{'mov' if c.get('degrade') else 'mp4'}"
                 ini = de if c["arquivo"] == "aroll" else float(c.get("inicio") or 0)
                 # "Com o som do vídeo" (2026-11-18): o clipe leva o som, no mesmo volume da mistura do vídeo
                 _sm = next((x for x in AU.get("midias") or [] if x.get("arquivo") == c["arquivo"] and abs(x.get("de", -9) - de) < 0.1), None)
@@ -635,21 +745,24 @@ def _gerar(P, avisar):
             cams = t.get("camadas") or []
             pes = next((c for c in cams if c["tipo"] == "pessoa"), None)
             rec = next((c for c in cams if c["tipo"] == "recorte"), None)
-            sem_recorte = rec is not None and not os.path.exists(sub)
+            rec_arq, rec_de = fonte_do_recorte(P.dir, sub, rec, de) if rec else (None, 0)
+            sem_recorte = rec is not None and not rec_arq
             if sem_recorte:   # tela verde sem o recorte: ela aparece inteira, nunca some do trecho
-                avisos.append(f"{mmss(de)}: a tela verde ficou com você inteira (o recorte não está no computador)")
-            if any(c.get("tipo") == "midia" and c.get("degrade") for c in cams):   # Topo mesclado / Tela dividida (2026-11-18)
-                avisos.append(f"{mmss(de)}: o degradê entre a imagem e o seu vídeo não vai pro CapCut (a imagem entra com a borda reta)")
-            if pes and pes.get("desliza_y"):   # Topo/Embaixo maior (2026-11-17): no CapCut ela fica no lugar de sempre
-                avisos.append(f"{mmss(de)}: no Topo/Embaixo maior você ficou no lugar de sempre no CapCut (no vídeo você desliza); arraste o seu vídeo pra baixo ou pra cima")
+                avisos.append(f"{mmss(de)}: {NOME_JEITO.get(t.get('layout'), 'este momento')}: você ficou inteira no CapCut (o recorte não está no computador)")
             jan = pes["janela_ini"] if pes else [0, 0, 1]
+            # ela deslizada (Tela dividida, Topo mesclado, Topo/Embaixo maior): o mesmo deslocamento da montagem
+            # (layouts.json -> desliza_y, fração da altura, pra baixo positivo), em todo estilo (2026-12-04: no CapCut a
+            # foto tapava o rosto dela porque o vídeo dela ficava no lugar de sempre)
+            dy = desliza_no_clip(pes)
             z, x, y = janela_para_clip(jan)
+            y = round(y + dy, 6)
             s = C.segmento("video", vid_ar, de, dur, fonte_de=de, refs=C.extras("video"),
                            clip={"alpha": 1.0 if (pes or sem_recorte) else 0.0, "flip": {"horizontal": False, "vertical": False},
                                  "rotation": 0.0, "scale": {"x": z, "y": z}, "transform": {"x": x, "y": y}},
                            volume=round(ganho, 4))
             if pes and pes["janela_fim"] != pes["janela_ini"]:     # zoom animado: tamanho e posição do começo ao fim
                 z2, x2, y2 = janela_para_clip(pes["janela_fim"])
+                y2 = round(y2 + dy, 6)
                 # o tempo dos pontos é o do arquivo de origem (início do pedaço no vídeo dela + deslocamento)
                 s["common_keyframes"] = [C.chave("KFTypeScaleX", [(de, z), (de + dur, z2)]),
                                          C.chave("KFTypePositionX", [(de, x), (de + dur, x2)]),
@@ -681,7 +794,7 @@ def _gerar(P, avisar):
                     camada += 1
                     n_vid += 1
                     f = f"voce-recortada-{n_vid:02d}.mov"
-                    rw, rh = recorte_pronto(sub, c, de, dur, os.path.join(med, f))
+                    rw, rh = recorte_pronto(rec_arq, c, rec_de, dur, os.path.join(med, f))
                     mid = C.video(no_capcut(f), "video", rw, rh, dur)
                     x, y = posicao(c["x"] + rw / 2, c["y"] + rh / 2)
                     esc = escala_para(rw, rh, rw)
@@ -693,10 +806,10 @@ def _gerar(P, avisar):
             if pes and pes.get("pb"):
                 avisos.append(f"{mmss(de)}: o preto e branco desse trecho não vai pro CapCut (é um filtro de lá)")
 
-        # ---- camadas que não dependem dos trechos (padrões antigos: cards, colagem do título, caixa do topo, logo):
+        # ---- camadas que não dependem dos trechos (colagem do título, caixa do topo, logo; as folhas do Caderno):
         # cada uma na primeira faixa livre, acima das camadas dos trechos
         livres = []
-        for x in sorted(LAYJ.get("extras") or [], key=lambda x: x["de"]):
+        for x in sorted((LAYJ.get("extras") or []) + (TXJ.get("extras") or []), key=lambda x: x["de"]):
             de, dur = x["de"], max(min(x["ate"], D) - x["de"], 1 / FPS)
             sm = seg_midia(x["camada"], de, dur)
             if not sm:
@@ -716,26 +829,66 @@ def _gerar(P, avisar):
             fonte = no_capcut(fb)
         else:
             avisos.append("a fonte do vídeo não está no computador: os textos ficaram com a fonte do CapCut")
-        fnt = lambda px: ImageFont.truetype(fonte_arq, max(1, round(px))) if fonte else ImageFont.load_default()
+        fnt = lambda px: LC.truetype(fonte_arq, px) if fonte else ImageFont.load_default()
         outras = {}
         faixas_t = []     # tempos ocupados em cada faixa de legenda (t01, t02…)
 
         def fonte_de(arq):
-            """fonte própria do texto (cartões do topo do topo-livre): copiada junto, como a do vídeo"""
+            """fonte própria do texto (o peso certo da fonte do vídeo, os cartões de frase da caixa do topo): copiada
+            junto, como a do vídeo"""
             if not arq or arq == fonte_arq or not os.path.exists(arq):
                 return fonte, fnt
             if arq not in outras:
                 shutil.copy2(arq, os.path.join(med, os.path.basename(arq)))
-                outras[arq] = (no_capcut(os.path.basename(arq)), lambda px, a=arq: ImageFont.truetype(a, max(1, round(px))))
+                outras[arq] = (no_capcut(os.path.basename(arq)), lambda px, a=arq: LC.truetype(a, px))
             return outras[arq]
+        avisos += avisos_de_texto(P, E, TXJ)
         for tx in TXJ["textos"]:
             dur = max(tx["ate"] - tx["de"], 0.05)
-            if tx["tipo"] == "legenda":
+            if tx["tipo"] in ("legenda", "titulo"):
                 fonte_tx, fnt_tx = fonte_de(tx.get("fonte"))
-                # uma linha = um texto do CapCut, no lugar exato da linha no Studio (a entrelinha do CapCut não é estável
-                # com linhas de tamanhos diferentes: as linhas caíam umas em cima das outras); faixa própria por linha
+                if tx["tipo"] == "legenda" and any(p.get("t") is not None for p in tx["palavras"]):
+                    # as palavras entram quando são faladas (legenda composta, palavra por palavra, entrada seca): cada
+                    # palavra = um texto do CapCut, no lugar, no tamanho e na cor dela, do instante em que o vídeo mostra
+                    # até o fim do bloco (2026-12-05, Amanda: "aparece o bloco todo junto, e não palavra a palavra")
+                    # cada palavra com o tamanho, a largura e o meio dela no vídeo: o mesmo espaço entre as letras do nível
+                    # dela (o do encaixe, config.cfg_legenda), centrada no meio da caixa dela e sentada na mesma linha de
+                    # base (2026-12-05: "mudamtudo." no CapCut)
+                    leg_txt = (E.get("legendas") or [[""]])[tx["n"]][0] \
+                        if isinstance(tx.get("n"), int) and tx["n"] < len(E.get("legendas") or []) else ""
+                    niv = niveis_das_palavras(leg_txt, tx["palavras"])
+                    for wi, pw in enumerate(tx["palavras"]):
+                        w0 = entrada_da_palavra(pw.get("t"), wi, tx["de"], tx["ate"], ENTRADA_ANTES)
+                        esp_w = espacamento_do_nivel(CFG_LEG, niv[wi])
+                        cy = pw["y"] + pw["h"] / 2
+                        if pw.get("oy") is not None and fonte_tx:
+                            # a linha de base do vídeo (topo do texto + subida no tamanho do vídeo); o CapCut centra a caixa
+                            # da linha (subida + descida) no tamanho dele
+                            sobe, desce = fnt_tx(pw["px"]).getmetrics()
+                            cy = pw["oy"] + (sobe + desce) / 2
+                        while len(faixas_t) <= wi:
+                            faixas_t.append([])
+                        i = wi if faixa_livre([faixas_t[wi]], w0, tx["ate"]) == 0 else \
+                            wi + 1 + faixa_livre(faixas_t[wi + 1:], w0, tx["ate"])
+                        while len(faixas_t) <= i:
+                            faixas_t.append([])
+                        faixas_t[i].append((w0, tx["ate"]))
+                        C.trilha(f"t{i + 1:02d}", "text", "texto")["segments"].append(
+                            C.texto([[(pw["txt"], pw["px"], pw["cor"])]], fonte_tx, w0, max(tx["ate"] - w0, 0.05),
+                                    pw["x"] + pw["w"] / 2, cy, espaco=esp_w))
+                    continue
+                # bloco que entra inteiro: uma linha = um texto do CapCut, no lugar exato da linha no Studio (a entrelinha
+                # do CapCut não é estável com linhas de tamanhos diferentes: as linhas caíam umas em cima das outras)
+                # o mesmo espaço entre as letras do vídeo (o nível da maior palavra da linha; numa linha inteira o
+                # CapCut tem um espaço só por texto)
+                leg_txt = (E.get("legendas") or [[""]])[tx["n"]][0] \
+                    if isinstance(tx.get("n"), int) and tx["n"] < len(E.get("legendas") or []) else ""
+                niv_b = dict(zip(map(id, tx["palavras"]), niveis_das_palavras(leg_txt, tx["palavras"])))
                 for li, ln in enumerate(linhas_do_bloco(tx["palavras"])):
                     x0 = min(p["x"] for p in ln); x1 = max(p["x"] + p["w"] for p in ln)
+                    # o título (3 formas, e o subtítulo): o espaçamento dele; a legenda: o do nível da maior palavra
+                    esp_l = tx.get("esp", 0) if tx["tipo"] == "titulo" else \
+                        espacamento_do_nivel(CFG_LEG, niv_b[id(max(ln, key=lambda p: p["px"]))])
                     cy = sum(p["y"] + p["h"] / 2 for p in ln) / len(ln)
                     if ln[0].get("oy") is not None and fonte_tx:
                         # pela linha do texto, como o Studio desenha: o CapCut centra a caixa da linha (subida + descida)
@@ -750,22 +903,13 @@ def _gerar(P, avisar):
                         faixas_t.append([])
                     faixas_t[i].append((tx["de"], tx["de"] + dur))
                     C.trilha(f"t{i + 1:02d}", "text", "texto")["segments"].append(
-                        C.texto([[(p["txt"], p["px"], p["cor"]) for p in ln]], fonte_tx, tx["de"], dur, (x0 + x1) / 2, cy))
-            elif tx["tipo"] == "gancho":
-                larg = (100 - tx["esq_pct"] - tx["dir_pct"]) / 100 * W
-                linhas = quebrar_titulo(tx["texto"], fnt(tx["px"]), tx["px"], larg, tx.get("espacamento", -0.02))
-                alto = len(linhas) * tx["px"] * tx.get("entrelinha", 1.08)
-                cx = (tx["esq_pct"] / 100 * W + (W - tx["dir_pct"] / 100 * W)) / 2
-                C.trilha("t90", "text", "texto")["segments"].append(
-                    C.texto([[(l, tx["px"], tx["cor"])] for l in linhas], fonte, tx["de"], dur, cx,
-                            tx["topo_pct"] / 100 * H + alto / 2,
-                            entrelinha=ajuste_entrelinha([tx["px"] * tx.get("entrelinha", 1.08)] * (len(linhas) - 1),
-                                                         [tx["px"] / CAPCUT_PX] * (len(linhas) - 1))))
+                        C.texto([[(p["txt"], p["px"], p["cor"]) for p in ln]], fonte_tx, tx["de"], dur, (x0 + x1) / 2, cy,
+                                espaco=esp_l))
             elif tx["tipo"] == "texto":
                 # etiqueta/nome: no Studio o canto de cima à esquerda fica em (x%, y%), com 4 px em cima e 14 px dos lados de
                 # folga quando tem fundo; no CapCut a posição é pelo meio
                 fol_x, fol_y = (14, 4) if tx.get("fundo") else (0, 0)
-                larg = fnt(tx["px"]).getlength(tx["texto"]) + 2 * fol_x
+                larg = LC.largura(tx["texto"], fnt(tx["px"]), tx["px"], 0, css=True) + 2 * fol_x
                 alto = tx["px"] * 1.15 + 2 * fol_y
                 C.trilha("t80", "text", "texto")["segments"].append(
                     C.texto([[(tx["texto"], tx["px"], tx["cor"])]], fonte, tx["de"], dur,
@@ -850,6 +994,8 @@ def _gerar(P, avisar):
                 avisos.append(f"{int(_c['de'] // 60)}:{int(_c['de'] % 60):02d}: o efeito \"{_c['nome']}\" não vai pro CapCut")
         except (OSError, ValueError):
             pass
+        if P.S.get("papel"):      # o papel amassadinho por cima de tudo (composição): o CapCut não tem
+            avisos.append("o papel amassadinho por cima do vídeo não vai pro CapCut")
         return saida, avisos
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

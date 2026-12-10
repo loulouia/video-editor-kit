@@ -1,6 +1,7 @@
 """Capa e legenda do post de um vídeo entregue (aba Entrega da página do vídeo). Vale pra todo padrão.
 
-Capa: o melhor quadro do vídeo que ela gravou (o bruto, com a cor escolhida — limpo, sem legenda nem mídia por cima) + um título de 2 a 5 palavras do gancho, no estilo do padrão
+Capa: o melhor quadro do vídeo que ela gravou (o bruto com a cor escolhida, ou o vídeo cortado quando o bruto não está no
+computador — limpo, sem legenda nem mídia por cima) + um título de 2 a 5 palavras do gancho, no estilo do padrão
 (padrao.json -> "capa": "caixa" = caixa arredondada com texto, "sombra" = texto com sombra), sem cobrir o rosto
 (acima da cabeça; sem espaço, abaixo do queixo) e dentro do recorte 4:5 que aparece no perfil.
 Legenda: escrita pelo Claude com o prompt da marca (marcas/<marca>/legenda.md), a partir do roteiro/transcrição.
@@ -13,7 +14,8 @@ projeto.json -> entregas[-1].
 Uso:
   python motor/post.py projetos/<slug> candidatos            12 quadros candidatos (folha numerada entrega/candidatos.jpg)
   python motor/post.py projetos/<slug> capa <nº> "Título" [--cor branca|preta]
-        capa com o candidato nº (ou um segundo do bruto: 12.5s); sem título/cor, repete os da capa anterior.
+        capa com o candidato nº (ou um segundo: 12.5s, do bruto; sem o bruto no computador, do vídeo cortado);
+        sem título/cor, repete os da capa anterior.
         A pessoa também escolhe o quadro e a cor da caixa na aba Entrega (o servidor chama este mesmo comando).
   python motor/post.py projetos/<slug> legenda <arquivo.txt>  grava a legenda escrita pelo Claude
 """
@@ -38,6 +40,12 @@ import armazem
 for VIDEO in ARQS:
     if not os.path.exists(VIDEO) and armazem.modo() == "drive":     # o Mac já foi liberado depois da entrega: baixa de novo
         armazem.garantir("brutos/" + os.path.basename(VIDEO))
+# SEM A GRAVAÇÃO neste computador (o original apagado depois da entrega, ou uma cópia de teste; 2026-12-09, a reentrega
+# da cópia do C0290 parava na capa): os quadros saem do vídeo cortado, que já tem só o que ficou no vídeo e a cor escolhida
+SEM_GRAVACAO = not all(os.path.isfile(a) for a in ARQS) and os.path.isfile(os.path.join(P.assets, "aroll.mp4"))
+if SEM_GRAVACAO:
+    ARQS = [os.path.join(P.assets, "aroll.mp4")]
+FONTE = "cortado" if SEM_GRAVACAO else "gravacao"     # o tempo dos quadros guardados (candidatos.json, capa) é desta fonte
 LUT = P.lut()
 # A CAPA FICA SÓ NO EDITOR, POR ENQUANTO (Amanda, 2026-11-23: "todos os vídeos entregues estão sendo entregues com uma
 # versão com essa faixa branca no fundo, remova isso por enquanto até eu lapidar sobre a capa do vídeo. As clientes que
@@ -45,7 +53,7 @@ LUT = P.lut()
 # a capa continua na aba Entrega e na Semana (projetos/<slug>/entrega/capa.jpg), mas não vai pro editados/ (nem pro Drive
 # das clientes). Pra voltar: True. No editor das clientes, o envio da capa pro Drive fica DENTRO do mesmo `if`.
 CAPA_NOS_EDITADOS = False
-FILTRO = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920" + (("," + P.filtro()) if P.filtro() else "")
+FILTRO = "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920" + (("," + P.filtro()) if P.filtro() and not SEM_GRAVACAO else "")
 BASE = os.path.splitext(os.path.basename(ent["arquivo"]))[0]     # editor antigo dos clientes guardava "editados/<nome>"
 PASTA = P.path("entrega")
 os.makedirs(PASTA, exist_ok=True)
@@ -99,11 +107,11 @@ def nitidez(arq):
     return float(lap.var())
 
 
-def amostras(D, n):
+def amostras(D, n, inteira=False):
     """n segundos da gravação espalhados só pelo que ficou no vídeo (timeline.json -> keep; Amanda, 2026-11-29: a capa
     nunca sai de um trecho cortado) e quantos segundos ficaram; sem o timeline, a gravação inteira."""
     try:
-        keep = json.load(open(P.path("timeline.json"), encoding="utf-8"))["keep"]
+        keep = [] if inteira else json.load(open(P.path("timeline.json"), encoding="utf-8"))["keep"]
     except (OSError, ValueError, KeyError):
         keep = []
     keep = [(max(0.0, a), min(D - 0.1, b)) for a, b in keep if min(D - 0.1, b) - max(0.0, a) > 0.3]
@@ -120,11 +128,31 @@ def amostras(D, n):
     return out, tot
 
 
+def no_tempo_de_agora(t, fonte):
+    """o segundo guardado (de quando a capa foi escolhida) no tempo da fonte de agora: a gravação pode ter saído ou
+    voltado desde então (2026-12-09). Pela conta do vídeo cortado (timeline.json -> keep, speed), a mesma do corte."""
+    if (fonte or "gravacao") == FONTE:
+        return t
+    try:
+        tl = json.load(open(P.path("timeline.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return t
+    sp, acc = tl.get("speed") or 1.0, 0.0
+    for a, b in tl.get("keep") or []:
+        d = (b - a) / sp
+        if FONTE == "cortado" and a - 1e-6 <= t <= b + 1e-6:
+            return acc + (t - a) / sp
+        if FONTE == "gravacao" and t <= acc + d + 1e-6:
+            return a + (t - acc) * sp
+        acc += d
+    return t
+
+
 if cmd == "candidatos":
     D = sum(duracao(a) for a in ARQS)     # a gravação inteira, com todas as partes
     n = 36
     tmp = []
-    tempos, ficou = amostras(D, n)
+    tempos, ficou = amostras(D, n, SEM_GRAVACAO)   # o vídeo cortado já é só o que ficou
     for k, t in enumerate(tempos):
         a = os.path.join(PASTA, f"_t{k:02d}.jpg")
         quadro(t, a)
@@ -142,7 +170,7 @@ if cmd == "candidatos":
     for i, (_, t, a, _) in enumerate(esc, 1):
         dst = os.path.join(PASTA, f"candidato_{i:02d}.jpg")
         shutil.copy(a, dst)
-        lista.append({"n": i, "t": round(t, 2), "arquivo": f"entrega/candidato_{i:02d}.jpg"})
+        lista.append({"n": i, "t": round(t, 2), "fonte": FONTE, "arquivo": f"entrega/candidato_{i:02d}.jpg"})
         im = Image.open(dst).convert("RGB").resize((216, 384))
         d = ImageDraw.Draw(im)
         d.rectangle([0, 0, 64, 28], fill="black")
@@ -176,17 +204,17 @@ elif cmd == "capa":
     cor_esc = cor_esc or ant.get("cor") or C.get("cor_padrao") or next(iter(cores), None)
     n_esc = None
     if alvo.endswith("s"):
-        t = float(alvo[:-1].replace(",", "."))
+        t = no_tempo_de_agora(float(alvo[:-1].replace(",", ".")), ant.get("fonte") if not args else FONTE)
     else:
         lista = json.load(open(os.path.join(PASTA, "candidatos.json"), encoding="utf-8"))
         n_esc = int(alvo)
-        t = next(c["t"] for c in lista if c["n"] == n_esc)
+        c_ = next(c for c in lista if c["n"] == n_esc)
+        t = no_tempo_de_agora(c_["t"], c_.get("fonte"))
     base_q = os.path.join(PASTA, "_quadro.jpg")
     quadro(t, base_q)
     im = Image.open(base_q).convert("RGB")
     W, H = im.size
-    if C.get("maiusculas"):
-        titulo = titulo.upper()
+    titulo = __import__("config").caixa_txt(titulo, __import__("config").caixa_de(C, "normal"))   # capa.caixa
 
     # fonte: a do sistema pedida pelo padrão (ex.: Instagram Sans, a "Classic" do Instagram — nunca vai no pacote,
     # é procurada nas fontes instaladas do computador); sem ela, a fonte do padrão
@@ -202,11 +230,22 @@ elif cmd == "capa":
         if C.get("fonte_sistema"):
             print(f"⚠️  a fonte {C['fonte_sistema'][0]} não está instalada neste computador — usei a fonte do padrão")
 
+    # a grossura só do título do vídeo (Amanda, 2026-12-09: "Grossura só do título") vale na capa, na fonte da capa: a
+    # mesma conta do vídeo (config.peso_titulo_com), presa ao que essa fonte tem; o tamanho já vem no C (config.Projeto)
+    peso_capa = C.get("peso")
+    _dt = __import__("config").passo_peso(P.p.get("titulo_peso_delta"))
+    if _dt:
+        import config as _cf
+        _fx = _cf.faixa_familia(fonte_arq)
+        peso_capa = _cf.peso_titulo_com(peso_capa or _cf.faixa_fonte(fonte_arq)["padrao"], _dt, _fx)
+        if not _fx["variavel"]:        # família de arquivos (Instagram Sans Medium, Bold...): o arquivo dessa grossura
+            fonte_arq = _cf.arquivo_peso(fonte_arq, peso_capa, False, P.path("cache", "fontes"))
+
     def fonte(px):
         f = ImageFont.truetype(fonte_arq, px)
-        if C.get("peso"):
+        if peso_capa:
             try:
-                f.set_variation_by_axes([C["peso"]])
+                f.set_variation_by_axes([peso_capa])
             except Exception:
                 pass
         return f
@@ -294,7 +333,7 @@ elif cmd == "capa":
     if CAPA_NOS_EDITADOS:     # (cliente: o armazem.enviar da capa pro Drive fica aqui dentro, logo depois da cópia)
         shutil.copy(out, os.path.join(RAIZ, "editados", BASE + "-capa.jpg"))
         armazem.enviar("editados/" + BASE + "-capa.jpg")          # modo Drive: a capa vai pro editados/ do Drive (conferida)
-    ent["capa"] = {"arquivo": "entrega/capa.jpg", "segundo": round(t, 2), "n": n_esc,
+    ent["capa"] = {"arquivo": "entrega/capa.jpg", "segundo": round(t, 2), "fonte": FONTE, "n": n_esc,
                    "titulo": args[1] if len(args) > 1 else ant.get("titulo"), "cor": cor_esc}
     if CAPA_NOS_EDITADOS:
         ent["capa"]["editados"] = BASE + "-capa.jpg"

@@ -1,9 +1,11 @@
-"""Prévia da legenda de um padrão com legenda desenhada (amanda-dinamico): o bloco como o vídeo faz, com o mesmo
-código (legenda_composta.compor + o desenho letra por letra do gerar_layouts.py), numa imagem transparente de
+"""Prévia da legenda de todo estilo: o bloco como o vídeo faz, com o mesmo código (o encaixe legenda_composta.compor,
+o mesmo da composição gerar_layouts.py), numa imagem transparente de
 1080×1920 que a aba Escolhas põe por cima do vídeo dela (Amanda, 2026-11-13: "a prévia não está fidedigna ao padrão").
 
-Uso (pelo servidor.py, /legenda-previa.png): png(S, texto, fonte, cor_texto, cor_destaque) -> bytes PNG.
+Uso (pelo servidor.py, /legenda-previa.png): png(S, texto, fonte, cor_texto, cor_destaque, so) -> bytes PNG.
 texto na sintaxe do legenda_composta.ler ("o nome dessa habilidade|1 é / curadoria.|2"; sem "|" = bloco simples).
+so = número da palavra (0, 1, ...): só ela desenhada, no lugar final dela no bloco inteiro (a entrada palavra por palavra
+do celular: uma imagem por palavra, como o vídeo põe uma peça por palavra).
 """
 import io, os, sys
 
@@ -11,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 import legenda_composta as LC
-from config import tela_segura
+from config import layouts_de, tela_segura
 import regras
 
 W, H = 1080, 1920
@@ -23,31 +25,40 @@ def _rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
-def png(S, texto, fonte, cor_texto=None, cor_destaque=None):
+def png(S, texto, fonte, cor_texto=None, cor_destaque=None, so=None):
     cap = S.get("legenda") or {}
-    cfg = dict(cap.get("composta") or {})
-    cfg["pequena_px"] = cfg.get("pequena_px", cap.get("tamanho_px", 62))
-    sombra = cap.get("sombra") if isinstance(cap.get("sombra"), dict) else {"opacidade": 0.35, "desfoque_px": 6, "desce_px": 3}
-    bases = ((S.get("layouts") or {}).get("bases") or [{}])
+    import config
+    cfg = config.cfg_legenda(S, fonte)
+    sombra = config.sombra_legenda(S)
+    bases = layouts_de(S)["bases"]
     centro = (bases[0].get("legenda_centro") or 67) / 100 * H
-    grupos = LC.ler(texto.lower() if cap.get("minusculas", True) else texto)
+    grupos = LC.ler(config.caixa_txt(texto, config.caixa_da_legenda(cap)))     # legenda.caixa, um valor só ("normal": como veio)
     bloco = LC.compor(grupos, cfg, fonte, centro_y=centro)
     ct, cd = _rgb(cor_texto), _rgb(cor_destaque or cor_texto)
     fontes = {}
     mask_txt = Image.new("L", (W, H), 0)
     mask_dst = Image.new("L", (W, H), 0)
+    todas = Image.new("L", (W, H), 0)          # o bloco inteiro: o lugar e a redução são sempre os do bloco todo
+    ordem = 0
     for ln in bloco:
-        f = fontes.setdefault(ln["px"], ImageFont.truetype(fonte, ln["px"]))
+        f = fontes.setdefault(ln["px"], LC.truetype(fonte, ln["px"], cfg.get("peso")))
         d = ImageDraw.Draw(mask_dst if ln.get("nivel") == 2 else mask_txt)   # palavra grande = cor de destaque
-        x = ln["x"]
+        dt = ImageDraw.Draw(todas)
+        x, antes = ln["x"], " "
         for ch in ln["txt"]:
-            d.text((x, ln["y"]), ch, font=f, fill=255)
-            x += f.getlength(ch) + ln["esp"] * ln["px"]
+            if ch != " " and antes == " " and x != ln["x"]:
+                ordem += 1
+            if so is None or ordem == so:
+                d.text((x, ln["y"]), ch, font=f, fill=255)
+            dt.text((x, ln["y"]), ch, font=f, fill=255)
+            x += LC.avanco(f, ch) + ln["esp"] * ln["px"]
+            antes = ch
+        ordem += 1
     tinta = Image.composite(Image.new("L", (W, H), 255), mask_txt, mask_dst)
-    bb = tinta.getbbox()
+    bb = todas.getbbox()
     # área segura do editor: bloco mais largo que a área diminui por igual e fica dentro (como o gerar_layouts.py)
     t = tela_segura(S)
-    SL, SR = t["seguro_esquerda"] * W, regras.direita_texto(t, None if not bb else bb[3] / H) * W   # acima do coração, mais larga
+    SL, SR = (v * W for v in regras.faixa_legenda(t, None if not bb else bb[3] / H))   # no centro, como o vídeo (2026-12-09)
     out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     if not bb:
         b = io.BytesIO(); out.save(b, "PNG"); return b.getvalue()

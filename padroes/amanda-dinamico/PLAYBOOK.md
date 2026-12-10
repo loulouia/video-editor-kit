@@ -173,8 +173,8 @@ Medido nos 6 vídeos (`analise/analise.md` §1); a Amanda aceitou a coluna Propo
 | Troca de imagem | a cada **~2 s** (mediana); **nunca mais de 6 s** na mesma imagem — exceção: gravação de tela explicando algo | mediana de 0,8 s (muito b-roll) a 5,3 s (explicação sobre imagem de fundo) |
 | Tempo só falando (bases, sem mídia) | **no máximo ~30%** do vídeo | 0% a 56% (só AC passa de 27%) |
 | Maior trecho seguido só falando | **até 7 s** — passou disso (ou de ~30% do vídeo): **faltam mídias e faltam cortes de zoom**; buscar/pedir mídias, nunca inventar layout | 3 a 7 s (AC chega a 13 s, exceção) |
-| Cortes enquanto fala (zooms) — **em teste, 2026-11-09 (valores fortalecidos pela Amanda)** | todo trecho só falando alterna **3 enquadramentos por corte seco a cada ~2–3 s, sempre na pausa da fala**: normal 1,0× (corpo inteiro) · médio **~1,35×** (cintura pra cima) · fechado **~1,7×** (rosto e ombros). O **fechado (zoom in) entra na frase de impacto** (bloco de legenda com palavra grande) e o corte seguinte volta (zoom out). Nunca o mesmo enquadramento duas vezes seguidas. **Frase longa (≥3 s): zoom animado lento, alternando zoom in (1,0→1,15×) e zoom out (1,15→1,0×)**. Com 1,1/1,25 a Amanda não via zoom nenhum. Gravação em 1080×1920 deixa o fechado um pouco menos nítido — pra punch-in nítido, gravar em 4K | decisão da Amanda: só-falando sem zoom fica parado |
-| Zoom forte | virou o enquadramento **fechado** da linha acima (~1,25× na frase de impacto, quantas vezes a fala pedir) | em teste |
+| Cortes enquanto fala (zooms) | **o zoom é do editor, igual em todo estilo** (2026-12-03; `motor/regras/storyboard.md` → Zoom): cada trecho só falando é dividido em pedaços de ~2,5 s nas pausas, alternando Sem ↔ Médio (~1,35×); pedaço de 3 s ou mais ganha o zoom animado lento. Não existe zoom do estilo nem zoom forte por frase de impacto | o automático do editor |
+| Zoom forte | **só quando ela escolhe** no storyboard ou no Ajuste fino (~1,7×); nunca automático | escolha dela |
 | Preto e branco (B2) | **opcional**, só quando a Amanda pedir | 1 vez nos 6 vídeos |
 
 ## 5. Áudio e transições (2026-11-08)

@@ -3,6 +3,13 @@
  "audio": {
   "_sobre": "PLAYBOOK §5. motor/montar_layouts.py mixa a música (só confirmada) e normaliza em lufs.",
   "lufs": -14,
+  "limitador": {
+   "_sobre": "o volume final: o ganho que falta pro lufs + o limitador de pico (pico_max_db, ataque_ms, soltura_ms, asc). voltas = quantas vezes mede o resultado e corrige o ganho (alvo muito alto: o limitador come volume)",
+   "pico_max_db": -1.5,
+   "ataque_ms": 2,
+   "soltura_ms": 60,
+   "voltas": 1
+  },
   "musica": {
    "modo": "opcional, sempre confirmada com a Amanda no plano",
    "biblioteca": "_audio/musicas",

@@ -1,40 +1,44 @@
-# Regras dos jeitos de mostrar (valem hoje)
+# Jeitos de mostrar
 
-Só o que vale agora, sem história. Por que cada regra existe, com as palavras e a data da Amanda: `motor/REGRAS-COMPLETAS.md` ("Jeitos de mostrar", "Topo maior e Embaixo maior", "Topo mesclado", "Tela dividida", "Som do vídeo", "Topo centrado", "Padrões de cartões", "Jeito de mostrar no produzido", "Checklist: jeito de mostrar novo…"). A aba Mídias (onde ela escolhe o jeito) tem regras próprias.
+Como uma foto ou vídeo aparece num momento. Ela escolhe na aba Mídias, troca no storyboard ("Outro jeito de mostrar") e no Ajuste fino.
 
-## Os jeitos de hoje
-- **Universais** (`motor/layouts_universais.json` → `estilos_painel`, valem em todo estilo; medidas do estilo Amanda; `config.layouts_de`/`estilos_de` põem os cantos e a sombra de cada estilo): Cartão do estilo (`CARD`, o de fábrica nos estilos de cartões) · Só você falando (lo-fi) (`B1`) · B-roll na tela inteira (`L01`) · Celular entrando (`L08`) · Topo (`L09`) · Topo maior (`L09G`) · Topo mesclado (`LTM`) · Tela dividida (`LTD`) · Embaixo (`L15`) · Embaixo maior (`L15G`) · Cartão no fundo preto (`L12`) · Tela verde (`L20`). `config.SEMPRE` põe o Topo mesclado e a Tela dividida também nos estilos com layouts próprios.
-- **Estilo Amanda** (`amanda-dinamico`): a lista do `padrao.json` dele + os universais; Tela dividida com fade no meio (`L21`) e com você recortada por cima (`L22`) estão em `layouts_pendentes`, aparecem "em breve", sem clique: **nunca inventar as medidas**, esperar a Amanda. "Na sua frente" (`L19`) saiu da lista e só continua onde um vídeo antigo já usa.
-- **Narrado** (`produzido`, não há ela no vídeo): Tela inteira (do estilo) · Só a sua voz (tela preta) · Celular entrando · Topo · Topo maior · Embaixo · Embaixo maior · Cartão no fundo preto. Sem tela verde, sem topo mesclado, sem animações. Onde ela estaria fica preto e a imagem entra sempre inteira (no celular, a sobra é a mesma foto desfocada); Topo/Embaixo maior tiram a legenda do meio (`legenda.posicao_jeitos`). Conta em `montar_narrado.caixa_jeito` (a mesma da prévia); o `narrado.py` leva o `estilo_escolhido` sozinho a cada montagem.
-- Pra ela, sempre o nome (`nome_simples`/`curto`) e a palavra "estilo"; nunca o código.
+## Uma lista só
+- **A mesma lista em todo estilo, com os mesmos nomes em todo lugar** (aba Mídias, storyboard, Ajuste fino, sem estilo): Cartão do estilo · Só você falando · B-roll na tela inteira · Celular entrando · Topo · Topo maior · Topo mesclado · Tela dividida · Embaixo · Embaixo maior · Cartão no fundo preto · Tela verde · Caixa no topo. Cada estilo põe os seus cantos, sombra e moldura.
+- **Caixa no topo** (2026-12-05, "Virar um jeito da lista": era a caixa do topo só do Shelby Sapp): uma caixa fixa no alto com a foto ou o vídeo, ou um cartão de frase (frase, destaque ou título com itens), e você embaixo, em todo estilo, nas abas Mídias, Storyboard e Ajuste fino. A caixa, os cantos e o cartão de frase vêm dos valores do estilo (sem eles, os do Shelby Sapp). A legenda desvia da caixa como de qualquer imagem; foto com formato muito diferente da caixa entra inteira, como em todo jeito.
+- **"Em breve"** (aparecem sem clique): Tela dividida com fade no meio · Tela dividida com você recortada por cima. **Nunca inventar as medidas** de um jeito "em breve": esperar a Amanda.
+- **Aposentados do planejamento** (nunca mais propostos, nem guardados como sugestão): Você falando em preto e branco · Tela preta só com texto · Gravação de tela · Você em moldura · Três imagens empilhadas · Logo/título na tela inteira · Matéria na tela inteira · Vídeo seu de bastidor · Na sua frente · e a base "Você falando · frase de impacto". Vídeo antigo que já usa um continua saindo igual.
+- **Narrado** (só a voz): Tela inteira · Só a sua voz (tela preta) · Celular entrando · Topo · Topo maior · Embaixo · Embaixo maior · Cartão no fundo preto. Sem tela verde, topo mesclado nem animações; a imagem entra sempre inteira.
+- **Tutorial Caderno:** sem jeitos (não tem aba Mídias).
+- **Cada jeito é montado de um jeito só, igual em todo estilo**; o estilo só põe os valores (cantos, sombra, moldura, medidas do cartão). Nunca uma variante "este jeito neste estilo".
+- Pra ela, sempre o nome e a palavra "estilo"; nunca o código.
 
-## Como cada um fica
-- **Celular entrando:** no centro, 3% à direita pra não tocar o rosto, com moldura e cantos proporcionais (`moldura_pct` 1,1, `raio_pct` 6,3); imagem "inteira" cabe dentro da tela do celular, nunca cortada pela moldura; nunca desce até o lugar da legenda (diminui por igual, preso na borda por onde entra).
-- **Topo:** com uma foto só, a caixa vai de 16,5% a 83,5% da largura, centrada (`caixa_sozinho`; o `testar.py` recusa fora do centro, em todo estilo); print baixo acima da cabeça, diminuindo se não couber.
-- **Topo maior / Embaixo maior:** a foto numa faixa de lado a lado (alto até 46%, ou de 50% até embaixo) e o vídeo dela desliza (desce no Topo maior, sobe no Embaixo maior; a cabeça nunca sai da tela), conta em `regras.desliza_trecho`; a legenda logo embaixo do queixo deslizado (`desliza_y`/`leg_topo`).
-- **Topo mesclado:** a imagem nos 64% de cima, sólida até 56% e em degradê até 64% (`mascara_degrade`), misturada ao fundo do vídeo dela; o vídeo dela desce até o topo da cabeça em ~46% (no máximo 30%, nunca empurrando a legenda pra fora da área segura: `regras.topo_mesclado`); ela recortada na frente da imagem, no mesmo lugar; legenda embaixo do queixo. **Escolher conta como pedido de recorte.**
-- **Tela dividida:** a mídia nos 60% de cima, sólida até 54% e sumindo até 66%, o vídeo dela nos 40% de baixo, sem recorte; legenda centrada na divisão; o vídeo dela desce até o topo da cabeça ficar abaixo da legenda e do fim do degradê, no máximo 50% (`regras.tela_dividida`, a mesma conta na montagem e na prévia).
-- **Tela verde (`L20`):** ela sem fundo na frente da mídia, 40% da altura, numa das 9 posições que o plano propõe por trecho (sem cobrir rosto ou manchete da mídia; ela pode trocar); recorte só daquele momento (`montar_layouts.recorte_trecho`, ~1 min a cada 8 s; nunca o vídeo inteiro); o storyboard avisa se ela ficar na frente do rosto de alguém da mídia. Limite: nesse recorte só do momento não roda o `recorte_pessoa.py`, então outra pessoa no quadro também sai recortada. Só entra com pedido dela (opcional nas Escolhas ou o jeito escolhido na aba Mídias). Mídia que não é em pé: `pode_inteira`.
-- **Thumbnail do YouTube:** sempre inteira (`"ajuste": "conter"`); no celular entrando, o trecho vai pro jeito do `padrao.json` → `thumbnail_youtube.layout` (no estilo Amanda, hoje o Embaixo); o motor faz sozinho.
-- **Cartão do estilo / estilos de cartões** (Amanda 2, Elegante, Shelby Sapp): jeito, até 3 mídias e animação vão no próprio cartão (`cards[i].jeito`/`extras`/`animacao`, pelo `aplicar_midias.py`; "só você falando" = `jeito: "B1"`, o cartão some). O `montar_layouts.py` em modo momentos monta esses cartões em cima do vídeo-base (`aroll_mom.mp4` + `cache/momentos.json`) e o `gerar.py` não os desenha (`config.precisa_momentos`); vídeo num cartão vai sempre pela montagem (`config.cartao_momento`). **A legenda fica no lugar do estilo e a foto desvia dela** (encolhe acima ou desce pra baixo; a fila começa embaixo da legenda), nunca nos botões do Instagram nem abaixo da margem; jeito com `painel` (Tela dividida, Topo/Embaixo maior) nunca encolhe: o lugar é o do jeito.
+## Como cada um fica (decisões que valem em todo estilo)
+- **Celular entrando:** no centro, um pouco pro lado pra não tocar o rosto; imagem inteira cabe na tela do celular; nunca desce até a legenda.
+- **Topo** com uma foto só: centrado. Print baixo fica acima da cabeça, diminuindo se não couber.
+- **Topo maior / Embaixo maior:** a foto numa faixa de lado a lado e o vídeo dela desliza (a cabeça nunca sai da tela); a legenda logo embaixo do queixo.
+- **Topo mesclado:** a imagem em cima, misturada ao fundo do vídeo dela em degradê, e ela recortada na frente. Escolher conta como pedido de recorte.
+- **Tela dividida:** a mídia em cima sumindo em degradê, o vídeo dela embaixo, sem recorte; legenda na divisão.
+- **Tela verde:** ela sem fundo na frente da mídia, numa das posições que não cobrem o rosto ou a manchete da mídia. Só com pedido dela.
+- **Cartão do estilo** (em todo estilo, de um jeito só, desenhado por cima do vídeo): a legenda logo embaixo do queixo e o cartão embaixo dela, com os cantos, a sombra e a entrada do estilo (estilo sem medidas de cartão usa as de fábrica, as do Amanda 2); sem espaço embaixo, os dois acima do rosto; com o cartão embaixo do rosto a legenda fica em 1 linha. **O lugar do cartão é um valor do estilo:** o estilo cujo lugar das imagens é o alto da tela (Shelby Sapp) põe a legenda e o cartão acima da cabeça sempre que cabem ali. Uma foto ou um vídeo (o vídeo toca do ponto que ela escolheu, mudo; o som, se ela quis, entra na mistura), cartão pequeno ou notícia; sem espaço nem na altura mínima, a mídia em tela cheia no fundo preto. **Várias fotos ou vídeos:** lado a lado embaixo do queixo, até 3 por linha; com animação, a animação da montagem. Ela arrasta e muda o tamanho no Ajuste fino.
+- **Thumbnail do YouTube** entra sempre inteira.
 
-## Regras que valem pra todos
-- Jeito de **uma mídia só, sem animação** (`animacoes.JEITOS_SEM_ANIMACAO`): Só você falando (`B1`), Tela inteira (`L01`), Topo maior (`L09G`), Embaixo maior (`L15G`), Topo mesclado (`LTM`), Tela dividida (`LTD`). Os outros aceitam até 3 mídias (`regras.dividir_caixa`; celulares lado a lado no lado livre do rosto; a fila recebe as extras).
-- Jeito em que ela desliza ou se mistura fica **sem zoom** (motor `montar_layouts.zoom_no_momento` e storyboard `zoom_no_cartao`); mídia em degradê conta como imagem só na parte sólida (a legenda no degradê não é problema).
-- **Mídia cortada no meio, como na prévia** (`montar_layouts`, 2026-11-26): só anda até o rosto da mídia quando ele ficaria cortado.
-- **Nada cobre o rosto**; mídias à frente de 9% a 91% da largura (`regras.encaixar_lateral`, sem aviso); foto com formato muito diferente da caixa entra inteira (`FORMATO_MAX` 1,3); imagem embaixo do rosto faz a legenda daquele momento virar 1 linha; imagem minúscula é problema da conferência.
-- **Cantos** das fotos e vídeos: Arredondados ou Retos, um por estilo (escolha nas Escolhas, `config.aplicar_bordas`); o celular continua com cantos de celular. Cantos, sombra e moldura só quando o estilo manda.
-- **Grupo** (três faixas, logos lado a lado) trocado pra um jeito de uma imagem junta num lugar só (o 1º: `veio_de`, `oculto_por`), com uma imagem; voltar pro jeito do plano separa.
-- **Animações** (Pilha de fotos, Polaroides caindo, Grade de fotos, Mural, Três faixas, Órbita; conta em `motor/animacoes.py`): grade, mural e órbita usam só as escolhidas dela (até 9, 12 e 5: `ANIM_MAX`), repetidas até encher os quadros, nunca as outras opções do lugar; órbita precisa dela recortada só naquele momento (avisar antes os minutos a mais, `regras.minutos_recorte`). No Ajuste fino o bloco inteiro da animação se move, nunca uma foto sozinha (pilha, polaroides, grade).
-- **Movimento da foto** (Ajuste fino, só foto, embaixo de "Trocar por outra"; 2026-11-26): Parada · Zoom in leve · Zoom out leve (`mov_foto` → `"mov"` na mídia do trecho ou no cartão); o `montar_layouts.py` faz a foto crescer ou diminuir até `config.MOV_FOTO_ZOOM` (1,08) dentro da própria caixa, no lugar do zoom lento do jeito; aparece no Salvar e refazer (`AJ_SO_NO_SALVAR`); Narrado ainda não (vira pedido).
-- **Som do vídeo:** vídeo escolhido entra mudo; com "Com o som do vídeo" (menos no Narrado; o mesmo liga/desliga no Ajuste fino), o `aplicar_midias.py` leva pro `edicao.json` e o som entra 6 dB abaixo da voz com fade de 0,15 s (`som.py` → `sons_de_midia`). No CapCut vai junto nos estilos com layouts; nos de cartões vira aviso.
-- **A prévia (aba Mídias, Ajuste fino) usa a MESMA conta da montagem** (função no `regras.py`); o rosto vem do próprio quadro. O que o CapCut não faz igual vira aviso no botão do CapCut (deslizar, degradê, animação, som do vídeo nos estilos de cartões).
-- **Jeito novo chega sozinho nos vídeos antigos:** ao abrir a aba Mídias, o servidor completa as listas (`servidor.jeitos_em_dia` → `midias_quadros.py --jeitos`), sem mexer nas escolhas. Nunca depender de alguém refazer a aba.
+## Regras pra todos
+- **Nada cobre o rosto.** Mídias à frente ficam dentro das margens do Instagram; foto com formato muito diferente da caixa entra inteira (nunca uma tira de outra pessoa); imagem minúscula é problema a corrigir antes de ela ver.
+- **Recorte dela só com pedido** (Tela verde, Topo mesclado, órbita) e só daquele momento, nunca do vídeo inteiro; avisar antes os minutos a mais.
+- **Sem zoom** nos jeitos em que ela desliza ou se mistura (Topo maior, Embaixo maior, Topo mesclado, Tela dividida) e na tela inteira.
+- **Uma mídia só, sem animação:** Só você falando, B-roll na tela inteira, Topo maior, Embaixo maior, Topo mesclado, Tela dividida. Os outros aceitam até 3.
+- **Animações** (Pilha de fotos, Polaroides caindo, Grade de fotos, Mural, Três faixas, Órbita) usam só as escolhidas dela, repetidas até encher, nunca as outras opções do lugar. No Ajuste fino o bloco da animação se move inteiro.
+- **Movimento da foto** (no Ajuste fino, só foto): Parada · Zoom in leve · Zoom out leve, dentro da própria caixa.
+- **Som do vídeo:** vídeo escolhido entra mudo; com "Com o som do vídeo", entra abaixo da voz.
+- **Cantos:** arredondados ou retos, escolha das Escolhas; o celular continua com cantos de celular.
+- **Mídia cortada no meio, como na prévia**; só anda até o rosto da mídia quando ele ficaria cortado.
+- **A prévia (aba Mídias, Ajuste fino) usa a mesma conta da montagem.** O que o CapCut não faz igual vira aviso no botão do CapCut.
+- **Jeito pede o que o momento não tem** (mais fotos, recorte): eu busco ou peço o material; nunca monto o jeito vazio.
 
-## Jeito de mostrar novo só está pronto quando
-1. está no `layouts_universais.json` (camadas + `estilos_painel`, nome claro com "estilo") e, se vale pra todo estilo, em `config.SEMPRE`;
-2. a montagem faz nos estilos com layouts (`montar_layouts.py`) e nos de cartões (modo momentos), conferido olhando um quadro numa cópia de um vídeo de cada tipo;
-3. a prévia da aba Mídias desenha igual ao vídeo, pela mesma função do `regras.py`;
-4. jeito de uma mídia só entra no `JEITOS_SEM_ANIMACAO`, no `SEM_ANIM` e no `maxEscolhas` do `midias.html` e na lista de jeitos sem lugar livre do `ajuste.py`; jeito que desliza ou mistura fica sem zoom e a prévia do Ajuste fino usa a caixa e o degradê dele (`ajuste.linha` → `previa.painel/degrade`);
-5. chega sozinho nos vídeos antigos;
-6. ganha regra aqui e teste no `testar.py` no mesmo passo. O estilo Amanda só ganha o jeito novo no motor dele com o pedido dela nomeando o estilo.
+## Jeito novo só está pronto quando
+1. está na lista única, com nome claro, em todo estilo em que ela aparece;
+2. sai igual em todo estilo (o mesmo caminho), conferido olhando um quadro numa cópia de um vídeo de cada estilo;
+3. a prévia da aba Mídias e do Ajuste fino desenha igual ao vídeo;
+4. diz se aceita várias mídias e animação, e se fica sem zoom;
+5. chega sozinho nos vídeos antigos, sem mexer nas escolhas dela;
+6. ganha regra aqui e teste de uso real no mesmo passo.

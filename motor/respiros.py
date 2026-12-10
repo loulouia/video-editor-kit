@@ -54,8 +54,7 @@ def achar_cortes(W, db):
         _ok[int(a_ * 100):int(b_ * 100) + 1] = False
     voz = np.percentile(db[_ok] if _ok.any() else db, 50) - 14   # abaixo disso não é mais a voz cheia (fim de palavra decaindo)
     if not os.path.exists(P.path("edicao.json")):   # sem plano ainda: o esqueleto vazio que o respiros precisa (2026-11-29)
-        json.dump({"duracao": _tl.get("duration", 0), "trechos": [], "legendas": [], "palavras_chave": [], "texto_atras": [],
-                   "cards": [], "topo_mesclado": [], "zoom": {"trechos": []}},
+        json.dump({"duracao": _tl.get("duration", 0), "trechos": [], "legendas": [], "palavras_chave": [], "texto_atras": []},
                   open(P.path("edicao.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     E = P.edicao() or {}
     fortes = set()
@@ -95,6 +94,9 @@ def achar_cortes(W, db):
     # nenhum corte leva voz: palavra que a transcrição não viu, ou marcou com duração zero, fica (2026-11-24, o "É")
     cand = regras.sem_cortar_voz(cand, db, voz, RESPIRO_S)
     cand = [c for c in cand if not any(c["de"] < b_ and c["ate"] > a_ for a_, b_ in INS)]     # o insert nunca é pausa
+    # a fala devolvida a uma palavra e as pausas que ela quis manter nunca são cortadas de novo (2026-12-09)
+    cand = regras.fora_dos_protegidos(cand, regras.protegidos_no_video((P.p.get("cortes_config") or {}).get("manter"), _tl),
+                                      RESPIRO_S / 2)
     cand.sort(key=lambda c: c["de"])
     # pausas de efeito que o padrão deixa ficar: as mais longas antes de frase de impacto
     ef = sorted([c for c in cand if c["efeito"]], key=lambda c: -c["pausa"])[:MANTER]
@@ -144,25 +146,94 @@ if APLICAR and not cortar and os.path.exists(P.path("composicao", "assets", "aro
     # nada a cortar, mas o vídeo cortado ainda é o rascunho do 1º corte (cortes.py --rascunho): faz o de verdade
     bruto = os.path.join(RAIZ, "brutos", P.p.get("bruto", ""))
     r = subprocess.run(PY + [os.path.join(AQUI, "cortes.py"), P.dir, bruto, "--manter-mapas"], capture_output=True, text=True)
-    sys.exit(("cortes.py falhou:\n" + (r.stderr or r.stdout)[-800:]) if r.returncode else 0)
+    if r.returncode:
+        sys.exit("cortes.py falhou:\n" + (r.stderr or r.stdout)[-800:])
+    __import__("painel").fundo_terminou(P.dir)     # vídeo cortado pronto: o aviso das Escolhas sai se os títulos já chegaram
+    sys.exit(0)
+if APLICAR and not cortar:
+    __import__("painel").fundo_terminou(P.dir)
 if not APLICAR or not cortar:
     sys.exit(0)
 
 # ---------- 1-2. cortes no bruto + A-roll novo ----------
 tl = json.load(open(P.path("timeline.json"), encoding="utf-8"))
-cj = json.load(open(P.path("cortes.json"), encoding="utf-8"))
+CJ0 = json.load(open(P.path("cortes.json"), encoding="utf-8"))
 shutil.copy(P.path("cortes.json"), P.path("cortes.antes-respiros.json"))
-for c in cortar:
-    cj.append({"de": round(para_bruto(c["de"], tl), 3), "ate": round(para_bruto(c["ate"], tl), 3),
-               "entre": f"respiro {c['pausa']:.2f}s (conferência no vídeo cortado)"})
-json.dump(sorted(cj, key=lambda c: c["de"]), open(P.path("cortes.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+# o vídeo cortado e a linha do tempo de antes ficam guardados até o fim: se um corte comer palavra, o corte é refeito
+# sem ele a partir deles (vale também sem a gravação original, que corta do vídeo cortado de agora)
+GUARDA = {AROLL: AROLL + ".antes-respiros.mp4", P.path("timeline.json"): P.path("timeline.antes-respiros.json")}
+for _f, _g in GUARDA.items():
+    if os.path.exists(_g):
+        os.remove(_g)
+    try:
+        os.link(_f, _g)          # o mesmo arquivo, sem copiar (o cortes.py grava um vídeo novo, este continua o de antes)
+    except OSError:
+        shutil.copy2(_f, _g)
 bruto = os.path.join(RAIZ, "brutos", P.p.get("bruto", ""))
 antes_dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", AROLL],
                                  capture_output=True, text=True).stdout)
-r = subprocess.run(PY + [os.path.join(AQUI, "cortes.py"), P.dir, bruto, "--manter-mapas"], capture_output=True, text=True)
-if r.returncode:
-    shutil.copy(P.path("cortes.antes-respiros.json"), P.path("cortes.json"))
-    sys.exit("cortes.py falhou — cortes.json voltou ao de antes:\n" + (r.stderr or r.stdout)[-800:])
+
+
+def voltar_guardados():
+    for f, g in GUARDA.items():
+        if os.path.exists(g):
+            if os.path.exists(f):
+                os.remove(f)
+            try:
+                os.link(g, f)
+            except OSError:
+                shutil.copy2(g, f)
+
+
+def cortar_com(lista):
+    cj = [dict(c) for c in CJ0] + [{"de": round(para_bruto(c["de"], tl), 3), "ate": round(para_bruto(c["ate"], tl), 3),
+                                    "entre": f"respiro {c['pausa']:.2f}s (conferência no vídeo cortado)"} for c in lista]
+    json.dump(sorted(cj, key=lambda c: c["de"]), open(P.path("cortes.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    r = subprocess.run(PY + [os.path.join(AQUI, "cortes.py"), P.dir, bruto, "--manter-mapas"], capture_output=True, text=True)
+    if r.returncode:
+        shutil.copy(P.path("cortes.antes-respiros.json"), P.path("cortes.json"))
+        voltar_guardados()
+        sys.exit("cortes.py falhou — cortes.json voltou ao de antes:\n" + (r.stderr or r.stdout)[-800:])
+
+
+def mapa_rapido():
+    """vídeo novo, ainda sem mapa do rosto: o mesmo mapa rápido que o storyboard faria no começo (rosto.py --rapido, ~1
+    min) sai junto com a transcrição da conferência (2026-11-22, "OTIMIZAR TUDO, sem perder qualidade")."""
+    if P.S.get("modo") != "narrado" and not os.path.exists(P.path("cache/rosto.json")) and not os.path.exists(P.path("cache/rosto_rapido.json")):
+        os.makedirs(P.path("cache"), exist_ok=True)
+        return subprocess.Popen(PY + [os.path.join(AQUI, "rosto.py"), AROLL, "--rapido", P.path("cache/rosto_rapido.json")],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return None
+
+
+cortar_com(cortar)
+_rosto = mapa_rapido()
+
+# ---------- 2b. conferência: nenhuma palavra pode sumir — ANTES de mexer em qualquer tempo (2026-12-09) ----------
+# o corte que comeu uma palavra sai e o trecho fica protegido (nenhum corte de pausa volta ali); antes só avisava, e o
+# Claude devolvia a palavra à mão, vídeo após vídeo
+import regras
+cw = P.path("transcricao", "conferencia_respiros.words.json")
+if os.path.exists(cw):
+    os.remove(cw)            # nunca comparar com a conferência da vez anterior
+subprocess.run(PY + [os.path.join(AQUI, "transcrever.py"), P.dir, AROLL, "conferencia_respiros"], capture_output=True, text=True)
+culpados, faltam = (regras.palavras_comidas(W, [w["w"] for w in json.load(open(cw, encoding="utf-8"))], cortar)
+                    if os.path.exists(cw) else ([], []))
+if culpados:
+    if _rosto is not None:
+        _rosto.kill(); _rosto.wait(); _rosto = None
+        if os.path.exists(P.path("cache/rosto_rapido.json")):
+            os.remove(P.path("cache/rosto_rapido.json"))
+    __import__("cortar_video").proteger_trechos(P, [(para_bruto(c["de"], tl), para_bruto(c["ate"], tl)) for c in culpados],
+                                                "palavra que o corte de respiro comia")
+    cortar = [c for c in cortar if c not in culpados]
+    print(f"conferência: {len(culpados)} corte(s) comiam palavra e não foram feitos (o trecho fica protegido)")
+    voltar_guardados()
+    cortar_com(cortar)
+    _rosto = mapa_rapido()
+for _g in GUARDA.values():
+    if os.path.exists(_g):
+        os.remove(_g)
 tirados = [(c["de"], c["ate"]) for c in cortar]
 m = lambda t: remapear(t, tirados)
 
@@ -176,15 +247,16 @@ E = P.edicao()
 shutil.copy(P.path("edicao.json"), P.path("edicao.antes-respiros.json"))
 for t in E.get("trechos", []):
     t["de"], t["ate"] = m(t["de"]), m(t["ate"])
-for chave in ("gancho",):
+for chave in ("titulo",):     # o título do começo, o mesmo em todo estilo (config.plano_unico)
     if E.get(chave):
         E[chave]["de"], E[chave]["ate"] = m(E[chave]["de"]), m(E[chave]["ate"])
 import cortar_video as _CV    # efeitos_forcados {"tirar", "por"} e legendas_tempo também andam (2026-11-24)
-for lista in ("textos", "zooms_forcados", "efeitos_forcados", "flash_branco", "cards", "texto_atras", "topo_mesclado", "legendas_tempo", "efeitos_visuais"):
+# a lista única do cortar_video (2026-12-03: a lista escrita à mão aqui esquecia campos e a ponta presa do Dividir)
+for lista in tuple(_CV.CAMPOS_INTEIROS) + ("legendas_tempo",):
     for x in [y for l_ in _CV._listas(E.get(lista)) for y in l_]:
         if isinstance(x, dict):
-            for c in ("de", "ate", "t"):
-                if c in x:
+            for c in ("de", "ate") + _CV.CHAVES_PONTO:
+                if isinstance(x.get(c), (int, float)):
                     x[c] = m(x[c])
 for _u in (E.get("unioes") or {}).values():   # momentos unidos na aba Mídias: o tempo da união e o de cada trecho guardado
     for x in [_u] + list(_u.get("antes") or []):
@@ -221,7 +293,7 @@ for nome in ("cache/rosto.json", "cache/rosto_rapido.json"):
         json.dump(R, open(P.path(nome), "w", encoding="utf-8"))
 
 SUB = P.path("cache", "subject.webm")
-if os.path.exists(SUB):   # o recorte dela: mesmos pontos de corte (sem refazer o recorte inteiro)
+if os.path.exists(SUB) and tirados:   # o recorte dela: mesmos pontos de corte (sem refazer o recorte inteiro)
     expr = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in tirados)
     tmp = SUB + ".novo.webm"
     rr = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-c:v", "libvpx-vp9", "-i", SUB,
@@ -234,31 +306,15 @@ if os.path.exists(SUB):   # o recorte dela: mesmos pontos de corte (sem refazer 
     else:
         print("⚠️ recorte não foi cortado — refazer o recorte (remove-background) antes da tela verde:", rr.stderr[-300:])
 
-# vídeo novo, ainda sem mapa do rosto: o mesmo mapa rápido que o storyboard faria no começo (rosto.py --rapido, ~1 min)
-# sai AGORA, junto com a transcrição da conferência (2026-11-22, "OTIMIZAR TUDO, sem perder qualidade"): o 1º storyboard
-# não espera por ele. Mesmo comando, mesmo vídeo cortado (o de verdade): o mesmo mapa.
-_rosto = None
-if P.S.get("modo") != "narrado" and not os.path.exists(P.path("cache/rosto.json")) and not os.path.exists(P.path("cache/rosto_rapido.json")):
-    os.makedirs(P.path("cache"), exist_ok=True)
-    _rosto = subprocess.Popen(PY + [os.path.join(AQUI, "rosto.py"), AROLL, "--rapido", P.path("cache/rosto_rapido.json")],
-                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-
-# ---------- 4. conferência: nenhuma palavra pode sumir ----------
-chk = os.path.join(tempfile.mkdtemp(), "chk")
-subprocess.run(PY + [os.path.join(AQUI, "transcrever.py"), P.dir, AROLL, "conferencia_respiros"], capture_output=True, text=True)
+# ---------- 4. o mapa rápido do rosto e o que a conferência achou ----------
 if _rosto is not None and _rosto.wait() != 0 and os.path.exists(P.path("cache/rosto_rapido.json")):
     os.remove(P.path("cache/rosto_rapido.json"))      # saiu pela metade: o storyboard faz de novo
-cw = P.path("transcricao", "conferencia_respiros.words.json")
 if os.path.exists(cw):
-    novo = [re.sub(r"\W", "", w["w"].lower()) for w in json.load(open(cw, encoding="utf-8"))]
-    velho = [re.sub(r"\W", "", w["w"].lower()) for w in W]
-    import difflib
-    sm = difflib.SequenceMatcher(None, velho, novo)
-    faltam = [" ".join(velho[i1:i2]) for op, i1, i2, j1, j2 in sm.get_opcodes() if op in ("delete", "replace") and i2 - i1 > 0]
-    print(f"conferência: {len(velho)} palavras antes, {len(novo)} no vídeo novo; diferenças: {len(faltam)}")
+    print(f"conferência: {len(W)} palavras antes; diferenças na transcrição: {len(faltam)} (só a grafia não conta)")
     for f in faltam[:15]:
         print("  ⚠️ conferir:", f)
 print(f"A-roll: {antes_dur:.2f} s -> {novo_dur:.2f} s ({antes_dur - novo_dur:.1f} s de pausas e respiros a menos)")
 if SINCRONIZADO:          # a sincronia pelo tom é refeita no vídeo novo (sempre depois do respiros)
     r_ = subprocess.run(PY + [os.path.join(AQUI, "sincronizar.py"), P.dir], capture_output=True, text=True)
     print((r_.stdout.strip().splitlines() or ["sincronia refeita"])[-1])
+__import__("painel").fundo_terminou(P.dir)     # vídeo cortado pronto: o aviso das Escolhas sai se os títulos já chegaram
