@@ -1460,7 +1460,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 D = json.load(f)
             jeitos_em_dia(m.group(1), D)
             try:     # o jeito que um "Só você falando" ganha com a mídia: o do estilo (config.jeito_imagem_nova, 2026-12-05)
-                D["jeito_imagem_nova"] = __import__("config").jeito_imagem_nova(Projeto(os.path.dirname(fp)).S)
+                D["jeito_imagem_nova"] = __import__("config").jeito_imagem_nova(__import__("config").Projeto(os.path.dirname(fp)).S)
             except Exception:
                 pass
             self._json(D)
@@ -2110,7 +2110,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         L2.setdefault("opcoes", []).append(o)
                         L2["escolha"] = j
                         D2["enviado"] = None
-                        _jn = __import__("config").jeito_imagem_nova(Projeto(pd).S)              # o jeito do estilo (2026-12-05)
+                        _jn = __import__("config").jeito_imagem_nova(__import__("config").Projeto(pd).S)            # o jeito do estilo (2026-12-05)
                         if midias_arquivo.sem_midia(L2) and midias_arquivo.jeito_com_midia(L2, _jn):   # "Só você falando" ganhou
                             L2["jeito_auto"] = L2.get("estilo_escolhido") or ""                         # mídia (2026-11-23);
                             L2["estilo_escolhido"] = midias_arquivo.jeito_com_midia(L2, _jn)          # desmarcar volta (jeito_auto)

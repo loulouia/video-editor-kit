@@ -11328,6 +11328,120 @@ def _():
         finally:
             os.environ["HOME"] = velho
 
+
+@teste("o + da aba Mídias salva a foto ou o vídeo dela em todo estilo e todo momento, e já fica escolhido (Amanda, 2026-12-10)")
+def _():
+    # IMG_1256: o vídeo chegava, mas o painel dava erro antes de gravar a opção ("eu consigo abrir, mas ele nao salva")
+    import servidor as SV, config as CF, threading, http.server, urllib.request, subprocess
+    from PIL import Image as _Im
+    raiz, antes = tempfile.mkdtemp(), SV.RAIZ
+    arqs = {}
+    for ext in (".jpg", ".png", ".webp"):
+        arqs[ext] = os.path.join(raiz, "foto" + ext)
+        _Im.new("RGB", (300, 500), (200, 30, 30)).save(arqs[ext])
+    if shutil.which("sips"):
+        arqs[".heic"] = os.path.join(raiz, "foto.heic")
+        subprocess.run(["sips", "-s", "format", "heic", arqs[".jpg"], "--out", arqs[".heic"]], capture_output=True)
+        if not os.path.isfile(arqs[".heic"]):
+            del arqs[".heic"]
+    for ext in (".mp4", ".mov"):
+        arqs[ext] = os.path.join(raiz, "video" + ext)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=red:s=320x568:d=2", "-pix_fmt", "yuv420p",
+                        arqs[ext]], check=True)
+    sv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), SV.Handler)
+    sv.RequestHandlerClass.log_message = lambda *a: None
+    threading.Thread(target=sv.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{sv.server_address[1]}/api/projeto"
+    def mandar(slug, lugar, arq):
+        rq = urllib.request.Request(f"{url}/{slug}/midias/{lugar}/arquivo", data=open(arq, "rb").read(), method="POST",
+                                    headers={"X-Nome": urllib.parse.quote(os.path.basename(arq))})
+        try:
+            return json.load(urllib.request.urlopen(rq, timeout=60))
+        except urllib.error.HTTPError as e:
+            return json.load(e)
+    try:
+        SV.RAIZ = raiz
+        estilos = [e for e in sorted(os.listdir(os.path.join(AQUI, "..", "padroes")))
+                   if os.path.isfile(os.path.join(AQUI, "..", "padroes", e, "padrao.json")) and e != "tutorial-caderno"]  # o caderno não tem aba Mídias
+        assert len(estilos) >= 4
+        for est in estilos:
+            slug = "zz-envio-" + est
+            pd = os.path.join(raiz, "projetos", slug)
+            os.makedirs(pd)
+            json.dump({"titulo": "IMG_9999", "bruto": "IMG_9999.MP4", "padrao": est, "marca": MARCA_TESTE}, open(os.path.join(pd, "projeto.json"), "w"))
+            foto = {"tipo": "imagem", "titulo": "sala", "link": "https://x/sala.jpg", "link_imagem": "https://x/sala.jpg"}
+            json.dump({"titulo": "IMG_9999", "pasta_insercoes": "insercoes/IMG_9999", "enviado": "ontem", "lugares": [
+                {"id": "F1", "de": 0, "ate": 3, "codigo": "B1", "layout": "Só você falando", "so_falando": True, "opcoes": [], "nota": ""},
+                {"id": "F2", "de": 6, "ate": 9, "codigo": "B1", "layout": "Só você falando", "so_falando": True, "opcoes": [], "nota": "",
+                 "estilos": [{"codigo": "B1", "sem_midia": True}, {"codigo": "L01"}, {"codigo": "CARD"}, {"codigo": "L15"}]},
+                {"id": "M1", "de": 3, "ate": 6, "codigo": "L15", "layout": "Embaixo", "opcoes": [foto], "escolha": 0, "nota": ""}]},
+                open(os.path.join(pd, "midias.json"), "w"))
+            jn = CF.jeito_imagem_nova(CF.Projeto(pd).S)
+            for lg in ("F1", "F2"):                        # o vídeo dela num momento em que ela só fala (com e sem a prévia feita)
+                r = mandar(slug, lg, arqs[".mp4"])
+                assert r.get("ok"), f"{est}: o vídeo dela no 'Só você falando' não salvou ({r.get('error')})"
+            for ext, arq in arqs.items():                  # toda foto e vídeo num momento que já tem opções
+                r = mandar(slug, "M1", arq)
+                assert r.get("ok"), f"{est}: {ext} no momento com fotos não salvou ({r.get('error')})"
+            D = json.load(open(os.path.join(pd, "midias.json"), encoding="utf-8"))
+            F1, F2, M1 = D["lugares"]
+            assert F2.get("estilo_escolhido") == jn, f"{est}: o momento com a lista de jeitos não ganhou o jeito do estilo"
+            assert F1["escolha"] == 0 and F1["opcoes"][0]["seu"] and F1["opcoes"][0]["tipo"] == "video", f"{est}: o vídeo não ficou escolhido"
+            assert F1.get("estilo_escolhido") == jn, f"{est}: o 'Só você falando' não ganhou o jeito do estilo pra imagem nova"
+            assert len(M1["opcoes"]) == 1 + len(arqs) and M1["escolha"] == len(arqs), f"{est}: as opções dela não ficaram no fim, escolhidas"
+            assert M1["opcoes"][1]["link"] == foto["link"] or M1["opcoes"][0]["link"] == foto["link"], f"{est}: a opção de antes sumiu"
+            assert all(os.path.isfile(os.path.join(pd, o["thumb"])) for o in F1["opcoes"] + M1["opcoes"][1:]), f"{est}: miniatura faltando"
+            assert all(os.path.isfile(os.path.join(raiz, o["local"])) for o in M1["opcoes"][1:]), f"{est}: o arquivo dela não ficou guardado"
+            assert D.get("enviado") is None, f"{est}: mandar uma mídia nova não desfez o envio"
+            g = json.load(urllib.request.urlopen(f"{url}/{slug}/midias", timeout=30))
+            assert g.get("jeito_imagem_nova") == jn, f"{est}: a página não recebe o jeito do estilo pra imagem nova"
+        assert mandar("zz-envio-" + estilos[0], "M1", os.path.join(AQUI, "testar.py")).get("error"), "arquivo que não é foto nem vídeo entrou"
+    finally:
+        SV.RAIZ = antes
+        sv.shutdown()
+        shutil.rmtree(raiz, ignore_errors=True)
+
+
+@teste("nenhuma conta do editor usa um nome antes de importar ele dentro da mesma função (2026-12-10, o + da aba Mídias falhava assim)")
+def _():
+    import ast, glob
+    achados = []
+    for f in sorted(glob.glob(os.path.join(AQUI, "*.py"))):
+        T = ast.parse(open(f, encoding="utf-8").read())
+        for fn in [n for n in ast.walk(T) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]:
+            def corpo_(n):          # só o corpo da própria função, sem as funções de dentro
+                for c in ast.iter_child_nodes(n):
+                    if not isinstance(c, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+                        yield c
+                        yield from corpo_(c)
+            nos = list(corpo_(fn))
+            imp = {}
+            for n in nos:            # nome importado dentro da função vira local na função inteira
+                if isinstance(n, (ast.Import, ast.ImportFrom)):
+                    for a in n.names:
+                        nm = (a.asname or a.name).split(".")[0]
+                        imp[nm] = min(imp.get(nm, 10 ** 9), n.lineno)
+            for n in nos:
+                if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.lineno < imp.get(n.id, 0):
+                    achados.append(f"{os.path.basename(f)} {fn.name}: '{n.id}' na linha {n.lineno}, importado na {imp[n.id]}")
+    assert not achados, "a conta falha com erro: " + "; ".join(achados[:5])
+
+
+@teste("animação da aba Mídias acha o rosto pelo quadro do momento quando o mapa do rosto ainda não tem esse tempo (conserto, 2026-12-10)")
+def _():
+    import animacoes
+    pd = tempfile.mkdtemp()
+    try:
+        os.makedirs(os.path.join(pd, "cache", "midias"))
+        q = os.path.join(pd, "cache", "midias", "quadro_F1.jpg")
+        open(q, "wb").write(b"x")
+        json.dump({f"quadro_F1.jpg:{int(os.path.getmtime(q))}": [0.3, 0.2, 0.7, 0.5]},
+                  open(os.path.join(pd, "cache", "midias", "rostos.json"), "w"))
+        assert animacoes.rosto_do_lugar(pd, {"de": 50, "ate": 52, "quadro": "cache/midias/quadro_F1.jpg"}, {}) == [0.3, 0.2, 0.7, 0.5], \
+            "o rosto do quadro não foi lido (a conta parava com erro)"
+    finally:
+        shutil.rmtree(pd, ignore_errors=True)
+
 if __name__ == "__main__":
     hook = "--hook" in sys.argv
     if FALHAS:

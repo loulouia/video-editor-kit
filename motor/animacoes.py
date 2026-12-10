@@ -234,5 +234,9 @@ def rosto_do_lugar(pd, l, S, E=None):
     q = l.get("quadro")
     src = (q if os.path.isabs(q) else os.path.join(pd, q)) if q else ""
     if src and os.path.exists(src):
-        return ler("cache", "midias", "rostos.json").get(f"{os.path.basename(src)}:{int(os.path.getmtime(src))}")
+        try:     # o rosto achado no quadro pela prévia da aba Mídias (midias_quadros.py)
+            R = json.load(open(os.path.join(pd, "cache", "midias", "rostos.json"), encoding="utf-8"))
+        except Exception:
+            R = {}
+        return R.get(f"{os.path.basename(src)}:{int(os.path.getmtime(src))}")
     return None

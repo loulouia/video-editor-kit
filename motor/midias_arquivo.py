@@ -52,7 +52,10 @@ def sem_midia(L):
 
 
 def jeito_com_midia(L, preferido):
-    """o jeito que o momento "só você falando" ganha com a mídia: `preferido` (config.jeito_imagem_nova do estilo)."""
+    """o jeito que o momento "só você falando" ganha com a mídia: `preferido` (config.jeito_imagem_nova do estilo).
+    Momento sem a lista de jeitos ainda (a prévia da aba não foi feita): o do estilo, nunca fica sem jeito (2026-12-10)."""
+    if not L.get("estilos"):
+        return preferido
     ok = [e for e in L.get("estilos") or [] if not e.get("pendente") and not e.get("sem_midia") and e.get("codigo") != "B1"]
     return next((e["codigo"] for e in ok if e.get("codigo") == preferido), ok[0]["codigo"] if ok else None)
 
