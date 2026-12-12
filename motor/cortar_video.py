@@ -113,6 +113,72 @@ def remapear(t, tirados):
     return round(t - menos, 3)
 
 
+# ------------------------------------------------------------------ o mesmo pedaço da gravação, todas as vezes
+# Duplicar faz um pedaço da gravação entrar mais de uma vez no vídeo (2026-12-10, IMG_1252: "isso precisa ser corrigido no
+# editor, de forma integral e limpa ... independente do estilo ou de jeito de mostrar"). Tudo que muda a GRAVAÇÃO
+# (cortes.json: respiro, devolver o fim ou o começo de uma palavra) muda todas as vezes que aquele pedaço toca; a conta
+# de tempo do vídeo anda em cada uma delas, nunca só na que ela clicou.
+def vezes_do_trecho(tl, b0, b1):
+    """[b0, b1] da gravação -> [(v0, v1)] no vídeo de agora, uma por vez que ele toca (pedaço repetido = várias)."""
+    out = []
+    for f0, f1, a, b in _pecas(tl):
+        x, y = max(a, b0), min(b, b1)
+        if y - x > 0.002 and b > a:
+            sp = (b - a) / (f1 - f0) if f1 > f0 else 1.0
+            out.append((round(f0 + (x - a) / sp, 3), round(f0 + (y - a) / sp, 3)))
+    return juntar(out)
+
+
+def vezes_do_ponto(tl, t, lado):
+    """o ponto t do vídeo de agora -> [t1, t2, …]: o mesmo ponto da gravação em cada vez que ele toca (o próprio t
+    incluído). lado "fim": o ponto termina um pedaço (o fim de uma palavra antes do corte); "inicio": começa um."""
+    pc = [x for x in _pecas(tl) if x[3] > x[2] and x[1] > x[0]]
+    # no ponto entre dois pedaços, o "fim" é do pedaço que termina nele e o "inicio" do que começa nele
+    dono = next((x for x in pc if (x[0] < t <= x[1] + 0.001 if lado == "fim" else x[0] - 0.001 <= t < x[1])), None)
+    if not dono:
+        return [round(t, 3)]
+    f0, f1, a, c = dono
+    b = a + (t - f0) * (c - a) / (f1 - f0)
+    out = []
+    for f0, f1, a, c in pc:
+        sp = (c - a) / (f1 - f0)
+        if (lado == "fim" and a + 0.005 < b <= c + 0.02) or (lado == "inicio" and a - 0.02 <= b < c - 0.005):
+            out.append(round(f0 + (min(max(b, a), c) - a) / sp, 3))
+    out = sorted(set(out)) or [round(t, 3)]
+    perto = min(out, key=lambda x: abs(x - t))          # a vez clicada fica exatamente no t dela
+    return sorted(set([round(t, 3)] + [x for x in out if x != perto]))
+
+
+def meio_da_palavra(w, db=None):
+    """o meio da palavra pelo SOM: o começo é onde a voz dela começa de verdade (regras.inicio_pelo_som), não o que a
+    transcrição marcou. Decide de que pedaço do vídeo a palavra é, no tirar, no mudar de lugar e no duplicar (2026-12-10)."""
+    import regras
+    s = min(w.get("s0", w["s"]), w["s"])
+    return (regras.inicio_pelo_som(db, s, w["e"]) + w["e"]) / 2
+
+
+def levar_palavra(w, t_novo, db=None):
+    """a palavra levada pro tempo novo junto com o pedaço da voz dela (t_novo = a conta do tempo de antes -> o novo).
+    Se o começo que a transcrição marcou cai noutro pedaço (antes do corte), ela passa a começar onde a voz dela começa,
+    nunca em cima do pedaço vizinho (2026-12-10: o "lindo pra visita" aparecia 0,3 s antes, no fim do "papel")."""
+    import regras
+    base = meio_da_palavra(w, db)
+    desl = t_novo(base) - base
+    w2 = dict(w)
+    no_pedaco = lambda x: abs((t_novo(x) - x) - desl) <= 0.01
+    if not no_pedaco(w2["s"]):          # o começo marcado cai noutro pedaço: começa na voz dela, e nunca antes do corte
+        x = max(w2["s"], regras.inicio_pelo_som(db, min(w.get("s0", w["s"]), w["s"]), w["e"]))
+        while x < base and not no_pedaco(x):
+            x = round(x + 0.01, 3)
+        w2["s"] = min(x, base)
+    for c in ("s", "e", "s0"):
+        if c in w2:
+            w2[c] = round(w2[c] + desl, 3)
+    if "s0" in w2 and w2["s0"] < w2["s"] and abs((t_novo(w["s0"]) - w["s0"]) - desl) > 0.01:
+        w2["s0"] = w2["s"]
+    return w2
+
+
 def palavras_tiradas(W, tirados, db=None):
     """índices das palavras que saem: o meio da palavra cai num trecho tirado. Palavra esticada pela transcrição (mais
     de regras.PALAVRA_LONGA_S) que o corte pega só em parte: pelo som da voz (db = voz.som do vídeo de antes do corte,
@@ -121,7 +187,7 @@ def palavras_tiradas(W, tirados, db=None):
     fora = set()
     for k, w in enumerate(W):
         s = w.get("s0", w["s"]) if w.get("s0", w["s"]) <= w["s"] else w["s"]
-        m = (s + w["e"]) / 2
+        m = meio_da_palavra(w, db)
         sai = any(a <= m < b for a, b in tirados)
         if db is not None and w["e"] - s > regras.PALAVRA_LONGA_S and any(a < w["e"] and b > s for a, b in tirados) \
                 and not any(a <= s and w["e"] <= b for a, b in tirados):
@@ -418,7 +484,7 @@ def ordenar_keep(keep, ordem):
     na ordem fica logo depois do pedaço que vinha antes dele na gravação; pedaços que ficam colados se juntam."""
     if not ordem:
         return list(keep)
-    if len({(round(a, 3), round(b, 3)) for a, b in ordem}) < len(ordem):
+    if tem_repeticao(ordem):
         return _ordenar_com_repeticao(keep, ordem)      # um pedaço que entra duas vezes (Duplicar, 2026-12-01)
     pts = sorted({round(x, 3) for a, b in ordem for x in (a, b)})
     peq = []
@@ -613,17 +679,12 @@ def mapear_legendas_ordem(L, mp, palavras):
     return [x for _, x in novas], mL
 
 
-def deslocar_palavras(W, m):
-    """palavras depois de mudar a ordem: cada uma anda com o pedaço onde está o meio dela; devolve (novas em ordem,
-    índice antigo -> novo)."""
+def deslocar_palavras(W, m, db=None):
+    """palavras depois de mudar a ordem: cada uma anda com o pedaço onde está o meio dela (pelo som); devolve (novas em
+    ordem, índice antigo -> novo)."""
     novas = []
     for k, w in enumerate(W):
-        w = dict(w)
-        base = (min(w.get("s0", w["s"]), w["s"]) + w["e"]) / 2
-        desl = m(base) - base
-        for c in ("s", "e", "s0"):
-            if c in w:
-                w[c] = round(w[c] + desl, 3)
+        w = levar_palavra(w, m, db)
         novas.append((w["s"], k, w))
     novas.sort(key=lambda z: (z[0], z[1]))
     return [w for _, _, w in novas], {k: n for n, (_, k, _) in enumerate(novas)}
@@ -632,6 +693,11 @@ def deslocar_palavras(W, m):
 def mover(P, de, ate, para):
     """leva o pedaço [de, ate] pra `para` e ajusta tudo que está ligado a ele. Devolve o Mapa usado."""
     from config import RAIZ
+    try:        # o som da voz do vídeo de ANTES: cada palavra vai com o pedaço onde está a voz dela (meio_da_palavra)
+        import voz
+        db = voz.som(P)
+    except Exception:
+        db = None
     tl = json.load(open(P.path("timeline.json"), encoding="utf-8"))
     for x in tl.get("insertos") or []:
         if (float(de) < x["ate"] and float(ate) > x["de"]) or x["de"] < float(para) < x["ate"]:
@@ -672,7 +738,7 @@ def mover(P, de, ate, para):
     sincronizado = any("s0" in w for w in W)
     # a palavra anda com o pedaço onde está o MEIO dela (2026-11-18: no C0290, 21 palavras começam uma fração antes
     # da emenda — "raramente" ficava pra trás quando era pelo começo)
-    Wn, mp = deslocar_palavras(W, m)
+    Wn, mp = deslocar_palavras(W, m, db)
     txt_pal = [w.get("w", "") for w in W]
     json.dump(Wn, open(WJ, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
@@ -858,8 +924,13 @@ def duplicar(P, de, ate):
     # tudo ou nada (2026-12-01): o que o duplicar muda, guardado antes; se algo falhar no meio, tudo volta como era
     guarda = {f: open(P.path(f), encoding="utf-8").read() for f in ("projeto.json", "timeline.json", "edicao.json", "midias.json",
               "transcricao/aroll.words.json", "cache/rosto.json", "cache/rosto_rapido.json") if os.path.exists(P.path(f))}
+    try:        # o som da voz do vídeo de ANTES, pra palavra na ponta do pedaço (palavra_na_copia)
+        import voz
+        db = voz.som(P)
+    except Exception:
+        db = None
     try:
-        return _duplicar(P, de, ate, tl, ordem, M, Mc, L, antes)
+        return _duplicar(P, de, ate, tl, ordem, M, Mc, L, antes, db)
     except Exception:
         for f, txt in guarda.items():
             open(P.path(f), "w", encoding="utf-8").write(txt)
@@ -869,7 +940,19 @@ def duplicar(P, de, ate):
         raise
 
 
-def _duplicar(P, de, ate, tl, ordem, M, Mc, L, antes):
+def palavra_na_copia(w, de, ate, db=None):
+    """a palavra vai pra cópia do pedaço [de, ate]? Inteira dentro: sim; fora: não. Na ponta do pedaço, pelo SOM da voz
+    (a mesma conta do tirar, regras.palavra_longa_fica), nunca só pelo tempo marcado na transcrição, que pode estar uns
+    décimos adiantado (2026-12-10, IMG_1252: o "lindo" marcado antes da ponta entrou na legenda da cópia sem a voz dele)."""
+    s, e = w["s"], w["e"]
+    if de - 1e-6 <= s and e <= ate + 1e-6:
+        return True
+    if e <= de + 1e-6 or s >= ate - 1e-6:
+        return False
+    return de - 1e-6 <= meio_da_palavra(w, db) < ate - 1e-6
+
+
+def _duplicar(P, de, ate, tl, ordem, M, Mc, L, antes, db=None):
     import copy
     from config import RAIZ
     fpj = P.path("projeto.json")
@@ -917,14 +1000,10 @@ def _duplicar(P, de, ate, tl, ordem, M, Mc, L, antes):
     sincronizado = any("s0" in w for w in W)
     novas = []
     for k, w in enumerate(W):
-        base = (min(w.get("s0", w["s"]), w["s"]) + w["e"]) / 2
         # vai pra cópia a palavra que se OUVE no pedaço (o meio dela no som: s, nunca o s0 do estilo pelo tom, que a puxa
         # pra antes; 2026-12-01: "porque" ficava fora da legenda da cópia com o som dela dentro)
-        for c, mapa in ((0, M), (1, Mc)) if dentro_t((w["s"] + w["e"]) / 2) else ((0, M),):
-            w2, desl = dict(w), mapa.t(base) - base
-            for ch in ("s", "e", "s0"):
-                if ch in w2:
-                    w2[ch] = round(w2[ch] + desl, 3)
+        for c, mapa in ((0, M), (1, Mc)) if palavra_na_copia(w, de, ate, db) else ((0, M),):
+            w2 = levar_palavra(w, mapa.t, db)
             novas.append((w2["s"], c, k, w2))
     novas.sort(key=lambda z: (z[0], z[1], z[2]))
     Wn = [w for *_, w in novas]
@@ -1156,8 +1235,7 @@ def tirar(P, tirados):
         return 0.0
     cj = json.load(open(P.path("cortes.json"), encoding="utf-8"))
     antes = {f: open(P.path(f), encoding="utf-8").read() for f in ("cortes.json", "timeline.json", "projeto.json") if os.path.exists(P.path(f))}
-    keep = [tuple(k) for k in tl["keep"]]
-    if len(set(keep)) < len(keep):
+    if tem_repeticao(tl["keep"]):
         _tirar_com_repeticao(P, tl, cj, tirados)
     else:
         for a, b in tirados:
@@ -1168,6 +1246,14 @@ def tirar(P, tirados):
     except Exception:
         db = None
     return _refazer(P, cj, antes, lambda t: remapear(t, tirados), lambda W: palavras_tiradas(W, tirados, db), tirados)
+
+
+def tem_repeticao(keep):
+    """algum pedaço da gravação entra mais de uma vez no vídeo (Duplicar)? Pelos pedaços que se sobrepõem na gravação,
+    nunca só pelos iguais (2026-12-10, IMG_1252: a 1ª vez da frase começava junto com o "por isso" e a 2ª não; tirar a 1ª
+    vez cortou a frase da gravação e as duas sumiram do som, com a legenda ainda lá)."""
+    ks = sorted((float(a), float(b)) for a, b in keep)
+    return any(b > c + 0.02 for (a, b), (c, d) in zip(ks, ks[1:]))
 
 
 def _tirar_com_repeticao(P, tl, cj, tirados):
@@ -1186,7 +1272,7 @@ def _tirar_com_repeticao(P, tl, cj, tirados):
             cj.append({"de": c[2], "ate": c[3], "motivo": "tirado no Ajuste fino"})
     ordem = [(c[2], c[3]) for c in fica]
     pj = json.load(open(P.path("projeto.json"), encoding="utf-8"))
-    if all(ordem[k][1] <= ordem[k + 1][0] + 0.005 for k in range(len(ordem) - 1)) and len(set(ordem)) == len(ordem):
+    if all(ordem[k][1] <= ordem[k + 1][0] + 0.005 for k in range(len(ordem) - 1)) and not tem_repeticao(ordem):
         pj.pop("ordem", None)
     else:
         pj["ordem"] = [[a, b] for a, b in ordem]
@@ -1218,8 +1304,8 @@ def devolver(P, pontas):
                     cj.remove(c)
                 else:
                     c["de"] = novo
-        tc = t + max(0.0, c0 - b) / sp          # onde o corte está no vídeo de agora
-        andar.append((tc, s / sp, t))
+        for tk in vezes_do_ponto(tl, t, "fim"):      # o pedaço repetido (Duplicar) ganha o fim de volta em cada vez
+            andar.append((tk + max(0.0, c0 - b) / sp, s / sp, tk))
         volta.append((c0, novo))
     m = lambda x: round(x + sum(d for tc, d, _ in andar if x > tc - 0.005), 3)   # o que começa no corte anda junto
     return _refazer(P, cj, antes, m, lambda W: set(), [], esticar=[(t, tc + d) for tc, d, t in andar], proteger=volta)
@@ -1265,15 +1351,14 @@ def respiros(P):
     andar = []
     for g in pausas_a_devolver(cj):
         de, ate = min(c["de"] for c in g), max(c["ate"] for c in g)
-        acc, onde = 0.0, None          # onde o intervalo está no vídeo de agora: no fim do pedaço que termina nele
-        for a, b in tl["keep"]:
+        acc, ondes = 0.0, []           # onde o intervalo está no vídeo de agora: no fim de cada pedaço que termina nele
+        for a, b in tl["keep"]:        # (o pedaço repetido pelo Duplicar termina nele mais de uma vez)
             acc += (b - a) / sp
             if abs(b - de) < 0.03:
-                onde = acc
-                break
-        if onde is None:               # fora da ordem da gravação (mover): fica como está
+                ondes.append(acc)
+        if not ondes:                  # fora da ordem da gravação (mover): fica como está
             continue
-        andar.append((onde, (ate - de) / sp))
+        andar += [(onde, (ate - de) / sp) for onde in ondes]
         for c in g:
             cj.remove(c)
     if not andar:                      # nada pra devolver: o vídeo já está na fala natural (só anota, sem cortar de novo)
@@ -1310,8 +1395,8 @@ def devolver_inicio(P, pontas):
                     cj.remove(c)
                 else:
                     c["ate"] = novo
-        tc = t - max(0.0, b - c1) / sp          # onde o corte está no vídeo de agora
-        andar.append((tc, s / sp, t))
+        for tk in vezes_do_ponto(tl, t, "inicio"):   # o pedaço repetido (Duplicar) ganha o começo de volta em cada vez
+            andar.append((tk - max(0.0, b - c1) / sp, s / sp, tk))
         volta.append((novo, c1))
     m = lambda x: round(x + sum(d for tc, d, _ in andar if x > tc - 0.005), 3)
     return _refazer(P, cj, antes, m, lambda W: set(), [], comecar=[(t, tc) for tc, d, t in andar], proteger=volta)
@@ -1438,6 +1523,8 @@ def _refazer(P, cj, antes, m, fora_de, tirados, esticar=(), comecar=(), abrir=()
             for c in ("de", "ate") + CHAVES_PONTO:
                 if isinstance(x.get(c), (int, float)):
                     x[c] = m(x[c])
+    _T = E.get("titulo") if isinstance(E.get("titulo"), dict) else {}
+    _tit_dur = (_T["ate"] - _T["de"]) if isinstance(_T.get("de"), (int, float)) and isinstance(_T.get("ate"), (int, float)) else None
     for chave in ("titulo", "final_preto"):
         tempos(E.get(chave))
     if isinstance(E.get("caderno"), dict):       # estilo de modo caderno (2026-12-02): título, folhas e marcas à mão
@@ -1486,6 +1573,10 @@ def _refazer(P, cj, antes, m, fora_de, tirados, esticar=(), comecar=(), abrir=()
             E["trechos"] = sorted(E["trechos"] + [ab["trecho"]], key=lambda t: t["de"])
     novo_dur = round(_dur(P.path("composicao", "assets", "aroll.mp4")), 3)
     E["duracao"] = novo_dur
+    if _tit_dur and E["titulo"]["ate"] - E["titulo"]["de"] < _tit_dur:
+        # o título fica onde está, com o tamanho dele (regras/tempo.md): o pedaço tirado embaixo dele não o encurta nem o
+        # apaga (2026-12-11, IMG_1256: o começo inteiro saiu, o título ficou de 0 a 0 e aparecia o vídeo todo)
+        E["titulo"]["ate"] = round(min(E["titulo"]["de"] + _tit_dur, novo_dur), 3)
     if E.get("trechos"):
         # lasca de um quadro que sobra no ponto (2026-12-08: o "só a mídia" de 0:11 passou de 3 pra 5 s e ficou um quadro
         # de 0,033 s do jeito de antes, que virou um quadro no storyboard): some no vizinho

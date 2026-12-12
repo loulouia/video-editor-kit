@@ -2128,7 +2128,8 @@ def _():
     dy, lt = regras.topo_mesclado([0.4, 0.3, 0.6, 0.75], T, 0.09)
     assert lt + 0.09 <= 0.882 + 1e-6, "a legenda nunca sai da área segura"
     ml = open(os.path.join(AQUI, "montar_layouts.py"), encoding="utf-8").read()
-    assert "mascara_degrade(bw, bh, by, c[\"degrade\"])" in ml and 'elif c.get("desliza"):' in ml
+    assert "mascara_degrade(bw, bh, by, _dg)" in ml and 'elif c.get("desliza"):' in ml
+    assert '_dg = __import__("config").degrade_do_trecho(c.get("degrade"), t)' in ml, "o degradê de cada momento (a divisão dele)"
     import animacoes
     assert "LTM" in animacoes.JEITOS_SEM_ANIMACAO
     mq = open(os.path.join(AQUI, "midias_quadros.py"), encoding="utf-8").read()
@@ -2242,10 +2243,10 @@ def _():
         if L.get("mesclado"):
             assert any(x.get("degrade") for x in cams), f"{c}: mesclado sem degradê"
     mq = open(os.path.join(AQUI, "midias_quadros.py"), encoding="utf-8").read()
-    assert '_ms = (LAY.get(e.get("codigo")) or {}).get("mesclado")' in mq, "prévia dos jeitos mesclados com a conta da montagem"
+    assert '_ms = __import__("config").mesclado_do_trecho((LAY.get(e.get("codigo")) or {}).get("mesclado"), _tq)' in mq, "prévia dos jeitos mesclados com a conta da montagem"
     ml = open(os.path.join(AQUI, "montar_layouts.py"), encoding="utf-8").read()
     assert 'not (L_.get("painel") or L_.get("mesclado"))' in ml, "jeito que desliza/mistura fica sem zoom no motor"
-    assert 'c["degrade"][0] / 100 * H) if c.get("degrade")' in ml and '"degrade": c.get("degrade"),' in ml, "degradê: só a parte sólida é imagem"
+    assert '_dg[0] / 100 * H) if _dg' in ml and '"degrade": _dg,' in ml, "degradê: só a parte sólida é imagem"
     assert 'L.get("painel") or L.get("mesclado")' in open(os.path.join(AQUI, "storyboard.py"), encoding="utf-8").read(), "storyboard sem zoom nesses jeitos"
     assert '"painel": bool(c.get("painel")), "degrade": c.get("degrade")' in open(os.path.join(AQUI, "ajuste.py"), encoding="utf-8").read()
     vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
@@ -5961,7 +5962,7 @@ def _():
     assert ('vh.index("function ajPrevia()"); c = ' + 'vh[i:i +') not in t, "os testes do ajPrevia voltaram a olhar uma janela de N letras"
 
 
-@teste("pacote de diagnóstico: só texto do vídeo, a lista, as conversas e o computador; nunca vídeo, foto, chave ou código (2026-12-01)")
+@teste("pacote de diagnóstico: tudo do vídeo menos vídeo e áudio, a lista, as conversas, o computador e o relato do ajudante, na Mesa, sem gravar por cima; nunca chave ou código (2026-12-01; 2026-12-11, \"copie tudo, MENOS arquivos de vídeo e áudio\", \"Sim, o diagnóstico\")")
 def _():
     import zipfile, importlib
     src = open(os.path.join(AQUI, "diagnostico.py"), encoding="utf-8").read()
@@ -5975,22 +5976,45 @@ def _():
         v = os.path.join(rz, "projetos", "meu-video")
         os.makedirs(os.path.join(v, "entrega")); os.makedirs(os.path.join(v, "composicao", "assets"))
         for f, c in (("painel.json", "{}"), ("entrega/render.log", "HDR auto-promotion"), ("composicao/assets/aroll.mp4", "x"),
-                     ("entrega/capa.jpg", "x"), ("chave-google.json", "{}"), ("cortes.json", "[]")):
+                     ("entrega/capa.jpg", "x"), ("chave-google.json", "{}"), ("cortes.json", "[]"), ("som.m4a", "x"), (".env", "x")):
             open(os.path.join(v, f), "w", encoding="utf-8").write(c)
         antes, dg.RAIZ = dg.RAIZ, rz
         try:
-            saida, vs, ng = dg.montar(None, 10, fora)
+            saida, vs, ng = dg.montar(None, 10, fora, relato="às 10:02 a prévia deu erro")
+            saida2 = dg.montar(None, 10, fora)[0]
         finally:
             dg.RAIZ = antes
+        assert os.path.basename(saida) == "diagnostico-editor.zip" and os.path.basename(saida2) == "diagnostico-editor-2.zip", \
+            "o segundo pacote nunca grava por cima do primeiro"
+        leia = zipfile.ZipFile(saida).read("diagnostico-editor/LEIA-ME.txt").decode()
+        assert "às 10:02 a prévia deu erro" in leia and "O QUE NÃO DEU PRA JUNTAR" in leia, "o relato do ajudante e o que faltou vão no LEIA-ME"
         nomes = zipfile.ZipFile(saida).namelist()
         assert vs == ["meu-video"] and os.path.dirname(saida) == fora
         tem = lambda x: any(n.endswith(x) for n in nomes)
         assert tem("projetos/meu-video/entrega/render.log") and tem("projetos/meu-video/painel.json") and tem("computador.txt") \
             and tem("LEIA-ME.txt") and tem("lista-arquivos-meu-video.tsv"), nomes
-        assert not tem(".mp4") and not tem(".jpg") and not tem("chave-google.json"), "o pacote levou vídeo, foto ou chave"
+        assert tem("entrega/capa.jpg"), "as fotos e imagens do vídeo vão junto (2026-12-11)"
+        assert not tem(".mp4") and not tem(".m4a") and not tem("chave-google.json") and not tem(".env"), "o pacote levou vídeo, áudio ou chave"
         lista = zipfile.ZipFile(saida).read("diagnostico-editor/projetos/lista-arquivos-meu-video.tsv").decode()
         assert "composicao/assets/aroll.mp4" in lista, "a lista de arquivos tem que citar até o que não foi (sem o conteúdo)"
-        assert sorted(os.listdir(v)) == sorted(["painel.json", "entrega", "composicao", "chave-google.json", "cortes.json"]), "o pacote mexeu no vídeo"
+        assert sorted(os.listdir(v)) == sorted(["painel.json", "entrega", "composicao", "chave-google.json", "cortes.json", "som.m4a", ".env"]), "o pacote mexeu no vídeo"
+        assert sorted(os.listdir(fora)) == ["diagnostico-editor-2.zip", "diagnostico-editor.zip"], "nada fica pela metade"
+    assert dg.mesa() and os.path.isdir(dg.mesa())
+
+
+@teste("o ajudante do diagnóstico, igual ao socorro (2026-12-11, \"igual tem o agente socorro\" → \"Sim, o diagnóstico\"): o atalho /diagnostico chama o ajudante, que só lê, escreve o relato e monta o zip na Mesa pelo motor/diagnostico.py")
+def _():
+    raiz = os.path.dirname(AQUI)
+    ag = open(os.path.join(raiz, ".claude", "agents", "diagnostico.md"), encoding="utf-8").read()
+    cm = open(os.path.join(raiz, ".claude", "commands", "diagnostico.md"), encoding="utf-8").read()
+    cab = ag.split("---")[1]
+    assert "name: diagnostico" in cab and "tools: Bash, Read, Glob, Grep, Write" in cab, "o ajudante tem nome e ferramentas, como o socorro"
+    assert "Edit" not in cab, "o ajudante só lê: nunca edita arquivo do editor"
+    for trecho in ("**Só leitura.**", "motor/diagnostico.py --relato", "--abrir", "conversas com o Claude desta pasta inteiras",
+                   "nunca dentro do editor", "em ordem e com horários", "time LOULOU Studios", "confidenciais"):
+        assert trecho in ag, "o ajudante perdeu: " + trecho
+    assert "Amanda" not in ag and "Amanda" not in cm, "o ajudante vai pras clientes: nunca falar na autora pelo nome"
+    assert "agente `diagnostico`" in cm and "$ARGUMENTS" in cm, "o atalho chama o ajudante com o problema nas palavras dela"
 
 
 @teste("aviso de espera nunca termina com botão que só concorda em esperar ('Tudo bem, espero') (cliente, 2026-11-30)")
@@ -6070,7 +6094,7 @@ def _():     # (os testes nunca dependem do espaço livre do computador: o disco
         shutil.rmtree(d, ignore_errors=True)
     h = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
     assert "desistiuZera();" in h and "Desistir das mudanças</span>" in h and "V.desistir" in h
-    i = h.index("function textoDesistir(m)"); tx = h[i:i + 1200]
+    i = h.index("function textoDesistir(m)"); tx = h[i:h.index("\n}", i)]
     assert "não só o que está nesta aba" in tx and "tudo o que eu refiz depois disso" in tx and "NOME_ETAPA[m.etapa]" in tx, \
         "a janela diz desde quando volta e tudo o que se perde (2026-11-26)"
     assert "etapa: etapaDoVideo()" in h, "o clique em Quero mexer manda a etapa em que o vídeo está"
@@ -6621,7 +6645,9 @@ def _():
         S2 = json.load(open(os.path.join(RAIZ, "padroes", st, "padrao.json"), encoding="utf-8"))
         assert not config.falta_palavra_grande(S2, {"legendas": L}), f"a trava das palavras grandes pegou o estilo {st}"
     sb = open(os.path.join(AQUI, "storyboard.py"), encoding="utf-8").read()
-    assert 'if "--atualizar" not in sys.argv and _fpg(S, E):' in sb, "o storyboard voltou a montar o estilo Amanda sem palavra grande"
+    # sem legenda (2026-12-11) é a única exceção: o vídeo não desenha legenda nenhuma
+    assert 'if "--atualizar" not in sys.argv and _fpg(S, E) and not __import__("config").sem_legenda(P):' in sb, \
+        "o storyboard voltou a montar o estilo Amanda sem palavra grande"
     pl = open(os.path.join(AQUI, "plano.py"), encoding="utf-8").read()
     assert "TROCA DE ESTILO" in pl and "SEM --manter-mapas" in pl and "falta_palavra_grande" in pl and "grafia" in pl
 
@@ -6741,7 +6767,7 @@ def _():
     for i, e in C.items():
         assert e.get("campos"), "efeito sem campos: " + i
         for c in e["campos"]:
-            assert c["tipo"] in ("texto", "cor", "emoji", "fonte", "sons", "imagem") and c["chave"] in (e.get("padrao") or {}), f"{i}: campo {c['chave']} sem padrão"
+            assert c["tipo"] in ("texto", "cor", "emoji", "escolha", "fonte", "sons", "imagem") and c["chave"] in (e.get("padrao") or {}), f"{i}: campo {c['chave']} sem padrão"
     assert EV.limpar_params("texto-surge", {"texto": "  Isso   muda tudo ", "cor": "#FFE14D"}, "fala") == {"texto": "Isso muda tudo", "cor": "#FFE14D"}
     assert EV.limpar_params("texto-surge", {"texto": "   ", "cor": "#123456"}, "a fala dela aqui") == {"texto": "a fala dela", "cor": "#FFFFFF"}
     assert EV.limpar_params("texto-surge", {"texto": "x" * 90}, "")["texto"] == "x" * 40
@@ -7178,7 +7204,12 @@ def _():
         assert _cj == [{"de": 1.0, "ate": 2.0, "motivo": "tirado no Ajuste fino"}]
     finally:
         shutil.rmtree(_d, ignore_errors=True)
-    assert "if len(set(keep)) < len(keep):" in corpo(open(os.path.join(AQUI, "cortar_video.py"), encoding="utf-8").read(), "def tirar(")
+    assert "if tem_repeticao(tl[\"keep\"]):" in corpo(open(os.path.join(AQUI, "cortar_video.py"), encoding="utf-8").read(), "def tirar(")
+    # a repetição é achada pela sobreposição na gravação, não só por pedaços iguais (2026-12-10, IMG_1252: "não tá
+    # aparecendo o áudio do trecho duplicado"): a 1ª vez juntada ao pedaço de antes e a 2ª sozinha
+    assert CV.tem_repeticao([[71.35, 74.498], [80.19, 82.749], [80.734, 82.749], [82.87, 85.697]])
+    assert CV.tem_repeticao([[0, 5], [6, 8], [6, 10]]) and CV.tem_repeticao([[6, 8], [6, 8]])
+    assert not CV.tem_repeticao([[0, 5], [5, 8], [8.01, 10]]), "pedaços vizinhos que só se encostam não são repetição"
     # zooms dinâmicos: o plano de agora congela no duplicar (fixo) e o automático só preenche onde não há nada
     zd = open(os.path.join(AQUI, "zooms_dinamicos.py"), encoding="utf-8").read()
     assert "def plano_de_agora(P, E):" in zd and "if ligado and not sem else []" in corpo(zd, "def aplicar(")
@@ -8041,6 +8072,26 @@ def _():
     assert "segs, tirados = regras.tirar_inventadas(segs, dur)" in tr, "toda transcrição passa pelo filtro"
 
 
+@teste("transcrição do vídeo cortado: a palavra que sai duas vezes seguidas, uma delas curta demais pra ser falada, e que a fala tem uma vez só, fica uma vez (conserto, 2026-12-11, IMG_1242: \"a palavra personalidade aparece 2 vezes repetidas na legenda\")")
+def _():
+    import regras as R
+    W = lambda *t: [{"w": w, "s": s, "e": e} for w, s, e in t]
+    original = W(("com", 123.3, 123.6), ("personalidade", 123.64, 124.5), ("e", 124.6, 124.7))
+    # o caso real do IMG_1242: 0,18 s + 0,56 s colados
+    cortado = W(("com", 69.0, 69.19), ("personalidade", 69.192, 69.372), ("personalidade", 69.372, 69.932), ("e", 70.0, 70.1))
+    fica, n = R.sem_repetida_fantasma(cortado, original)
+    assert n == 1 and [w["w"] for w in fica] == ["com", "personalidade", "e"], fica
+    assert (fica[1]["s"], fica[1]["e"]) == (69.192, 69.932), "a que fica cobre o tempo das duas"
+    # repetição falada de verdade (está no original) fica
+    falada = W(("muito", 1.0, 1.1), ("muito", 1.1, 1.4))
+    assert R.sem_repetida_fantasma(falada, W(("muito", 5.0, 5.1), ("muito", 5.1, 5.4)))[0] == falada
+    # as duas compridas o bastante pra serem faladas, ou separadas por uma pausa: ficam
+    assert R.sem_repetida_fantasma(W(("casa", 1.0, 1.4), ("casa", 1.4, 1.8)), original)[1] == 0
+    assert R.sem_repetida_fantasma(W(("casa", 1.0, 1.1), ("casa", 1.5, 1.9)), original)[1] == 0
+    tr = open(os.path.join(AQUI, "transcrever.py"), encoding="utf-8").read()
+    assert 'nome != "bruto"' in tr and "regras.sem_repetida_fantasma(words," in tr, "a retranscrição do vídeo cortado passa pelo filtro"
+
+
 @teste("transcrição: cada trecho sem lembrar o anterior, e o que ainda sai sem palavras ('!!') é transcrito de novo (conserto, 2026-12-09, IMG_1265)")
 def _():
     import regras as R
@@ -8067,6 +8118,47 @@ def _():
     st = json.load(open(os.path.join(raiz, ".claude", "settings.json"), encoding="utf-8"))
     assert "português do Brasil" in st.get("language", ""), "o Claude da pasta responde no idioma que quiser"
     assert "rótulo de cada passo" in open(os.path.join(raiz, "CLAUDE.md"), encoding="utf-8").read()
+
+
+@teste("cancelar a aprovação de novo volta a aprovação de antes, nunca deixa a etapa sem aprovação (Amanda, 2026-12-10, IMG_1265)")
+def _():
+    import pedidos as PD
+    pj = tempfile.mkdtemp()
+    try:
+        f = os.path.join(pj, "painel.json")
+        json.dump({"plano": {"aprovado": "09/12/2026 21:06"}}, open(f, "w"))
+        # ela aprova de novo sem mudar nada (a página grava a aprovação nova; o editor lembra a de antes), e cancela
+        d = json.load(open(f)); antes = d["plano"]["aprovado"]; d["plano"]["aprovado"] = "09/12/2026 23:19"
+        PD.lembrar_aprovacao(d["plano"], antes); json.dump(d, open(f, "w"))
+        p = PD.criar(pj, "aprovar_escolhas"); PD.cancelar(pj, p["id"])
+        assert json.load(open(f))["plano"]["aprovado"] == "09/12/2026 21:06", "o cancelamento apagou a aprovação que já existia"
+        # ela muda algo (a aprovação sai), aprova e cancela: fica sem aprovação, como antes do clique
+        d = json.load(open(f)); d["plano"]["aprovado"] = None; PD.lembrar_aprovacao(d["plano"], "09/12/2026 21:06")
+        a2 = d["plano"]["aprovado"]; d["plano"]["aprovado"] = "10/12/2026 10:00"; PD.lembrar_aprovacao(d["plano"], a2); json.dump(d, open(f, "w"))
+        p = PD.criar(pj, "aprovar_escolhas"); PD.cancelar(pj, p["id"])
+        assert json.load(open(f))["plano"]["aprovado"] is None
+        # a aprovação nova atendida: a de antes não volta mais num cancelamento futuro
+        d = json.load(open(f)); d["plano"]["aprovado"] = "10/12/2026 11:00"; PD.lembrar_aprovacao(d["plano"], None); json.dump(d, open(f, "w"))
+        p = PD.criar(pj, "aprovar_escolhas"); PD.comecar(pj, p["id"]); PD.atender(pj, p["id"])
+        assert "aprovado_antes" not in json.load(open(f))["plano"]
+    finally:
+        shutil.rmtree(pj, ignore_errors=True)
+    sv = open(os.path.join(AQUI, "servidor.py"), encoding="utf-8").read()
+    assert '__import__("pedidos").lembrar_aprovacao(d[k], _antes)' in sv, "a página grava a aprovação sem o editor lembrar a de antes"
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    i = vh.index("function textoDesistir(m) {"); f2 = vh[i:vh.index("\n}", i)]
+    assert "ETAPAS_VIDEO.slice(_i0, _i1 + 1)" in f2, "a janela de desistir não diz que as Mídias também voltam"
+
+
+@teste("a aba que espera uma etapa de antes dela diz o que falta ela fazer e leva pra lá, nunca 'aparece aqui sozinha' (Amanda, 2026-12-10)")
+def _():
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    i = vh.index("function espera(id) {"); f = vh[i:vh.index("\n}", i)]
+    assert "Quando chegar a vez dela, ela aparece aqui sozinha" not in f, "a aba dizia que aparecia sozinha, mas dependia dela"
+    assert "plano: 'aprovar as Escolhas'" in f and "midias: 'enviar as Mídias'" in f and "Falta você ${esc(falta)}" in f
+    assert "onclick=\"irPara('${antes[0]}')\"" in f, "o cartão leva pra etapa que falta"
+    # a ordem de antes continua: o pedido aberto e o trabalho do Claude vêm primeiro
+    assert f.index("cartaoPedido(_pa, true)") < f.index("if (antes) {")
 
 
 @teste("Meus vídeos: um cartão por vídeo dela, com o nome do arquivo; cópia de teste (zz-) nunca aparece (Amanda, 2026-12-09)")
@@ -10090,6 +10182,73 @@ def _():
     assert all(t < 1.3 for t, a in curto)
 
 
+@teste("Erro vai pro Claude, nunca pra ela (2026-12-11, Amanda no IMG_1263: \"esse tipo de erro o editor tem que mandar para o Claude e o Claude precisa resolver\" → \"Sim, corrija agora\"): o efeito que ficou de fora do vídeo é acusado na conferência e vai pro 'o Claude resolve' da versão; a prévia que falha guarda o erro pro Claude e diz a ela que ele foi avisado; sem espaço, o desenho para antes de começar, com o motivo em palavras dela")
+def _():
+    import efeitos_visuais as EV, pedidos as PD, ajuste as AJ
+    tmp = tempfile.mkdtemp()
+    try:
+        class _P:
+            dir = tmp
+            def path(s, *a): return os.path.join(tmp, *a)
+            def edicao(s): return {}
+        os.makedirs(os.path.join(tmp, "cache"))
+        # 1. o efeito que o desenho não fez: a conferência acusa, com o motivo (antes: "nada fora das regras" e ele sumia)
+        json.dump([{"id": "botao-seguir", "nome": "Botão seguir", "de": 48.9, "motivo": "faltou espaço no computador: só 0.6 GB livres, e o efeito precisa de 1.5 GB"}],
+                  open(os.path.join(tmp, "cache", "efeitos_fora.json"), "w"))
+        pr = EV.problemas(_P())
+        assert [(p["tipo"], p["t"]) for p in pr] == [("efeito_fora", 48.9)] and "Botão seguir" in pr[0]["texto"] and "faltou espaço" in pr[0]["texto"], pr
+        # 2. vai pro "o Claude resolve" da versão, junto do que já estava, sem repetir
+        json.dump({"problemas": pr + [{"t": 1, "tipo": "legenda", "texto": "outra coisa"}]}, open(os.path.join(tmp, "cache", "conferencia.json"), "w"))
+        json.dump({"ajuste": {"pede_claude": ["um vídeo que não baixou"]}}, open(os.path.join(tmp, "painel.json"), "w"))
+        assert AJ.fora_do_video(_P()) == ["um vídeo que não baixou", pr[0]["texto"]]
+        assert AJ.fora_do_video(_P()) == ["um vídeo que não baixou", pr[0]["texto"]], "repetiu"
+        assert json.load(open(os.path.join(tmp, "painel.json")))["ajuste"]["pede_claude"][-1] == pr[0]["texto"]
+        # 3. a prévia que falhou: o erro fica pro Claude, que lê primeiro no `ver` e limpa no `resolvido`
+        PD.erro_pro_claude(tmp, "a prévia do efeito Botão seguir no quadro 15 (48.9 s)", "faltou espaço no computador")
+        PD.erro_pro_claude(tmp, "a prévia do efeito Botão seguir no quadro 15 (48.9 s)", "faltou espaço no computador")
+        assert len(json.load(open(os.path.join(tmp, "painel.json")))["erros_claude"]) == 1, "o mesmo lugar guarda só o último"
+        assert PD.ver(tmp).startswith("ERRO PRO CLAUDE") and "pedidos.py <pj> resolvido" in PD.ver(tmp)
+        assert PD.resolvido(tmp) == 1 and "ERRO PRO CLAUDE" not in PD.ver(tmp)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    # 4. sem espaço: para antes de desenhar, em palavras dela
+    antes = EV.EFEITO_DISCO_MIN_GB
+    try:
+        EV.EFEITO_DISCO_MIN_GB = 10 ** 6
+        try:
+            EV._nunca_na_previa(); assert False, "desenhou sem espaço"
+        except RuntimeError as e:
+            assert str(e).startswith("faltou espaço no computador") and EV._motivo_curto(e) == str(e)
+    finally:
+        EV.EFEITO_DISCO_MIN_GB = antes
+    assert EV._motivo_curto(RuntimeError("/Users/x/cache\n   Renders produce large temp files.")).startswith("o desenho do efeito falhou")
+    ev = open(os.path.join(AQUI, "efeitos_visuais.py"), encoding="utf-8").read()
+    assert 'fora.append({"id": e["id"], "nome": e.get("nome", e["id"]), "de": de, "motivo": _motivo_curto(ex)})' in ev
+    sv = open(os.path.join(AQUI, "servidor.py"), encoding="utf-8").read()
+    assert "_pdc.erro_pro_claude(P_.dir," in sv and '"claude": True' in sv
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    assert "Já avisei o Claude: mande qualquer mensagem no chat que ele resolve." in vh and "não consegui preparar a prévia (${r.error" not in vh
+    aj = open(os.path.join(AQUI, "ajuste.py"), encoding="utf-8").read()
+    assert "pede = fora_do_video(Projeto(pj))" in aj and "pede = fora_do_video(Projeto(pj)) if ok else []" in aj
+
+
+@teste("Botão seguir acima da cabeça (2026-12-11, Amanda no IMG_1263: \"mover o efeito para o topo, acima da cabeça\" → \"Sim, crie\"): o campo Lugar do cartão tem Embaixo do queixo (de fábrica) e Acima da cabeça; o motor guarda só uma das duas; o cartão acima da cabeça fica entre a área segura de cima e o topo da cabeça, e sem espaço volta pra baixo do queixo")
+def _():
+    import efeitos_visuais as EV
+    e = EV.catalogo()["botao-seguir"]
+    c = [x for x in e["campos"] if x["chave"] == "lugar"]
+    assert c and c[0]["tipo"] == "escolha" and c[0]["opcoes"] == ["Embaixo do queixo", "Acima da cabeça"], c
+    assert e["padrao"]["lugar"] == "Embaixo do queixo"
+    assert EV.limpar_params("botao-seguir", {"lugar": "Acima da cabeça"}, "oi")["lugar"] == "Acima da cabeça"
+    assert EV.limpar_params("botao-seguir", {"lugar": "no meio"}, "oi")["lugar"] == "Embaixo do queixo"
+    assert EV.limpar_params("botao-seguir", {}, "oi")["lugar"] == "Embaixo do queixo"
+    js = open(os.path.join(AQUI, "efeitos_visuais", "botao-seguir", "efeito.js"), encoding="utf-8").read()
+    assert 'p.lugar === "Acima da cabeça"' in js and "TOPO_SEGURO * H" in js and "livre >= CARTAO.alt * MENOR" in js
+    # a página desenha todo campo com opções como botões (o mesmo caminho do emoji): nada novo na página
+    pg = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    assert "(c.opcoes || []).map(x => [x, x])" in pg
+
+
 @teste("TikTok com \"escolher o trecho\" (2026-12-08, Amanda: \"por que os vídeos do Tiktok não permitem escolher o trecho, como os do YouTube?\" → \"Sim, libere\"): o vídeo do TikTok abre no mesmo player (o player v1 dele conta o tempo), com o ▶ e o \"escolher o trecho\" no cartão da aba Mídias e no Ajuste fino; o pedaço dela baixa sem os cookies do Chrome")
 def _():
     import subprocess as _sp, re as _re, shutil as _sh, midias_trecho as MT
@@ -10784,7 +10943,7 @@ def _():
 def _():
     import midias_pedidos as MP, inspect
     rb = open(os.path.join(AQUI, "regras", "midias-busca.md"), encoding="utf-8").read()
-    assert '`"nota": ""` sempre' in rb, "o passo a passo deixa o Claude escrever na observação dela"
+    assert '`"nota": ""` sempre' in rb and '`"_lugar": "<id>"`, sem `"midias"`' in rb, "o passo a passo deixa o Claude escrever na observação dela ou ligar o momento por um nome que vira arquivo"
     # texto na observação é sempre pedido dela: vira comentário pendente até o Claude atender
     assert "n != (l.get(\"nota_atendida\") or \"\").strip()" in inspect.getsource(MP)
 
@@ -10795,7 +10954,7 @@ def _():
     i = vh.index("function espera(id) {"); f = vh[i:vh.index("\n}", i)]
     assert "if (_mq && !/^sim/i.test(String(_mq.resposta || ''))) return" in f and "Este vídeo está sem fotos e vídeos" in f, \
         "o IMG_1252 (Não nas Escolhas) dizia 'Esta etapa ainda não está pronta' na aba Mídias"
-    assert f.index("Este vídeo está sem fotos e vídeos") < f.index("if (antes) return")
+    assert f.index("Este vídeo está sem fotos e vídeos") < f.index("if (antes) {")
 
 
 @teste("o \"só a mídia\" tirado sai na hora da linha do tempo e do vídeo, como um trecho tirado (Amanda, 2026-12-09)")
@@ -10983,7 +11142,7 @@ def _():
     cv, rs = (open(os.path.join(AQUI, f), encoding="utf-8").read() for f in ("cortar_video.py", "respiros.py"))
     assert cv.count("proteger=volta)") == 2 and 'proteger_trechos(P, proteger, "fala devolvida")' in cv
     assert "regras.fora_dos_protegidos(" in corpo(rs, "def achar_cortes(")
-    assert rs.index("regras.palavras_comidas(") < rs.index("tirados = [(c[\"de\"], c[\"ate\"]) for c in cortar]"), \
+    assert rs.index("regras.palavras_comidas(") < rs.index("tirados = _CV.juntar("), \
         "a conferência vem antes de recalcular os tempos (depois a palavra já foi espremida)"
     assert "os.remove(cw)" in rs, "nunca compara com a conferência da vez anterior"
 
@@ -11441,6 +11600,284 @@ def _():
             "o rosto do quadro não foi lido (a conta parava com erro)"
     finally:
         shutil.rmtree(pd, ignore_errors=True)
+
+@teste("comentário da aba Mídias atendido: o pronto libera a aba mesmo com a conferência do storyboard de antes aberta (Amanda, 2026-12-10)")
+def _():
+    import tempfile, subprocess as _sp
+    d = tempfile.mkdtemp(prefix="zz-pronto-")
+    os.makedirs(os.path.join(d, "cache"))
+    json.dump({"problemas": ["0:00 algo"]}, open(os.path.join(d, "cache", "conferencia.json"), "w"))
+    json.dump({"etapa": "midias", "trabalhando": {"aba": "midias", "texto": "buscando o que você pediu"}}, open(os.path.join(d, "painel.json"), "w"))
+    r = _sp.run([sys.executable, "-I", os.path.join(AQUI, "painel.py"), d, "pronto"], capture_output=True, text=True)
+    assert "PARADO" not in (r.stdout + r.stderr), "a aba Mídias ficou presa em 'Estou buscando' pela conferência do storyboard"
+    assert not json.load(open(os.path.join(d, "painel.json"))).get("trabalhando")
+    json.dump({"etapa": "storyboard", "trabalhando": {"aba": "storyboard", "texto": "montando"}}, open(os.path.join(d, "painel.json"), "w"))
+    r = _sp.run([sys.executable, "-I", os.path.join(AQUI, "painel.py"), d, "pronto"], capture_output=True, text=True)
+    assert "PARADO" in (r.stdout + r.stderr), "o storyboard com problema aberto continua parado"
+    import shutil; shutil.rmtree(d, ignore_errors=True)
+
+@teste("pedaço duplicado: tudo que muda a gravação acompanha todas as vezes que ele toca, em todo estilo (Amanda, 2026-12-10)")
+def _():
+    # "isso precisa ser corrigido no editor, de forma integral e limpa ... sempre que o usuário duplicar" (IMG_1252: tirar a
+    # 1ª vez de uma frase repetida tirou as duas do som, com a legenda ainda lá; a duplicata pegou o trecho seguinte)
+    import cortar_video as CV
+    tl = {"speed": 1.0, "keep": [[0, 5], [6, 8], [6, 8], [8, 10]]}       # [6, 8] da gravação toca em 5–7 e 7–9
+    assert CV.vezes_do_trecho(tl, 6.5, 7) == [(5.5, 6.0), (7.5, 8.0)], "o respiro sai das duas vezes, com a conta de tempo de cada uma"
+    assert CV.vezes_do_ponto(tl, 7.0, "fim") == [7.0, 9.0] and CV.vezes_do_ponto(tl, 9.0, "fim") == [7.0, 9.0], "devolver o fim: as duas vezes"
+    assert CV.vezes_do_ponto(tl, 5.0, "inicio") == [5.0, 7.0] and CV.vezes_do_ponto(tl, 7.0, "inicio") == [5.0, 7.0], "devolver o começo: as duas vezes"
+    assert CV.vezes_do_ponto(tl, 5.0, "fim") == [5.0], "pedaço que não se repete: só ele"
+    assert CV.vezes_do_ponto({"speed": 1.0, "keep": [[0, 5], [6, 8]]}, 5.0, "fim") == [5.0]
+    # na velocidade do vídeo
+    t2 = {"speed": 1.2, "keep": [[0, 6], [6, 8.4], [6, 8.4]]}
+    assert CV.vezes_do_trecho(t2, 7.2, 8.4) == [(6.0, 7.0), (8.0, 9.0)]
+    # a ordem com o mesmo pedaço que entra de novo só em parte (a 1ª vez juntada ao vizinho) não perde nenhuma das vezes
+    assert CV.ordenar_keep([[0, 5], [6, 10]], [[0, 5], [6, 8], [6.5, 8], [8, 10]]) == [(0, 5), (6, 8), (6.5, 10)]
+    assert CV.tem_repeticao([[0, 5], [6, 8], [6.5, 8]]) and not CV.tem_repeticao([[0, 5], [6, 8], [8, 10]])
+    # quem muda a gravação passa pela conta de todas as vezes: devolver (fim e começo), respiros (fala natural e o corte)
+    cv, rs = (open(os.path.join(AQUI, f), encoding="utf-8").read() for f in ("cortar_video.py", "respiros.py"))
+    assert 'for tk in vezes_do_ponto(tl, t, "fim"):' in corpo(cv, "def devolver(")
+    assert 'for tk in vezes_do_ponto(tl, t, "inicio"):' in corpo(cv, "def devolver_inicio(")
+    assert "ondes.append(acc)" in corpo(cv, "def respiros(") and "break" not in corpo(cv, "def respiros(").split("ondes")[1].split("andar +=")[0]
+    assert "_CV.vezes_do_trecho(tl, para_bruto(" in rs
+    assert "if tem_repeticao(ordem):" in corpo(cv, "def ordenar_keep(") and "len(set(" not in corpo(cv, "def tirar(")
+
+@teste("a sua parte da tela, por momento: na Tela dividida e no Topo mesclado ela sobe só ali, em todo estilo (Amanda, 2026-12-10)")
+def _():
+    # "subir o espaço que a irit ocupa, para tapar a legenda do vídeo do fundo" (IMG_1252) → "Criar o ajuste no editor"
+    import config as C
+    ms = {"divisao_pct": 60, "imagem_pct": 66, "degrade": [54, 66], "desce_max_pct": 50}
+    assert C.mesclado_do_trecho(ms, {}) is ms, "sem a escolha dela, o jeito como sempre (o vídeo sai igual)"
+    m = C.mesclado_do_trecho(ms, {"divisao_sobe": 12})
+    assert m["divisao_pct"] == 48 and m["degrade"] == [42, 54] and m["imagem_pct"] == 66, "a mídia fica do mesmo tamanho; o degradê e a divisão sobem"
+    assert C.mesclado_do_trecho({"cabeca_pct": 46, "degrade": [56, 64], "imagem_pct": 64}, {"divisao_sobe": 10})["cabeca_pct"] == 36, "Topo mesclado também"
+    assert C.divisao_sobe({"divisao_sobe": 99}) == C.DIVISAO_MAX and C.divisao_sobe({"divisao_sobe": 5}) % C.DIVISAO_PASSO == 0
+    assert C.degrade_do_trecho([54, 66], {"divisao_sobe": 8}) == [46, 58] and C.degrade_do_trecho(None, {"divisao_sobe": 8}) is None
+    ml, aj, mq, vh = (open(os.path.join(AQUI, f), encoding="utf-8").read() for f in ("montar_layouts.py", "ajuste.py", "midias_quadros.py", "video.html"))
+    assert 'mesclado_do_trecho(LAY.get(t["layout"], {}).get("mesclado"), t)' in ml, "o vídeo (e o CapCut, que lê a montagem)"
+    assert "min(by + bh, _dg[0] / 100 * H) if _dg else by + bh" in ml, "o rosto só conta a parte sólida da mídia"
+    assert 'elif tp == "divisao":' in aj and '"divisao_sobe": __import__("config").divisao_sobe(t)' in aj, "o Ajuste fino grava e mostra"
+    assert "mesclado_do_trecho(" in mq, "a aba Mídias desenha igual"
+    assert "ajPor({tipo:'divisao'" in vh and "'divisao'" in vh.split("const AJ_SO_NO_SALVAR = [")[1].split("]")[0], "o − e + no painel; aparece no Salvar"
+    assert "AJ_DIV_PASSO = 2, AJ_DIV_MAX = 20" in vh and (C.DIVISAO_PASSO, C.DIVISAO_MAX) == (2, 20), "a página e a config com os mesmos números"
+
+@teste("duplicar: a palavra na ponta do pedaço vai pra cópia pelo som da voz, nunca só pelo tempo marcado (Amanda, 2026-12-10)")
+def _():
+    # IMG_1252: o "lindo" marcado uns décimos antes da ponta entrou na legenda da cópia sem a voz dele
+    import cortar_video as CV, numpy as _np
+    db = _np.full(400, -60.0)
+    db[266:300] = -10.0                       # a voz do "lindo" de 2,66 a 3,00 s (depois da ponta 2,66)
+    w = {"w": "lindo", "s": 2.39, "e": 2.79}  # marcado de 2,39 a 2,79: o meio (2,59) cai antes da ponta
+    assert CV.palavra_na_copia(w, 0.5, 2.66, db) is False, "a voz está depois da ponta: fica fora da cópia"
+    assert CV.palavra_na_copia(w, 0.5, 2.66, None) is True, "sem o som, vale o meio, como antes"
+    assert CV.palavra_na_copia({"s": 1.0, "e": 1.4}, 0.5, 2.66, db) is True and CV.palavra_na_copia({"s": 3.1, "e": 3.3}, 0.5, 2.66, db) is False
+    cv = open(os.path.join(AQUI, "cortar_video.py"), encoding="utf-8").read()
+    assert "palavra_na_copia(w, de, ate, db)" in corpo(cv, "def _duplicar(") and "db = voz.som(P)" in corpo(cv, "def duplicar(")
+
+@teste("cada trecho com o seu som e a sua legenda: a palavra marcada cedo vai com o pedaço onde a voz dela está (Amanda, 2026-12-10)")
+def _():
+    # IMG_1252: "lindo" marcado de 25,39 a 25,79, ainda no fim de "papel"; a voz dele só começa em ~25,6
+    import regras, cortar_video as CV, numpy as _np
+    db = _np.full(3000, -60.0)
+    db[2480:2540] = -14.0                     # o fim de "papel"
+    db[2540:2558] = -42.0                     # o vale entre as duas palavras
+    db[2558:2600] = -15.0                     # a voz do "lindo"
+    w = {"w": "lindo", "s": 25.392, "e": 25.792}
+    assert abs(regras.inicio_pelo_som(db, w["s"], w["e"]) - 25.58) < 0.03, regras.inicio_pelo_som(db, w["s"], w["e"])
+    assert CV.meio_da_palavra(w, db) > 25.66, "o meio pelo som cai depois da ponta: o lindo é do pedaço seguinte"
+    assert CV.palavra_na_copia(w, 23.304, 25.66, db) is False, "duplicar: não entra na cópia"
+    assert 25.0 > 0 and CV.palavras_tiradas([w], [(25.66, 26.5)], db) == {0}, "tirar o pedaço seguinte leva o lindo junto"
+    # palavra sem vale dentro (fala emendada) e sem o som: fica como a transcrição marcou
+    db2 = _np.full(3000, -15.0)
+    assert regras.inicio_pelo_som(db2, 25.392, 25.792) == 25.392 and regras.inicio_pelo_som(None, 1.0, 1.4) == 1.0
+    # o vale no fim da palavra (uma consoante perto do fim) não puxa o começo pra lá
+    db3 = _np.full(3000, -15.0); db3[2570:2575] = -45.0
+    assert regras.inicio_pelo_som(db3, 25.392, 25.792) == 25.392, "o vale depois de 70% da palavra não conta"
+    cv = open(os.path.join(AQUI, "cortar_video.py"), encoding="utf-8").read()
+    # e ela começa onde a voz dela começa quando o começo marcado cairia no pedaço vizinho (nunca antes do corte)
+    M_ = CV.Mapa([(0, 25.66, 0.0), (25.66, 30.0, 40.0)])          # o pedaço de 25,66 em diante foi pra 40
+    w2 = CV.levar_palavra(w, M_.t, db)
+    assert w2["s"] >= 40.0 - 1e-6 and abs(w2["e"] - (25.792 - 25.66 + 40.0)) < 0.01, w2
+    assert CV.levar_palavra({"w": "x", "s": 1.0, "e": 1.3}, M_.t, db) == {"w": "x", "s": 1.0, "e": 1.3}, "longe da ponta: como estava"
+    assert "m = meio_da_palavra(w, db)" in corpo(cv, "def palavras_tiradas(") and "w = levar_palavra(w, m, db)" in corpo(cv, "def deslocar_palavras(")
+    assert "Wn, mp = deslocar_palavras(W, m, db)" in cv and "db = voz.som(P)" in corpo(cv, "def mover(")
+    assert "meio_da_palavra(w, db)" in corpo(cv, "def palavra_na_copia(") and "w2 = levar_palavra(w, mapa.t, db)" in corpo(cv, "def _duplicar(")
+
+@teste("união da aba Mídias que virou lasca (menos de 0,25 s) não conta e nunca devolve o que havia antes (Amanda, 2026-12-11)")
+def _():
+    # IMG_1252: o vídeo novo de 0:48 cobriu dois "Só você falando" unidos; a união ficou com 0 s e o storyboard parava
+    # pedindo pra unir de novo, e separar devolveria os trechos de antes por cima do vídeo dela
+    import aplicar_midias as AM
+    D = {"lugares": [{"id": "F15", "de": 51.798, "ate": 51.798, "uniao": ["F15", "F16"]},
+                     {"id": "F16", "de": 51.798, "ate": 51.798, "oculto_por": "F15"},
+                     {"id": "M12", "de": 51.798, "ate": 54.638}]}
+    assert AM.unioes_desejadas(D) == {} and AM.unioes_lasca(D) == {"F15"}
+    E = {"trechos": [{"de": 48.366, "ate": 51.798, "layout": "L01"}, {"de": 51.798, "ate": 54.638, "layout": "LTD"}],
+         "unioes": {"F15": {"de": 48.4, "ate": 51.8, "membros": ["F15", "F16"], "antes": [{"de": 48.4, "ate": 51.8, "layout": "B1"}]}}}
+    assert AM.unioes_pendentes(None, E, D) == [], "nada pendente: o storyboard segue"
+    AM.aplicar_unioes(None, E, D)
+    assert [t["layout"] for t in E["trechos"]] == ["L01", "LTD"] and not E.get("unioes"), "o vídeo dela fica; o registro sai"
+
+@teste("o pedaço baixado de um vídeo nunca é trocado pelo de outro vídeo com o mesmo momento e o mesmo ponto (Amanda, 2026-12-11)")
+def _():
+    # IMG_1252: dois TikToks escolhidos a partir de 1:26 no mesmo momento davam o mesmo nome e o editor usava o de antes
+    import midias_trecho as MT
+    L = {"id": "M7c"}
+    a = MT._nome(L, {"link": "https://www.tiktok.com/@x/video/1"}, 86)
+    b = MT._nome(L, {"link": "https://www.tiktok.com/@x/video/2"}, 86)
+    assert a != b and a.startswith("M7c_video_a86s_") and a.endswith(".mp4"), (a, b)
+    assert MT._nome(L, {"link": "https://www.tiktok.com/@x/video/1"}, 86) == a, "o mesmo vídeo e ponto: o mesmo nome (reaproveita)"
+    assert MT._nome(L, {"link": "insercoes/IMG/meu.mov", "arquivo": "insercoes/IMG/meu_a3s.mp4"}, 5) == "meu_a5s.mp4", "o arquivo dela: como antes"
+    src = open(os.path.join(AQUI, "midias_trecho.py"), encoding="utf-8").read()
+    assert 'ORIG.get(nome, o.get("link")) == o.get("link")' in src and '"trechos_baixados.json"' in src, "o registro de onde veio cada pedaço"
+
+@teste("o lugar da legenda num trecho só: acima da cabeça ou embaixo do queixo só ali, o resto como o vídeo escolheu (2026-12-11, IMG_1260: \"Só nesse trecho\")")
+def _():
+    import subprocess as _sp
+    R = [0.35, 0.30, 0.65, 0.50]
+    for padrao, lugar_video, lugar_trecho in (("amanda-dinamico", None, "acima"), ("amanda", None, "acima"), ("basico", "acima", "embaixo")):
+        pj = _proj_teste(padrao, {"legenda_lugar": lugar_video} if lugar_video else {})
+        try:
+            os.makedirs(os.path.join(pj, "cache"))
+            os.makedirs(os.path.join(pj, "composicao", "assets"), exist_ok=True)
+            tr = [{"de": 0, "ate": 3, "layout": "B1"}, {"de": 3, "ate": 6, "layout": "B1", "legenda_lugar": lugar_trecho},
+                  {"de": 6, "ate": 8.75, "layout": "B1"}]
+            LJ = [dict({k: v for k, v in t.items() if k != "legenda_lugar"}, rosto_tela=R, midias_tela=[], legenda_centro=0.67,
+                       camadas=[]) for t in tr]
+            json.dump({"trechos": LJ}, open(os.path.join(pj, "cache", "layouts.json"), "w"))
+            E = {"duracao": 8.75, "trechos": tr, "legendas": [["a habilidade", 0, 1], ["ninguém ensina", 10, 11], ["a minha vida", 20, 22]]}
+            json.dump(E, open(os.path.join(pj, "edicao.json"), "w"))
+            r = _sp.run([sys.executable, "-I", os.path.join(AQUI, "gerar_layouts.py"), pj], capture_output=True, text=True)
+            assert r.returncode == 0, padrao + ": " + (r.stderr or r.stdout)[-800:]
+            tx = json.load(open(os.path.join(pj, "cache", "textos.json"), encoding="utf-8"))
+            legs = {t["n"]: t for t in tx["textos"] if t.get("tipo") == "legenda" and "n" in t}
+            topo = lambda n: min(p["y"] for p in legs[n]["palavras"]) / 1920
+            pe = lambda n: max(p["y"] + p["h"] for p in legs[n]["palavras"]) / 1920
+            acima = lambda n: pe(n) <= R[1] + 0.005
+            assert acima(1) == (lugar_trecho == "acima"), (padrao, "o trecho escolhido vai pro lugar dele", topo(1), pe(1))
+            assert acima(0) == acima(2) == (lugar_video == "acima"), (padrao, "fora do trecho, o lugar do vídeo", pe(0), pe(2))
+        finally:
+            shutil.rmtree(pj, ignore_errors=True)
+    gl = open(os.path.join(AQUI, "gerar_layouts.py"), encoding="utf-8").read()
+    assert gl.count('t.get("legenda_lugar")') == 1 and gl.count("= mover_legenda(a, b,") == 1, "uma conta só: o trecho só troca o lugar do mover_legenda"
+
+
+@teste("sem legenda, por vídeo e por estilo (Amanda, 2026-12-11: \"precisa habilitar a opção de desabilitar legendas\"; título, palavras grandes e texto atrás \"Somem junto\"; a imagem \"Pode crescer\"; \"Por vídeo e por estilo\"): o vídeo sai sem nenhum texto por cima e as palavras ficam guardadas")
+def _():
+    import subprocess as _sp
+    import config as C, painel, ajuste
+    # a porta única: tira todo texto do que o vídeo desenha, nunca o resto (e nunca muda o plano de verdade)
+    E0 = {"duracao": 8.75, "trechos": [{"de": 0, "ate": 8.75, "layout": "B1"}], "legendas": [["a habilidade", 0, 1]],
+          "titulo": {"de": 0, "ate": 2, "linhas": ["Título"]}, "palavras_chave": [{"partes": []}], "texto_atras": [{"de": 1, "ate": 2}],
+          "textos": [{"de": 1, "ate": 2, "texto": "@x"}], "final_preto": {"de": 8, "texto": "mira"}, "efeitos_visuais": [{"id": "busca"}],
+          "flash_branco": [3.0], "legendas_negativo": [0]}
+    E1 = C.sem_textos(E0)
+    assert E1["legendas"] == [] and E1["titulo"] is None and E1["palavras_chave"] == [] and E1["texto_atras"] == [] and E1["textos"] == []
+    assert E1["final_preto"] == {"de": 8} and E1["efeitos_visuais"] == E0["efeitos_visuais"] and E1["flash_branco"] == [3.0]
+    assert "legendas_negativo" not in E1 and E0["legendas"] == [["a habilidade", 0, 1]], "o plano de verdade não muda"
+    # a escolha: o vídeo vale por cima do estilo; sem a escolha, a do estilo
+    class _P: pass
+    for p, S, sem in (({}, {}, False), ({}, {"sem_legenda": True}, True), ({"sem_legenda": False}, {"sem_legenda": True}, False),
+                      ({"sem_legenda": True}, {}, True)):
+        x = _P(); x.p, x.S = p, S
+        assert C.sem_legenda(x) is sem and (C.textos_do_video(x, E0) is E0) == (not sem), (p, S)
+    # a pergunta Legenda em todo estilo, marcada pelo estilo; "Sem legenda" grava true, "Com" grava false só quando o estilo marca sem
+    for nome in sorted(os.listdir(os.path.join(RAIZ, "padroes"))):
+        f = os.path.join(RAIZ, "padroes", nome, "padrao.json")
+        if os.path.isfile(f):
+            q = C.pergunta_sem_legenda(json.load(open(f, encoding="utf-8")))
+            assert q["id"] == "legenda" and [o["id"] for o in q["opcoes"]] == ["com", "sem"] and q["resposta"] in ("com", "sem"), nome
+    import escolhas_iniciais as EI, estilos_em_dia as ED
+    assert "pergunta_sem_legenda(Sp)" in open(os.path.join(AQUI, "escolhas_iniciais.py"), encoding="utf-8").read()
+    assert "pergunta_sem_legenda(S)" in open(os.path.join(AQUI, "estilos_em_dia.py"), encoding="utf-8").read(), "vídeo de antes ganha a pergunta"
+    pl = lambda r, fab="com": {"perguntas": [{"id": "legenda", "resposta": r, "fabrica": fab}]}
+    assert painel.visual_do_plano(pl("sem"))["sem_legenda"] is True and painel.visual_do_plano(pl("com"))["sem_legenda"] is None
+    assert painel.visual_do_plano(pl("com", "sem"))["sem_legenda"] is False and painel.visual_do_plano({})["sem_legenda"] is None
+    # todo lugar que desenha texto passa pela porta: o vídeo, a montagem (o lugar da legenda), a conferência, a aba Mídias, o storyboard
+    for arq, trecho in (("gerar_layouts.py", "E = _c.textos_do_video(P, E)"), ("montar_layouts.py", 'E = __import__("config").textos_do_video(P, E)'),
+                        ("conferir_video.py", 'E = __import__("config").textos_do_video(P, E)'), ("midias_quadros.py", 'if __import__("config").sem_legenda(P):'),
+                        ("storyboard.py", '"sem_legenda": __import__("config").sem_legenda(P)')):
+        assert trecho in open(os.path.join(AQUI, arq), encoding="utf-8").read(), arq
+    # uso real: o mesmo plano pelo gerar_layouts.py, com e sem legenda, em estilos diferentes
+    R = [0.35, 0.30, 0.65, 0.50]
+    for padrao in ("amanda-dinamico", "amanda", "basico"):
+        for sem in (False, True):
+            pj = _proj_teste(padrao, {"sem_legenda": True} if sem else {})
+            try:
+                os.makedirs(os.path.join(pj, "cache"))
+                os.makedirs(os.path.join(pj, "composicao", "assets"), exist_ok=True)
+                tr = [{"de": 0, "ate": 8.75, "layout": "B1"}]
+                json.dump({"trechos": [dict(tr[0], rosto_tela=R, midias_tela=[], legenda_centro=0.67, camadas=[])]},
+                          open(os.path.join(pj, "cache", "layouts.json"), "w"))
+                E = {"duracao": 8.75, "trechos": tr, "legendas": [["a habilidade", 0, 1], ["ninguém ensina", 10, 11]],
+                     "titulo": {"de": 0, "ate": 2.0, "linhas": ["A habilidade"]}, "final_preto": {"de": 8.0, "texto": "mira"}}
+                json.dump(E, open(os.path.join(pj, "edicao.json"), "w"))
+                r = _sp.run([sys.executable, "-I", os.path.join(AQUI, "gerar_layouts.py"), pj], capture_output=True, text=True)
+                assert r.returncode == 0, padrao + ": " + (r.stderr or r.stdout)[-800:]
+                tx = json.load(open(os.path.join(pj, "cache", "textos.json"), encoding="utf-8"))["textos"]
+                h = open(os.path.join(pj, "composicao", "index.html"), encoding="utf-8").read()
+                if sem:
+                    assert tx == [], (padrao, "sem legenda: nenhum texto no vídeo", [t.get("tipo") for t in tx])
+                    assert 'id="final"' in h, (padrao, "a tela preta do final fica")
+                else:
+                    assert any(t.get("tipo") == "legenda" for t in tx), (padrao, "com legenda: a legenda continua")
+                assert json.load(open(os.path.join(pj, "edicao.json")))["legendas"] == E["legendas"], "as palavras ficam guardadas"
+            finally:
+                shutil.rmtree(pj, ignore_errors=True)
+    # o Ajuste fino: o botão grava no vídeo e na pergunta das Escolhas (as duas abas mostram o mesmo), e volta
+    pj = _proj_teste("amanda")
+    try:
+        json.dump({"plano": {"perguntas": [{"id": "legenda", "resposta": "com", "fabrica": "com"}]}}, open(os.path.join(pj, "painel.json"), "w"))
+        P = C.Projeto(pj)
+        ajuste._gravar_titulo_visual(P, {"sem_legenda": True})
+        assert json.load(open(os.path.join(pj, "projeto.json")))["sem_legenda"] is True and C.sem_legenda(C.Projeto(pj))
+        assert json.load(open(os.path.join(pj, "painel.json")))["plano"]["perguntas"][0]["resposta"] == "sem"
+        _v = painel.visual_do_plano(json.load(open(os.path.join(pj, "painel.json")))["plano"])
+        assert painel.visual_igual({"sem_legenda": _v["sem_legenda"]}, json.load(open(os.path.join(pj, "projeto.json")))), \
+            "o storyboard não recusa depois do Ajuste fino"
+        ajuste._gravar_titulo_visual(C.Projeto(pj), {"sem_legenda": False})
+        assert "sem_legenda" not in json.load(open(os.path.join(pj, "projeto.json"))) and not C.sem_legenda(C.Projeto(pj))
+    finally:
+        shutil.rmtree(pj, ignore_errors=True)
+    assert "sem_legenda" in ajuste.TEXTO_NA_HORA, "some do vídeo do Ajuste fino na hora"
+    vh = open(os.path.join(AQUI, "video.html"), encoding="utf-8").read()
+    assert "'sem_legenda'];" in vh.split("const AJ_TEXTO")[1][:400] and "const semLegPL" in vh and "!semLegPL(P) &&" in vh, "a página"
+    assert "b0(0, D, 'legoff'," in vh and ".t-leg .aj-tb.legoff{" in vh and "text-decoration" not in vh.split(".t-leg .aj-tb.legoff{")[1].split("}")[0], \
+        "a faixa Legenda desligada tem o visual dela, sem o texto riscado do que sai do vídeo"
+
+
+@teste("tirar o começo do vídeo não apaga nem estica o título: ele fica no começo, com o tamanho dele (2026-12-11, IMG_1256: o começo inteiro saiu, o título ficou de 0 a 0 e aparecia no vídeo todo, por cima dela e da legenda)")
+def _():
+    import cortar_video as _CV
+    from config import Projeto
+    d = _proj_teste("amanda-dinamico")
+    _orig = (_CV.subprocess.run, _CV._dur, _CV.palavras_fora, _CV.proteger_trechos)
+    try:
+        _CV.subprocess.run = lambda *a, **k: type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})()
+        _CV._dur = lambda arq: 50.0
+        _CV.palavras_fora = lambda *a, **k: False
+        _CV.proteger_trechos = lambda *a, **k: None
+        for tirado, tit, esperado in (((0.0, 18.0), (0.0, 4.0), (0.0, 4.0)),       # o pedaço tirado engole o título inteiro
+                                      ((1.0, 2.0), (0.0, 4.0), (0.0, 4.0)),        # um pedaço no meio dele
+                                      ((10.0, 12.0), (0.0, 4.0), (0.0, 4.0))):     # depois dele: nada muda
+            E = {"titulo": {"de": tit[0], "ate": tit[1], "linhas": ["x"]},
+                 "trechos": [{"de": 0.0, "ate": 30.0, "layout": "B1"}, {"de": 30.0, "ate": 68.0, "layout": "B1"}]}
+            json.dump(E, open(os.path.join(d, "edicao.json"), "w", encoding="utf-8"))
+            a, b = tirado
+            m = lambda t, a=a, b=b: t if t <= a else (a if t < b else t - (b - a))
+            _CV._refazer(Projeto(d), [], {}, m, lambda W: set(), [tirado])
+            T = json.load(open(os.path.join(d, "edicao.json"), encoding="utf-8"))["titulo"]
+            assert (T["de"], T["ate"]) == esperado, (tirado, T)
+        # vídeo mais curto que o título: ele vai até o fim do vídeo, nunca além
+        _CV._dur = lambda arq: 3.0
+        json.dump({"titulo": {"de": 0.0, "ate": 4.0, "linhas": ["x"]}, "trechos": [{"de": 0.0, "ate": 20.0, "layout": "B1"}]},
+                  open(os.path.join(d, "edicao.json"), "w", encoding="utf-8"))
+        _CV._refazer(Projeto(d), [], {}, lambda t: max(0.0, t - 17.0), lambda W: set(), [(0.0, 17.0)])
+        T = json.load(open(os.path.join(d, "edicao.json"), encoding="utf-8"))["titulo"]
+        assert (T["de"], T["ate"]) == (0.0, 3.0), T
+    finally:
+        _CV.subprocess.run, _CV._dur, _CV.palavras_fora, _CV.proteger_trechos = _orig
+        shutil.rmtree(d, ignore_errors=True)
+
 
 if __name__ == "__main__":
     hook = "--hook" in sys.argv

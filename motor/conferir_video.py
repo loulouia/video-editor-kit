@@ -119,6 +119,7 @@ def conferir(pj, corrigir=False):
 
     # 2. legendas na montagem
     S, E = P.S, P.edicao()
+    E = __import__("config").textos_do_video(P, E)    # sem legenda (2026-12-11): confere o que o vídeo desenha
     idx = P.path("composicao", "index.html")
     lj = P.path("cache", "layouts.json")
     if os.path.exists(idx) and os.path.exists(lj):

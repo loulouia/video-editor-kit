@@ -2210,8 +2210,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             try:
                                 nome = _EVs.pronto_pra_previa(P_, q["id"], q.get("params") or {}, float(mq["de"]), float(mq["ate"]))
                                 r = {"url": f"/composicao/{m.group(1)}/assets/efeitos/{nome}"}
-                            except Exception as e:     # noqa: BLE001  (a página diz o que houve e oferece tentar de novo)
-                                r = {"error": str(e)[-200:]}
+                            except Exception as e:     # noqa: BLE001  (a página diz que avisou o Claude e oferece tentar de novo)
+                                r = {"error": str(e)[-200:], "claude": True}
+                                try:     # o erro vai pro Claude, nunca pra ela (2026-12-11): ele lê no `pedidos.py ver`
+                                    import pedidos as _pdc
+                                    _nome = _EVs.catalogo()[q["id"]].get("nome", q["id"])
+                                    _pdc.erro_pro_claude(P_.dir, f"a prévia do efeito {_nome} no quadro {mq['n']} ({mq['de']:.1f} s)",
+                                                         _EVs._motivo_curto(e))
+                                except Exception:      # noqa: BLE001  (guardar o erro nunca derruba a página)
+                                    pass
                             with _jobs_lock:
                                 ATRAS_PREVIA[chave] = r
                         threading.Thread(target=_faz, daemon=True).start()
@@ -2271,6 +2278,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 base = novo.get("_base") or {}
                 for k in ("plano", "storyboard", "preview", "entrega"):
                     if k in novo:
+                        _antes = (d.get(k) or {}).get("aprovado")
                         if k in base and isinstance(novo[k], dict):
                             # vale o que a página mudou desde a última vez que gravou; o que o Claude pôs enquanto isso fica
                             # (2026-11-21: o título sugerido e os estilos novos sumiam com um clique numa cor)
@@ -2278,6 +2286,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             juntou = juntou or d[k] != novo[k]
                         else:
                             d[k] = novo[k]
+                        if isinstance(d.get(k), dict):
+                            __import__("pedidos").lembrar_aprovacao(d[k], _antes)
                 json_seguro.gravar(fp, d)
               self._json({"ok": True, "juntou": juntou})
             except Exception as e:

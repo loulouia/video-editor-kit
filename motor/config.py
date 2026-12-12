@@ -716,6 +716,54 @@ LEGENDA_DESLOCA_MAX = 0.15
 LEGENDA_CABELO = 0.25
 
 
+# SEM LEGENDA (Amanda, 2026-12-11: "precisa habilitar a opção de desabilitar legendas, caso o usuário não queira ter
+# nenhuma legenda na edição"; título, palavras grandes e texto atrás "Somem junto"; a imagem embaixo do rosto "Pode
+# crescer"; "Por vídeo e por estilo"): a pergunta Legenda (Com legenda · Sem legenda) em todo estilo, marcada pelo estilo
+# (padrao.json -> "sem_legenda": true; sem a chave = com legenda). A escolha do vídeo em projeto.json -> "sem_legenda"
+# (true/false; sem a chave = a do estilo), também pelo botão da faixa Legenda no Ajuste fino. As palavras ficam
+# guardadas no plano: a porta única (sem_textos) só tira do que o vídeo desenha, e ligar de novo traz tudo de volta.
+TEXTOS_DO_VIDEO = ("legendas", "titulo", "palavras_chave", "texto_atras", "textos", "keywords")
+
+
+def sem_legenda(P):
+    """o vídeo sai sem legenda? A escolha do vídeo (projeto.json -> sem_legenda) ou, sem ela, a do estilo."""
+    p = getattr(P, "p", None) or {}
+    v = p.get("sem_legenda")
+    return v if isinstance(v, bool) else bool((getattr(P, "S", None) or {}).get("sem_legenda"))
+
+
+def sem_textos(E):
+    """o plano como o vídeo desenha SEM LEGENDA: sem legenda, título do começo, palavras em destaque, texto atrás,
+    etiquetas e a frase do final preto (a tela preta fica). Efeitos visuais, imagens, sons e zoom ficam. Nunca gravar o
+    resultado no edicao.json: é só o que o vídeo mostra."""
+    if not isinstance(E, dict):
+        return E
+    novo = dict(E)
+    for k in TEXTOS_DO_VIDEO:
+        if k in novo:
+            novo[k] = None if k == "titulo" else []
+    for k in ("legendas_negativo", "legenda_posicao", "legendas_texto"):
+        novo.pop(k, None)
+    if isinstance(novo.get("final_preto"), dict):
+        novo["final_preto"] = {k: v for k, v in novo["final_preto"].items() if k != "texto"}
+    return novo
+
+
+def textos_do_video(P, E):
+    """a porta única: o plano que o vídeo desenha (sem_textos quando o vídeo está Sem legenda; senão o próprio E)."""
+    return sem_textos(E) if sem_legenda(P) else E
+
+
+def pergunta_sem_legenda(S):
+    """a pergunta Legenda da aba Escolhas (todo estilo), marcada pelo estilo. "fabrica" diz qual o estilo marca."""
+    fab = "sem" if (S or {}).get("sem_legenda") else "com"
+    return {"id": "legenda", "titulo": "Legenda", "explica": "sem legenda, o vídeo sai sem nenhum texto por cima: "
+            "nem legenda, nem título, nem palavras grandes", "tipo": "um", "fabrica": fab,
+            "opcoes": [{"id": "com", "texto": "Com legenda"}, {"id": "sem", "texto": "Sem legenda",
+                                                                "explica": "só você e as imagens"}],
+            "resposta": fab}
+
+
 def tem_lugar_legenda(S):
     """o Lugar da legenda em cada estilo (todos têm, Amanda 2026-12-01: "quero que apareça em todos os estilos, inclusive
     quando o usuário não escolhe nenhum estilo"): "completo" (Embaixo do queixo · Acima da cabeça + Cima/Baixo) onde ela
@@ -1103,6 +1151,44 @@ def estilos_de(S):
 MAIORES = {"L09": "L09G", "L15": "L15G"}
 # jeitos de mostrar que existem em TODO padrão, atual e novo (Amanda, 2026-11-18): o Topo mesclado (era só do padrão amanda)
 SEMPRE = ("LTM", "LTD")   # + Tela dividida (Amanda, 2026-11-18)
+# A DIVISÃO DE CADA MOMENTO (Amanda, 2026-12-10, no IMG_1252: "subir o espaço que a irit ocupa, para tapar a legenda do
+# vídeo do fundo"; "Criar o ajuste no editor"): na Tela dividida e no Topo mesclado ela sobe a parte dela só naquele momento
+# (edicao.json -> trecho "divisao_sobe", % da altura da tela, de DIVISAO_PASSO em DIVISAO_PASSO até DIVISAO_MAX). A mídia
+# fica do mesmo tamanho e no mesmo lugar; o degradê, a legenda da divisão e o lugar dela sobem juntos, então o pé da mídia
+# (onde costuma estar o texto escrito do vídeo de fundo) some no degradê. Igual em todo estilo: o estilo só dá os valores
+# do jeito (layouts_universais -> mesclado).
+DIVISAO_PASSO = 2
+DIVISAO_MAX = 20
+
+
+def divisao_sobe(t):
+    """quanto a parte dela sobe neste momento (0 = a do jeito), preso ao passo e ao máximo."""
+    try:
+        k = float((t or {}).get("divisao_sobe") or 0)
+    except (TypeError, ValueError):
+        return 0
+    return max(0, min(DIVISAO_MAX, round(k / DIVISAO_PASSO) * DIVISAO_PASSO))
+
+
+def mesclado_do_trecho(ms, t):
+    """os valores do jeito (Tela dividida / Topo mesclado) já com a divisão deste momento."""
+    k = divisao_sobe(t)
+    if not ms or not k:
+        return ms
+    m = dict(ms)
+    if m.get("divisao_pct"):
+        m["divisao_pct"] = m["divisao_pct"] - k
+    if m.get("cabeca_pct"):
+        m["cabeca_pct"] = m["cabeca_pct"] - k
+    if m.get("degrade"):
+        m["degrade"] = [m["degrade"][0] - k, m["degrade"][1] - k]
+    return m
+
+
+def degrade_do_trecho(deg, t):
+    """o degradê de uma camada de mídia neste momento (sobe junto com a divisão)."""
+    k = divisao_sobe(t)
+    return [deg[0] - k, deg[1] - k] if deg and k else deg
 
 
 # ---- grossura e itálico da fonte por vídeo (Amanda, 2026-11-16) ------------------------------------------------------

@@ -285,7 +285,7 @@ def limpar_params(id_, params, fala="", P=None):
             out[k] = v if v in [x[0] for x in CORES] else (e.get("padrao") or {}).get(k, CORES[0][0])
         elif c["tipo"] == "fonte":                                          # "video" (a de fábrica) ou uma da lista
             out[k] = v if v in [x[0] for x in op["fontes"]] else fonte_de_fabrica(e, k, op)
-        elif c["tipo"] == "emoji":
+        elif c["tipo"] in ("emoji", "escolha"):                           # uma das opções do campo, ou a de fábrica
             out[k] = v if v in (c.get("opcoes") or []) else (e.get("padrao") or {}).get(k)
         elif c["tipo"] == "imagem":                                         # a que ela carregou (guardar_imagem) ou vazio
             out[k] = imagem_valida(P, v)
@@ -645,6 +645,9 @@ def aplicar(P):
                 no_quadro(sorted([x for x in _E.get("efeitos_visuais") or [] if isinstance(x, dict)],     # conta, nos
                                  key=lambda x: x.get("de", 0)), _cs, _E)                                  # itens do plano)
     cache = P.path("cache", "efeitos_visuais.json")
+    fora_arq = P.path("cache", "efeitos_fora.json")      # o que ficou de fora do vídeo, com o motivo (a conferência acusa)
+    if os.path.exists(fora_arq):
+        os.remove(fora_arq)
     if not itens:
         if os.path.exists(cache):
             os.remove(cache)
@@ -656,12 +659,13 @@ def aplicar(P):
         return []
     pagina = P.path("composicao", "index.html")
     page = _sem_efeitos(open(pagina, encoding="utf-8").read())      # nunca dois: tira os de uma montagem anterior
-    C, rostos, legs, avisos = catalogo(), _rostos(P), _legendas(P), []
+    C, rostos, legs, avisos, fora = catalogo(), _rostos(P), _legendas(P), [], []
     clips, codigos, caixas, faces, audios, arq_fonte = [], {}, [], {}, [], {}
     for k, it in enumerate(itens):
         e = C.get(it.get("id"))
         if not e:
             avisos.append(f"o efeito \"{it.get('id')}\" não existe no catálogo e ficou de fora")
+            fora.append({"id": it.get("id"), "nome": it.get("id"), "de": float(it.get("de") or 0), "motivo": "não existe no catálogo"})
             continue
         de, ate = float(it["de"]), float(it["ate"])
         cx = caixa_do(e, P, de, ate, rostos, legs)
@@ -694,8 +698,9 @@ def aplicar(P):
         if camada(e) in PRONTAS:      # atrás dela, no fundo ou em folhas: o motor faz o arquivo (uma cópia só dela)
             try:
                 arq, cx = efeito_pronto(P, page, e, params, de, ate, arq_fonte.get(params.get("_familia")))
-            except Exception as ex:   # noqa: BLE001  (o vídeo sai, sem este efeito, e ela fica sabendo)
+            except Exception as ex:   # noqa: BLE001  (o vídeo sai, sem este efeito, e o Claude fica sabendo pela conferência)
                 avisos.append(f"o efeito \"{e.get('nome', e['id'])}\" em {de:.1f} s ficou de fora: {str(ex)[-200:]}")
+                fora.append({"id": e["id"], "nome": e.get("nome", e["id"]), "de": de, "motivo": _motivo_curto(ex)})
                 continue
             clips.append(f'<video id="efa{k}" class="clip efeito-atras" src="assets/efeitos/{arq}" muted playsinline '
                          f'data-has-audio="false" data-start="{de:.3f}" data-duration="{ate - de:.3f}" data-track-index="{TRILHA}" '
@@ -729,7 +734,19 @@ def aplicar(P):
             open(pagina, "w", encoding="utf-8").write(page)
     os.makedirs(P.path("cache"), exist_ok=True)
     json.dump(caixas, open(cache, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if fora:
+        json.dump(fora, open(fora_arq, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return avisos
+
+
+def _motivo_curto(ex):
+    """o motivo de um efeito que não saiu, curto e em palavras dela: o do editor (faltou espaço…) como está; o de um
+    programa (em inglês, com o caminho) vira "o desenho do efeito falhou" + a última linha, pro Claude."""
+    t = str(ex).strip()
+    if t.startswith("faltou espaço"):
+        return t
+    ult = [x.strip() for x in t.splitlines() if x.strip()]
+    return "o desenho do efeito falhou" + (f" ({ult[-1][-120:]})" if ult else "")
 
 
 # o que muda no quadro da montagem sem mudar a imagem dela (a legenda é uma camada à parte): fica fora da etiqueta
@@ -846,12 +863,21 @@ def topo_pelo_recorte(P, rec):
     return topo
 
 
+EFEITO_DISCO_MIN_GB = 1.5      # o recorte, a sala sem ela e o desenho de um quadro, com folga (o arquivo de trabalho ~1 GB)
+
+
 def _nunca_na_previa():
     """o texto na hora do Ajuste fino (ajuste.previa_texto, numa cópia) nunca recorta nem desenha efeito: usa o que o
     vídeo já tem, e o que falta fica pronto no Salvar e refazer (2026-12-09: a cópia refazia os recortes dos efeitos,
     passava de 5 min e encheu o disco com 3 GB)."""
     if os.environ.get("VE_PREVIA_TEXTO"):
         raise RuntimeError("fica pronto no Salvar e refazer")
+    # ESPAÇO ANTES DE DESENHAR (Amanda, 2026-12-11, no IMG_1263: o Botão seguir saiu do vídeo sem aviso e a prévia mostrou
+    # o erro técnico em inglês com o disco cheio → "esse tipo de erro o editor tem que mandar para o Claude"): sem o
+    # espaço mínimo, para antes de começar, com o motivo em palavras dela (vai pro Claude, nunca some)
+    livre = shutil.disk_usage(PASTA).free / 1e9
+    if livre < EFEITO_DISCO_MIN_GB:
+        raise RuntimeError(f"faltou espaço no computador: só {livre:.1f} GB livres, e o efeito precisa de {EFEITO_DISCO_MIN_GB:g} GB")
 
 
 def recorte_janela(P, base, de, ate):
@@ -1539,11 +1565,17 @@ def com_midia(E, de, ate):
 def problemas(P):
     """o que a conferência automática acusa: efeito que não coube acima da cabeça, que encosta no rosto ou que caiu
     num momento com foto ou vídeo (efeito só nos quadros "Só você falando")."""
+    out = []
+    try:      # NADA SOME SEM AVISO (2026-12-11): efeito do plano que ficou de fora do vídeo, com o motivo
+        for f in json.load(open(P.path("cache", "efeitos_fora.json"), encoding="utf-8")):
+            out.append({"t": f.get("de", 0), "tipo": "efeito_fora", "texto": f"o efeito \"{f.get('nome')}\" ficou de fora do vídeo: {f.get('motivo')}"})
+    except (OSError, ValueError):
+        pass
     try:
         caixas = json.load(open(P.path("cache", "efeitos_visuais.json"), encoding="utf-8"))
     except (OSError, ValueError):
-        return []
-    E, rostos, out = P.edicao() or {}, _rostos(P), []
+        return out
+    E, rostos = P.edicao() or {}, _rostos(P)
     for c in caixas:
         de, ate, cx = c["de"], c["ate"], c["caixa"]
         if c.get("camada", "acima") == "acima" and cx[3] - cx[1] < ALTURA_MIN:

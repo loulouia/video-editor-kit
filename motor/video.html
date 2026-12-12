@@ -1113,6 +1113,7 @@ main.sai{animation:sai .23s ease-in forwards}
 .aj-todas .rot{margin-top:10px}.aj-todas .rot:first-child{margin-top:0}
 .aj-todas .aj-ops{grid-template-columns:repeat(4,1fr)}
 .aj-tb.vazio-novo{border:1.5px dashed var(--ambar);background:rgba(240,166,58,.12);color:var(--tinta)}
+.t-leg .aj-tb.legoff{background:repeating-linear-gradient(-45deg,rgba(0,0,0,.03) 0 6px,rgba(0,0,0,.07) 6px 12px);border:1.5px dashed var(--linha2);color:var(--txt2);font-style:italic}   /* sem legenda (2026-12-11) */
 .aj-tb.tirada{background:repeating-linear-gradient(-45deg,rgba(214,56,44,.07) 0 6px,rgba(214,56,44,.16) 6px 12px);border:1.5px dashed var(--vermelho);color:var(--vermelho);text-decoration:line-through}
 .aj-ops button em.aj-ver{cursor:pointer;background:rgba(20,20,20,.88)}.aj-ops button em.aj-ver:hover{background:#000}
 .aj-ops button em{position:absolute;right:5px;top:5px;font:700 9.5px var(--sans);font-style:normal;background:rgba(20,20,20,.75);color:#fff;border-radius:999px;padding:2px 6px}
@@ -1125,6 +1126,7 @@ main.sai{animation:sai .23s ease-in forwards}
 .t-img .aj-tb:has(.pt){cursor:grab}.t-img .aj-tb.agarrado{cursor:grabbing;opacity:.85;box-shadow:0 6px 16px -6px rgba(0,0,0,.45);z-index:4}
 .aj-pills button[data-sutil]:hover::after{content:attr(data-sutil);position:absolute;right:0;top:calc(100% + 6px);white-space:nowrap;font:500 11px var(--sans);color:var(--tinta2);background:var(--branco);border:1px solid var(--linha2);border-radius:8px;padding:4px 8px;box-shadow:0 6px 16px -10px rgba(0,0,0,.35);pointer-events:none;z-index:5}
 .aj-linha{display:flex;align-items:center;justify-content:space-between;font-size:13px;padding:10px 0 2px;border-top:1px solid var(--linha);margin-top:12px}
+.aj-div .btn{min-width:40px;padding:6px 0;text-align:center}.aj-div span{flex:1;text-align:center}
 .aj-tog{width:38px;height:22px;border-radius:999px;background:#d8d6d0;position:relative;border:0;cursor:pointer;flex:none}
 .aj-tog::after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
 .aj-tog.on{background:var(--tinta)} .aj-tog.on::after{left:19px}
@@ -1577,8 +1579,15 @@ function espera(id) {
   if (_mq && !/^sim/i.test(String(_mq.resposta || ''))) return `<div class="espera-card ent calmo"><div class="esp-t">Este vídeo está sem fotos e vídeos</div>
     <p>Nas <b>Escolhas</b> você marcou <b>Não</b> em “Fotos e vídeos no seu vídeo?”, então esta aba fica de fora. Pra pôr fotos e vídeos, mude essa resposta nas Escolhas.</p>
     <button class="ir" onclick="irPara('plano')">Ver Escolhas →</button></div>`;
-  if (antes) return `<div class="espera-card ent calmo"><div class="esp-t">Esta etapa vem depois de <b>${esc(antes[1])}</b></div>
-    <p>Quando chegar a vez dela, ela aparece aqui sozinha.</p></div>`;
+  // a etapa de antes espera ELA (Amanda, 2026-12-10, IMG_1265: depois de mexer nas Escolhas elas ficaram sem aprovação e o
+  // Storyboard dizia "aparece aqui sozinha", que nunca acontecia): diz o que falta ela fazer e leva pra lá
+  if (antes) {
+    const falta = {plano: 'aprovar as Escolhas', midias: 'enviar as Mídias', storyboard: 'aprovar o Storyboard',
+                   preview: 'aprovar o vídeo no Preview', entrega: 'aprovar a capa e a legenda'}[antes[0]] || `terminar ${antes[1]}`;
+    return `<div class="espera-card ent calmo"><div class="esp-t">Falta você ${esc(falta)}</div>
+    <p>Esta etapa vem depois de <b>${esc(antes[1])}</b> e só começa quando você ${esc(falta)} lá. O que você já fez nas outras abas continua guardado.</p>
+    <button class="ir" onclick="irPara('${antes[0]}')">Ir pra ${esc(antes[1])} →</button></div>`;
+  }
   // tudo antes já resolvido por ela: a vez é do Claude (ex.: preview aprovado, a entrega ainda não saiu)
   const ult = ABAS.slice(0, k).reverse().find(a => a[0] !== 'semana');
   return `<div class="espera-card ent calmo"><div class="esp-t">Esta etapa ainda não está pronta</div>
@@ -1612,7 +1621,12 @@ function desistiuZera() {
 const EM_ABA = a => ({Escolhas: 'nas Escolhas', 'Mídias': 'nas Mídias', Storyboard: 'no storyboard'})[a] || '';
 const DESDE_ABA = a => ({Escolhas: 'as Escolhas', 'Mídias': 'as Mídias', Storyboard: 'o storyboard'})[a] || 'o 1º clique';
 function textoDesistir(m) {
-  const prim = m.aba, abas = m.abas || [prim], aqui = {plano: 'Escolhas', midias: 'Mídias', storyboard: 'Storyboard'}[aba];
+  const prim = m.aba, aqui = {plano: 'Escolhas', midias: 'Mídias', storyboard: 'Storyboard'}[aba];
+  // toda aba em que ela trabalhou desde o clique também volta, não só a que ela abriu (2026-12-10, IMG_1265: "nao sei se
+  // desistir vai fazer perder tudo que ja fiz em midias"): Escolhas → até a etapa em que o vídeo está agora
+  const _id = {Escolhas: 'plano', 'Mídias': 'midias', Storyboard: 'storyboard'}, _i0 = ETAPAS_VIDEO.indexOf(_id[prim]), _i1 = ETAPAS_VIDEO.indexOf(etapaDoVideo());
+  const abas = [...new Set([...(m.abas || [prim]), ...(_i0 >= 0 && _i1 > _i0 ? ETAPAS_VIDEO.slice(_i0, _i1 + 1) : [])
+    .map(x => NOME_ETAPA[x]).filter(x => x && EM_ABA(x))])];
   const lista = abas.map(EM_ABA), mud = lista.length > 1 ? lista.slice(0, -1).join(', ') + ' e ' + lista.slice(-1) : lista[0];
   const naoSo = abas.length > 1 || aqui !== prim ? ', não só o que está nesta aba' : '';
   return `Você perde tudo o que mudou desde que clicou em “Quero mexer ${EM_ABA(prim)}”${m.quando ? ` (${m.quando})` : ''}${naoSo}: `
@@ -1832,6 +1846,7 @@ function abaPlano(c, r) {
   if (!P.legado && cartoesPL(P).movimento) itens.push(['v_movimento', n => movimentoCard(P, n, AUTO)]);   // entrada "seca": o movimento não faz nada
   if (!P.legado) itens.push(['v_lugar', n => lugarCard(P, n, AUTO)]);    // lugar da legenda (2026-12-01): todo estilo e o sem estilo
   if (!P.legado && temTituloPL(P)) itens.push(['v_titulo', n => tituloCard(P, n, AUTO)]);   // tamanho e grossura do título (2026-12-09)
+  if (semLegPL(P)) for (let i = itens.length - 1; i >= 0; i--) if (SEM_LEG_CARTOES.includes(itens[i][0])) itens.splice(i, 1);   // sem legenda
   itens.sort((a, b) => ordemEsc(a[0], P) - ordemEsc(b[0], P));     // a mesma ordem em todo vídeo (ORDEM_ESC)
   // DUAS CAMADAS (Amanda, 2026-11-18): em cima a decisão grande (estilo, título do começo, música, fotos e vídeos); embaixo,
   // fechado em "Personalizar o estilo", tudo que já vem marcado com o do estilo. Fica aberto sozinho quando falta algo lá.
@@ -2757,15 +2772,20 @@ addEventListener('keydown', e => { if (e.key === 'Escape') fecharSeletor(); });
 // Ordem dos cartões da aba Escolhas (Amanda, 2026-11-13): padrão, título do começo, fonte, estilo da legenda, opcionais,
 // cores, movimento do texto, filtro, música, efeitos sonoros, fotos e vídeos. v_* = cartões visuais (cores, fonte, movimento).
 // Pergunta nova que não está aqui vai pro fim. O painel "Suas escolhas" segue a mesma ordem.
-const ORDEM_ESC = ['padrao', 'l_zooms', 'l_layout', 'v_zooms', 'v_velocidade', 'respiros', 'gancho', 'fonte', 'v_fonte', 'v_peso', 'legenda_estilo', 'v_tamanho', 'v_lugar', 'v_titulo', 'v_efeitos', 'opcionais', 'v_cores', 'v_movimento', 'filtro', 'musica', 'efeitos', 'midias', 'v_destaque'];   // velocidade logo abaixo do estilo (Amanda, 2026-11-18)
+const ORDEM_ESC = ['padrao', 'l_zooms', 'l_layout', 'v_zooms', 'v_velocidade', 'respiros', 'gancho', 'fonte', 'v_fonte', 'v_peso', 'legenda', 'legenda_estilo', 'v_tamanho', 'v_lugar', 'v_titulo', 'v_efeitos', 'opcionais', 'v_cores', 'v_movimento', 'filtro', 'musica', 'efeitos', 'midias', 'v_destaque'];   // velocidade logo abaixo do estilo (Amanda, 2026-11-18)
 // SEM ESTILO (Amanda, 2026-11-19: "eu NUNCA te pedi para remover as variáveis de legendas: fontes, efeitos de legenda,
 // tamanho da fonte, grossura da fonte"): logo abaixo do Estilo da legenda, à vista, tudo que muda a legenda — fonte,
 // detalhes da fonte, os efeitos de legenda do estilo escolhido, tamanho, cores e movimento; depois zooms e layout.
 const tituloQ = (q, P) => q.titulo;      // (o título de cada pergunta; ponto único se um dia precisar trocar)
 const ORDEM_LIVRE = ['padrao', 'fonte', 'v_fonte', 'v_peso', 'legenda_estilo', 'v_tamanho', 'v_lugar', 'v_efeitos', 'v_cores', 'v_movimento', 'l_zooms', 'l_layout',
-  'gancho', 'v_titulo', 'musica', 'midias', 'v_destaque', 'v_velocidade', 'respiros', 'opcionais', 'filtro', 'efeitos'];
+  'legenda', 'gancho', 'v_titulo', 'musica', 'midias', 'v_destaque', 'v_velocidade', 'respiros', 'opcionais', 'filtro', 'efeitos'];
 const LEG_VARS = ['fonte', 'v_fonte', 'v_peso', 'legenda_estilo', 'v_tamanho', 'v_lugar', 'v_efeitos', 'v_cores', 'v_movimento'];
-const LEG_PERGUNTAS = ['legenda_estilo'];     // perguntas de cada estilo que são da legenda: no sem estilo, as do estilo da legenda
+const LEG_PERGUNTAS = ['legenda_estilo'];
+// SEM LEGENDA (2026-12-11, "Somem junto"): com a pergunta Legenda em "Sem legenda", o vídeo sai sem nenhum texto por cima;
+// as perguntas e os cartões que só mexem nesse texto saem da tela (a resposta fica guardada pra quando ela ligar de novo)
+const semLegPL = P => { const q = (P.perguntas || []).find(x => x.id === 'legenda' && (!x.padrao || x.padrao === padraoPL(P))); return !!q && q.resposta === 'sem'; };
+const SEM_LEG_PERGUNTAS = ['legenda_estilo', 'gancho'];
+const SEM_LEG_CARTOES = ['v_tamanho', 'v_lugar', 'v_titulo', 'v_efeitos', 'v_movimento', 'v_destaque'];     // perguntas de cada estilo que são da legenda: no sem estilo, as do estilo da legenda
 const ordemEsc = (id, P) => { const O = livrePL(P) ? ORDEM_LIVRE : ORDEM_ESC; const i = O.indexOf(id); return i < 0 ? O.length : i; };
 // som da prévia do celular: ela ouve a própria fala e vê a legenda de cada padrão no tempo dela (fica ligado ao trocar de padrão)
 function phSom(b) {
@@ -2797,7 +2817,8 @@ function previaEscolhas(P) {
   // o celular mostra ela se mexendo (5 s em loop, no filtro escolhido; sem filtro, o Original) — Amanda, 2026-11-11
   const vsrc = (fo && fo.video) || ((fq && fq.opcoes || []).find(o => o.id === 'original') || {}).video;
   const gq = Q('gancho'), go = op(gq);
-  const titulo = go ? (go.escrever ? (gq.texto || '') : (go.id === 'sem' || /^sem t/i.test(go.texto) ? '' : go.texto)) : '';
+  const SL = semLegPL(P);        // sem legenda (2026-12-11): o celular sem título e sem legenda, como o vídeo
+  const titulo = SL ? '' : go ? (go.escrever ? (gq.texto || '') : (go.id === 'sem' || /^sem t/i.test(go.texto) ? '' : go.texto)) : '';
   const fonq = Q('fonte'), fono = op(fonq);
   const fam = fono && fonq ? `esc_f${P.perguntas.indexOf(fonq)}_${fonq.opcoes.indexOf(fono)}` : 'esc_fp';
   const tags = [];
@@ -2845,10 +2866,10 @@ function previaEscolhas(P) {
       ${tituloPV(P, fontePV(P, `${LN || CD ? '' : titulo && (gTitV(P).encher) ? titEncher(gTitV(P), titulo, famV, ctx, cl('texto'), P, gq && gq.subtitulo) : titulo ? `<div class="ph-tit ${cl('texto')}" style="font-family:${famV},'Inter',sans-serif;color:${ctx};${(() => { const g = gTitV(P);
         return (g.px ? `--g-px:${g.px};` : '') + (g.lados != null ? `--g-lados:${g.lados};` : '') + (g.esq != null ? `--g-esq:${g.esq};` : '') + (g.dir != null ? `--g-dir:${g.dir};` : '') + (g.topo != null ? `--g-topo:${g.topo};` : '')
           + (g.entrelinha ? `--g-lh:${g.entrelinha};` : '') + `--g-fw:${g.peso || 800};` + (g.espacamento != null ? `--g-ls:${g.espacamento}em;` : '') + (g.maiusculas ? 'text-transform:uppercase;' : ''); })()}">${esc(titulo.replace(/^[“"]|[”"]$/g, '')).split(' ').map(w => `<span class="pw" data-g="t" data-t1="${PV_TIT}" data-txt="${w}">${w}</span>`).join(' ')}</div>` : ''}`))}${fontePV(P, `
-      ${LN || LPP ? '' : LS ? legSimplesPrevia(P, LS, famV, ctx, cds, Q) : amostra.length >= 2 ? `<div class="ph-leg" style="font-family:${famV},'Inter',sans-serif">
+      ${LN || LPP || SL ? '' : LS ? legSimplesPrevia(P, LS, famV, ctx, cds, Q) : amostra.length >= 2 ? `<div class="ph-leg" style="font-family:${famV},'Inter',sans-serif">
         <span class="${cl('texto')}" style="color:${ctx}">${amostra.slice(0, -1).map(w => `<span class="pw" data-g="l" data-txt="${esc(w)}">${esc(w)}</span>`).join(' ')}</span>
         <b class="pw ${cl('destaque')}" data-g="l" data-txt="${esc(amostra[amostra.length - 1])}" style="color:${cds}">${esc(amostra[amostra.length - 1])}</b></div>` : ''}`)}</div>
-      ${fontePV(P, LPP ? legBlocoPrevia(P, LPP, famV, ctx, cds, Q) : '')}${fontePV(P, LN ? legNarradoPrevia(P, LN, famV, ctx) : '')}</div>
+      ${fontePV(P, LPP && !SL ? legBlocoPrevia(P, LPP, famV, ctx, cds, Q) : '')}${fontePV(P, LN && !SL ? legNarradoPrevia(P, LN, famV, ctx) : '')}</div>
     ${EXv ? phAlterna(false) : ''}
     ${vsrc ? `<button class="ph-som" onclick="phSom(this)" title="ouvir a sua fala junto com a legenda">${window.__phSom ? '🔊 Com som · desligar' : '🔈 Ouvir a sua fala com a legenda'}</button>` : ''}
     <div class="legenda-mao" style="text-align:left;margin-top:16px">${TIT.plano[3]}</div>
@@ -3241,7 +3262,7 @@ function resumoEscolhas(P) {
   if (!P.legado) vis.push(['v_efeitos', `<div class="res-l"><span>Efeitos da legenda</span><b>${efeitosTexto(P)}</b></div>`]);
   if (!P.legado) vis.push(['v_destaque', `<div class="res-l"><span>Palavras em destaque</span><b>${temDestaque(P) ? (destaquePL(P) ? 'Sim' : 'Não') : 'o estilo não tem'}</b></div>`]);
   if (!P.legado && livrePL(P)) LIVRE_ITENS.forEach(k => vis.push(['l_' + k, `<div class="res-l"><span>${LIVRE_TIT[k]}</span><b class="${faltaLivreItem(P, k) ? 'vz' : ''}">${esc(livreTexto(P, k))}</b></div>`]));
-  const linhas = vis.concat(qs.filter(q => q.id !== 'gancho').map(q => [q.id, `<div class="res-l"><span>${escE(EST(tituloQ(q, P)).replace(/\s*\(.*\)$/, ''))}</span>
+  const linhas = vis.filter(x => !(semLegPL(P) && SEM_LEG_CARTOES.includes(x[0]))).concat(qs.filter(q => q.id !== 'gancho').map(q => [q.id, `<div class="res-l"><span>${escE(EST(tituloQ(q, P)).replace(/\s*\(.*\)$/, ''))}</span>
       <b class="${q.tipo === 'varios' || q.resposta != null ? '' : 'vz'}">${esc(txt(q))}</b></div>`]))
     .sort((x, y) => ordemEsc(x[0], P) - ordemEsc(y[0], P)).map(x => x[1]).join('');     // a mesma ordem dos cartões
   const botao = P.legado || P.automatico ? '' : P.aprovado && !String(P.aprovado).startsWith('com comentários')
@@ -3249,7 +3270,7 @@ function resumoEscolhas(P) {
     : esperandoTitulos(P) ? `<button class="btn res-btn" onclick="aprovarPL()" style="background:#fff;color:#8a857d;border:1.5px solid #cfcac2">Espere os títulos <span aria-hidden="true">…</span></button>`
     : `<button class="btn res-btn" ${falta ? 'disabled' : ''} onclick="aprovarPL()">Aprovar escolhas <span aria-hidden="true">→</span></button>`;
   return `<div class="res-cx"><div class="res-lb">Suas escolhas · ${feitas} de ${qs.length}</div>
-    <div class="res-g">${esc(/^sem t/i.test(gtxt) || gtxt === '—' || !gtxt ? 'Sem título' : gtxt.replace(/^[“"]|[”"]$/g, ''))}</div>${linhas}${botao}</div>`;
+    <div class="res-g">${semLegPL(P) ? 'Sem legenda' : esc(/^sem t/i.test(gtxt) || gtxt === '—' || !gtxt ? 'Sem título' : gtxt.replace(/^[“"]|[”"]$/g, ''))}</div>${linhas}${botao}</div>`;
 }
 // ---------- a tela do Instagram Reels por cima (desenho próprio, ícones simples em branco) ----------
 function igSVG(vivo) {
@@ -3466,7 +3487,8 @@ const padraoPL = P => { const q = (P.perguntas || []).find(q => q.id === 'padrao
 const valePL = P => { const p = padraoPL(P), l = legPL(P), sem = livrePL(P);
   // sem estilo: as perguntas da legenda (efeitos de legenda) são as do estilo da legenda escolhido; o resto, do sistema
   const cad = cadPL(P);      // modo caderno: a pergunta Fotos e vídeos não vale (a folha é o esquema; cartão próprio, cadernoMidiasCard)
-  return q => !(cad && q.id === 'midias') && (!q.padrao || (sem && LEG_PERGUNTAS.includes(q.id) ? q.padrao === l : q.padrao === p)); };
+  const sl = semLegPL(P);       // sem legenda: o título do começo e o estilo da legenda não valem (nem contam como falta)
+  return q => !(cad && q.id === 'midias') && !(sl && SEM_LEG_PERGUNTAS.includes(q.id)) && (!q.padrao || (sem && LEG_PERGUNTAS.includes(q.id) ? q.padrao === l : q.padrao === p)); };
 // SEM ESTILO (Amanda, 2026-11-19; motor/sem_estilo.py): ela escolhe item por item (legenda, zooms dinâmicos, layout) e o
 // resto segue o sistema. Por dentro a pergunta do estilo fica com a BASE do sistema (as perguntas, filtros e a velocidade
 // são as dela); a legenda e a fonte da prévia vêm do estilo da legenda escolhido (legPL).
@@ -3559,7 +3581,7 @@ function rodapePL(r, P) {
 }
 // APROVAR ESPERA OS TÍTULOS (Amanda, 2026-11-29): enquanto o Claude ainda ouve o vídeo (painel.fundo) e os títulos
 // sugeridos não chegaram, o botão fica parado: aprovado antes, a aprovação sumia quando eles chegavam (pergunta nova)
-const esperandoTitulos = P => !P.automatico && !!(V.painel && V.painel.fundo && V.painel.fundo.texto) && !(P.perguntas || []).some(q => q && q.id === 'gancho');
+const esperandoTitulos = P => !P.automatico && !semLegPL(P) && !!(V.painel && V.painel.fundo && V.painel.fundo.texto) && !(P.perguntas || []).some(q => q && q.id === 'gancho');
 async function aprovarPL() {
   const P = V.painel.plano;
   if (esperandoTitulos(P)) { avisar('Ainda estou ouvindo o seu vídeo', {texto: 'Os títulos sugeridos chegam em alguns minutos. Pode continuar escolhendo; quando eles aparecerem, é só aprovar.'}); return; }
@@ -4119,8 +4141,10 @@ async function efAtras(P_, doc, w) {
     obs.textContent = `efeito: ${P_.nome} · preparando (a 1ª vez em cada quadro e a cada mudança)`;
     setTimeout(() => efAtras(P_, doc, w), 2000);
   } else {                     // erro: o servidor tenta de novo no próximo pedido
-    efAviso('Não consegui preparar o efeito. Feche e abra o quadro de novo.');
-    obs.textContent = `efeito: ${P_.nome} · não consegui preparar a prévia (${r.error || 'sem resposta'})`;
+    // o erro vai pro Claude, nunca pra ela (Amanda, 2026-12-11: "esse tipo de erro o editor tem que mandar para o Claude
+    // e o Claude precisa resolver"): o servidor guarda pra ele (pedidos.erro_pro_claude); aqui, só o que ela faz
+    efAviso('Não deu pra preparar este efeito agora. Já avisei o Claude: mande qualquer mensagem no chat que ele resolve.');
+    obs.textContent = `efeito: ${P_.nome} · o erro ficou guardado pro Claude, que resolve no chat`;
   }
 }
 let EF_SOM_INT = null;
@@ -4579,7 +4603,8 @@ addEventListener('message', e => {
 // por baixo sem piscar (o novo carrega escondido, vai pro mesmo ponto e só então entra no lugar). Sem mudança de texto,
 // volta pra composição de verdade.
 const AJ_TEXTO = ['legenda', 'grande', 'negativo', 'titulo', 'legenda_tempo', 'titulo_tempo', 'legenda_tirar', 'legenda_unir', 'video_tirar',
-  'titulo_escala', 'titulo_peso'];     // tamanho e grossura do título (2026-12-09): a camada de texto refeita na cópia, como o texto
+  'titulo_escala', 'titulo_peso',     // tamanho e grossura do título (2026-12-09): a camada de texto refeita na cópia, como o texto
+  'sem_legenda'];                      // sem legenda (2026-12-11): a cópia sai sem nenhum texto, na hora
 let AJtxtK = null, AJtxtN = 0, AJtxtUrl = '';
 // OUVIR AGORA (Amanda, 2026-12-08, "Ouvir agora (opção 1)"): o som que ela mudou (régua, sons, música) entra na mesma
 // cópia do texto na hora quando ela clica em "Ouvir agora" (AJsomAgora = as mudanças de som daquele clique); mexeu de
@@ -4684,6 +4709,10 @@ function ajAgulha(seguir) {
 // ---- rascunho: a última mudança de cada item vale (igual ao motor/ajuste.py)
 const ajChave = m => [m.tipo, m.i ?? '', m.n ?? '', ['zoom', 'sons', 'momento_novo', 'video_tirar', 'video_mover'].includes(m.tipo) ? (+m.de).toFixed(2) : ['som_mover', 'som_tirar'].includes(m.tipo) ? (+m.t0).toFixed(2) : m.tipo === 'video_devolver' ? (+m.t).toFixed(2) + (m.lado || '') : m.tipo === 'inserto' ? m.id : ''].join('|');
 function ajNoRasc(fn) { return (AJ.rascunho || []).filter(fn); }
+// SEM LEGENDA (2026-12-11, "Por vídeo e por estilo"): o vídeo sem nenhum texto por cima, ligado e desligado na faixa Legenda.
+// A última mudança vale; sem mudança, o que o vídeo tem (ajuste.py linha -> sem_legenda). Volta ao que o vídeo tem = sai do rascunho.
+const ajSemLeg = () => { const r = ajUlt('sem_legenda'); return r ? !!r.valor : !!(AJ && AJ.sem_legenda); };
+async function ajSemLegenda(v) { if (!!AJ.sem_legenda === !!v) await ajTirar('sem_legenda', {}); else await ajPor({tipo: 'sem_legenda', valor: !!v}); ajSel({k: 'legoff'}); }
 function ajUlt(tipo, k) { const r = (AJ.rascunho || []).filter(m => m.tipo === tipo && (k == null || ajChave(m) === ajChave(Object.assign({tipo}, k)))); return r[r.length - 1]; }
 // vídeo já entregue (Amanda, 2026-11-12): antes da 1ª mudança no Ajuste fino, avisar que a entrega vai ser refeita e
 // quanto leva a mais (montar de novo + o vídeo final: até ~1,8× a duração com o chip de vídeo, 2026-11-19).
@@ -5120,7 +5149,7 @@ function ajFaixas() {
       const raiz = ((F.esquema || {}).raiz) || 'folha';
       return b(F.de, F.ate, 'pux', '📝 ' + esc(raiz), S.k === 'folha' && S.n === F0.n, !!ajUlt('folha', {n: F0.n}), `onclick="ajSel({k:'folha',n:${F0.n}})"`); }).join('')
     : AJ.trechos.map(t => {
-    const m = t.midias[0], rs = ajNoRasc(x => x.i === t.i && ['midia', 'jeito', 'inteira', 'tempo', 'caixa', 'midia_sua', 'mov_foto'].includes(x.tipo)).length;
+    const m = t.midias[0], rs = ajNoRasc(x => x.i === t.i && ['midia', 'jeito', 'inteira', 'tempo', 'caixa', 'midia_sua', 'mov_foto', 'divisao'].includes(x.tipo)).length;
     const mS = ajUlt('midia_sua', {i: t.i}), jS = ajUlt('jeito', {i: t.i});
     const [de, ate] = TT[t.i] || [t.de, t.ate];
     const rM0 = ajUlt('midia', {i: t.i}) || {}, op = rM0.opcao, th = mS ? `/projeto/${slug}/${mS.thumb}` : rM0.thumb ? rM0.thumb : op != null ? (t.opcoes[op] || {}).thumb : null;
@@ -5137,6 +5166,8 @@ function ajFaixas() {
     const ju = ajJuntas(l.n); if (ju.length > 1) { lz = ajLegT(ju[ju.length - 1])[1]; return b(la, lz, 'pux', esc(ju.map(x => x.limpo).join(' ')), S.k === 'leg' && S.n === l.n, 1, `onclick="ajSel({k:'leg',n:${l.n}})"`); }
     if (ajUlt('legenda_tirar', {n: l.n})) return b(la, lz, 'tirada', esc(l.limpo), S.k === 'leg' && S.n === l.n, 0, `onclick="ajSel({k:'leg',n:${l.n}})"`);   // apagada (2026-11-23)
     return b(la, lz, (l.composta ? 'c ' : '') + (l.negativo ? 'n' : '') + ' pux', esc(l.limpo) + `<i class="pt e" data-ponta="lini" data-n="${l.n}"></i><i class="pt d" data-ponta="lfim" data-n="${l.n}"></i>`, S.k === 'leg' && S.n === l.n, rs, `onclick="ajSel({k:'leg',n:${l.n}})"`); }).join('');
+  // sem legenda (2026-12-11): a faixa inteira apagada com o aviso; um clique abre o painel pra ligar de novo
+  const legF = ajSemLeg() ? b0(0, D, 'legoff', 'Legenda desligada · o vídeo sai sem nenhum texto · clique pra ligar de novo', S.k === 'legoff', !!ajUlt('sem_legenda'), `onclick="ajSel({k:'legoff'})"`) : leg;
   // zoom (Amanda, 2026-11-18: "a linha de zoom respeita e acompanha o tamanho do bloco de vídeo"): um bloco por pedaço
   // do vídeo, com o zoom daquele corte; o que sai do vídeo não tem zoom
   const zo = ajVidPedacos().filter(p => !p.sai).map(p => { const z = ajZoomNiv(p.de, p.ate) || (ajSoFalando(p.de, p.ate) ? {corte: 'sem', animado: 'sem'} : null); if (!z) return '';
@@ -5171,7 +5202,7 @@ function ajFaixas() {
     <div class="aj-tr t-tit">${tit}</div><div class="aj-tr t-img" title="espaço vazio = sem imagem · clique pra pôr uma foto ou vídeo ali">${img}${(AJ.rascunho || []).filter(m => m.tipo === 'momento_novo').map(m =>
       b0(m.de, m.ate, 'vazio-novo' + (m.link || m.arquivo ? ' pux' : ''), m.link || m.arquivo ? (String(m.link || '').match(/youtu|tiktok|instagram|\.mp4|\.mov/i) || m.video ? '▶ ' : '') + esc(((AJ.estilos.find(e => e.codigo === m.layout) || {}).nome) || m.titulo || 'sua mídia')
            + `<i class="pt e" data-ponta="mini" data-mn="${m.de}"></i><i class="pt d" data-ponta="mfim" data-mn="${m.de}"></i>` : 'escolha a mídia',
-         S.k === 'vazio' && Math.abs(S.de - m.de) < .01, true, `onclick="ajSel({k:'vazio',de:${m.de},ate:${m.ate},i:${m.trecho}})"`)).join('')}${S.k === 'vazio' && !ajUlt('momento_novo', {de: S.de}) ? b0(S.de, S.ate, 'vazio-novo', 'este espaço', true, false, '') : ''}</div><div class="aj-tr t-leg">${leg}</div>
+         S.k === 'vazio' && Math.abs(S.de - m.de) < .01, true, `onclick="ajSel({k:'vazio',de:${m.de},ate:${m.ate},i:${m.trecho}})"`)).join('')}${S.k === 'vazio' && !ajUlt('momento_novo', {de: S.de}) ? b0(S.de, S.ate, 'vazio-novo', 'este espaço', true, false, '') : ''}</div><div class="aj-tr t-leg">${legF}</div>
     <div class="aj-tr t-zoom">${zo}</div><div class="aj-tr t-som">${so}</div><div class="aj-tr t-mus">${mus}</div><div class="aj-tr t-vid">${vid}</div><div class="aj-fala">${fa}</div></div>`;
   ajAgulha();
   ajTextoAoVivo(); ajZoomAoVivo(); ajPrevia();      // a mudança aparece no vídeo também com ele parado (nada chega do vídeo)
@@ -5303,8 +5334,9 @@ function ajTiradas() {
 // aparece depois do Salvar e refazer (o bloco da linha do tempo muda, o vídeo não) — passar um para NA_HORA quando ganhar
 // a prévia dele.
 const AJ_NA_HORA = ['midia', 'midia_sua', 'jeito', 'caixa', 'tempo', 'video_tirar', 'video_mover', 'inteira', 'zoom', 'momento_novo',
-  'titulo_escala', 'titulo_peso', 'legenda', 'grande', 'negativo', 'titulo', 'legenda_tempo', 'titulo_tempo', 'legenda_tirar', 'legenda_unir'];
-const AJ_SO_NO_SALVAR = ['video_duplicar', 'mov_foto', 'som_midia', 'som_volume', 'sons', 'musica', 'som_mover', 'video_devolver', 'inserto', 'som_tirar'];     // o som (ficou pra depois: Amanda, 2026-11-18); duplicar já salva (2026-12-01)
+  'titulo_escala', 'titulo_peso', 'sem_legenda', 'legenda', 'grande', 'negativo', 'titulo', 'legenda_tempo', 'titulo_tempo', 'legenda_tirar', 'legenda_unir'];
+const AJ_DIV_PASSO = 2, AJ_DIV_MAX = 20;     // a divisão de cada momento: os mesmos números da config (DIVISAO_PASSO, DIVISAO_MAX)
+const AJ_SO_NO_SALVAR = ['video_duplicar', 'mov_foto', 'divisao', 'som_midia', 'som_volume', 'sons', 'musica', 'som_mover', 'video_devolver', 'inserto', 'som_tirar'];     // o som (ficou pra depois: Amanda, 2026-11-18); duplicar já salva (2026-12-01)
 let AJord = null, AJordK = '';
 function ajOrdem() {
   const D = AJdur || 0, mv = ajMovidos(), k = D + '|' + JSON.stringify(mv);
@@ -6171,6 +6203,16 @@ function ajInspetor() {
         const MV = [[null, 'Parada'], ['in', 'Zoom in leve'], ['out', 'Zoom out leve']];
         return `<div class="rot">Movimento da foto</div><div class="aj-pills">${MV.map(([v, n]) => `<button class="${cur === v ? 'on' : ''} ${rMv && rMv.valor === v ? 'nova' : ''}" data-dica="${v ? 'a foto ' + (v === 'in' ? 'cresce' : 'diminui') + ' devagar dentro do lugar dela (aparece no vídeo depois do Salvar e refazer)' : 'a foto fica parada'}" onclick="ajPor({tipo:'mov_foto',i:${t.i},valor:${v ? `'${v}'` : 'null'}})">${n}</button>`).join('')}</div>`
           + (rMv ? ajTag(rMv.valor ? (rMv.valor === 'in' ? 'foto com zoom in leve' : 'foto com zoom out leve') : 'foto parada', `ajTirar('mov_foto',{i:${t.i}})`) : ''); })() : ''}
+      ${['LTD', 'LTM'].includes(lay) && !(t.animacao || (t.selecionadas || []).length > 1) ? (() => {
+        // A DIVISÃO DESTE MOMENTO (Amanda, 2026-12-10, no IMG_1252: "subir o espaço que a irit ocupa, para tapar a legenda do
+        // vídeo do fundo"): na Tela dividida e no Topo mesclado a parte dela sobe só aqui; a mídia fica do mesmo tamanho e o
+        // pé dela (onde costuma estar o texto escrito do vídeo de fundo) some no degradê. Aparece no Salvar e refazer.
+        const rD = ajUlt('divisao', {i: t.i}), cur = rD ? (+rD.valor || 0) : (+t.divisao_sobe || 0), P_ = AJ_DIV_PASSO, MX = AJ_DIV_MAX;
+        return `<div class="rot">A sua parte da tela${rD ? ` <span class="aj-mudou">você mudou · <a href="#" onclick="ajTirar('divisao',{i:${t.i}});return false">voltar ao de antes</a></span>` : ''}</div>`
+          + `<div class="aj-linha aj-div"><button class="btn sec" ${cur <= 0 ? 'disabled' : ''} data-dica="a sua parte desce de volta (a divisão do jeito)" onclick="ajPor({tipo:'divisao',i:${t.i},valor:${Math.max(0, cur - P_)}})" aria-label="descer a sua parte">−</button>`
+          + `<span>${cur ? `subiu ${cur}% da tela` : 'como o jeito de mostrar'}</span>`
+          + `<button class="btn sec" ${cur >= MX ? 'disabled' : ''} data-dica="a sua parte sobe e cobre o pé da imagem de cima (bom pra tapar um texto escrito no vídeo de fundo)" onclick="ajPor({tipo:'divisao',i:${t.i},valor:${Math.min(MX, cur + P_)}})" aria-label="subir a sua parte">+</button></div>`
+          + `<p class="tm">Sobe a sua parte só neste momento e cobre o pé da imagem de cima. Aparece no vídeo quando você clicar em Salvar e refazer.</p>`; })() : ''}
       ${m && m.video ? (() => { const rSo = ajUlt('som_midia', {i: t.i}), on = rSo ? rSo.valor : !!m.som;
         return `<div class="aj-linha"><span>🔊 Com o som do vídeo (toca junto com a sua voz, mais baixo)</span><button class="aj-tog ${on ? 'on' : ''}" onclick="ajPor({tipo:'som_midia',i:${t.i},valor:${!on}})" aria-label="som do vídeo"></button></div>`
           // o volume do som do vídeo (Amanda, 2026-12-08: "pode ser só uma régua de volume normal e simples para aumentar ou
@@ -6220,6 +6262,14 @@ function ajInspetor() {
         ${ajZoomDoPedaco(S)}
         ${(() => { const mv = ajMovidos().find(m => Math.abs(m.de - S.de) < .01); return mv ? `<div class="aj-vbts" style="margin-top:10px"><span class="tm aj-mvtx">${ICO_MOVER} Você mudou este pedaço de lugar. Ele já toca aqui; no vídeo final entra quando você clicar em Salvar e refazer.</span><button class="btn sec" onclick="ajDesmover(${mv.de})">Deixar onde está</button></div>` : ''; })()}
         <p class="tm" style="margin-top:10px">Pra mudar de lugar, arraste o <b>mover</b> que aparece em cima do bloco escolhido até a emenda entre outros dois pedaços: a legenda, as imagens, os zooms e os sons desse pedaço vão junto. Puxe as pontas do bloco pra aparar o começo ou o fim. Pra tirar ou mover só um pedaço, arraste em cima do bloco ou corte na agulha com <b>Cortar</b>. Tudo se ajusta sozinho no Salvar e refazer.</p>`;
+  } else if (S.k === 'legoff' || (S.k === 'leg' && ajSemLeg())) {
+    // SEM LEGENDA (2026-12-11): o vídeo inteiro sem texto por cima; as palavras ficam guardadas e voltam iguais
+    const rS = ajUlt('sem_legenda');
+    el.innerHTML = `<div class="rot">Legenda · o vídeo inteiro</div><div class="tt">${ajSemLeg() ? 'Legenda desligada' : 'Legenda ligada'}</div>
+      <p class="tm">${ajSemLeg() ? 'O vídeo sai sem nenhum texto por cima: sem legenda, sem título do começo, sem palavras grandes e sem texto atrás de você. As palavras continuam guardadas: ligando de novo, tudo volta igual.' : 'A legenda volta ao vídeo como estava.'}</p>
+      <p class="tm">${ajSemLeg() ? 'Some do vídeo daqui na hora. A foto ou o vídeo embaixo do seu rosto ganha o espaço da legenda no Salvar e refazer.' : ''}</p>
+      <button class="aj-tirar" style="color:var(--tinta)" onclick="ajSemLegenda(${!ajSemLeg()})">${ajSemLeg() ? 'Ligar a legenda de novo' : 'Tirar a legenda do vídeo inteiro'}</button>
+      ${rS ? ajTag(rS.valor ? 'legenda desligada' : 'legenda ligada', `ajTirar('sem_legenda',{})`) : ''}`;
   } else if (S.k === 'leg' && ajUlt('legenda_tirar', {n: S.n})) {
     const l = AJ.legendas[S.n];
     el.innerHTML = `<div class="rot">Legenda · ${fmt(l.de)} – ${fmt(l.ate)}</div><div class="tt">Esta legenda sai do vídeo</div>
@@ -6247,6 +6297,7 @@ function ajInspetor() {
         return (ant || prox) ? `<div class="rot" style="margin-top:12px">Juntar blocos de legenda</div><div class="aj-pills">${ant ? bt(pa, '← Juntar com a anterior', `ajPor({tipo:'legenda_unir',n:${l.n - 1}})`) : ''}${prox ? bt(pp, 'Juntar com a próxima →', `ajPor({tipo:'legenda_unir',n:${ult.n}})`) : ''}</div>${[pa, pp].find(q => q.por) ? `<p class="tm" style="margin-top:6px">${esc([pa, pp].find(q => q.por).por)}.</p>` : ''}` : ''; })()}
       ${ajJuntas(l.n).length > 1 ? ajTag('legendas juntadas', `ajSeparar(${l.n})`) : ''}
       <button class="aj-tirar" onclick="ajPor({tipo:'legenda_tirar',n:${l.n}})">Apagar esta legenda</button>
+      <button class="aj-tirar" onclick="ajSemLegenda(true)" title="o vídeo sai sem legenda, título, palavras grandes e texto atrás; as palavras ficam guardadas">Tirar a legenda do vídeo inteiro</button>
       ${ajUlt('legenda_tempo', {n: l.n}) ? ajTag(ajUlt('legenda_tempo', {n: l.n}).de == null ? 'volta pro tempo da fala' : `de ${fmt(ajLegT(l)[0])} a ${fmt(ajLegT(l)[1])}`, `ajTirar('legenda_tempo',{n:${l.n}})`) : l.tempo_dela ? `<button class="aj-tirar" style="color:var(--tinta)" onclick="ajPor({tipo:'legenda_tempo',n:${l.n},de:null,ate:null})">Voltar a legenda pro tempo da fala</button>` : ''}`;
   } else if (S.k === 'som' && ajUlt('som_tirar', {t0: AJ.sons[S.s].t})) {
     el.innerHTML = `<div class="rot">Som · ${fmt(AJ.sons[S.s].t)}</div><div class="tt">Este som sai do vídeo</div>

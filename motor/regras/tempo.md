@@ -21,9 +21,10 @@ Tirar pausas e repetições, a velocidade, e tudo que muda o tempo do vídeo dep
 
 ## Tirar, devolver, mover, duplicar (Ajuste fino)
 - **Cada palavra vai com o pedaço onde está o meio dela**, nunca pelo começo. Palavra esticada que o tirar pega em parte: fica ou sai pelo som. A legenda vai com as palavras e, partida ao meio, vira duas.
+- **Cada trecho com o seu som e a sua legenda** (2026-12-10, "cada trecho com seu áudio e sua legenda, não?"): o meio da palavra é contado pelo som, a partir de onde a voz dela começa de verdade, porque a transcrição às vezes marca o começo uns décimos antes, ainda no fim da palavra anterior. Vale igual pra tirar, mudar de lugar e duplicar.
 - **Devolver** o fim ou o começo de uma palavra que o corte comeu: o vídeo fica mais longo ali e tudo depois anda junto; fim e começo no mesmo Salvar.
 - **Mover:** o vídeo toca na ordem nova, pela mesma conta na página e no vídeo final; leva junto tudo o que é do pedaço.
-- **Duplicar:** o pedaço entra de novo logo depois dele, com tudo o que é dele, e a cópia é independente (tirar tira só aquela vez). Título, final preto e música não se repetem. Tudo ou nada: falhou no meio, volta como estava.
+- **Duplicar:** o pedaço entra de novo logo depois dele, com tudo o que é dele, e a cópia é independente (tirar tira só aquela vez, também quando uma das vezes começa junto com o pedaço vizinho). O que muda a fala gravada dentro dele (o respiro cortado, o fim ou o começo de palavra devolvido) vale em todas as vezes que ele toca, com o som, a legenda e as imagens certos em cada uma, em todo estilo e jeito de mostrar (2026-12-10, "independente do estilo ou de jeito de mostrar ou qlqr outra coisa"). Título, final preto e música não se repetem. Tudo ou nada: falhou no meio, volta como estava.
 - **Ficam onde estão** (são do vídeo, não de um pedaço): o **título do começo**, o **final preto** e a **música**.
 - O plano cobre o vídeo do começo ao fim, sem buraco nem sobreposição; lasca muito curta some no vizinho; o que estava quase todo num pedaço vai inteiro com ele.
 - **Cada trecho é independente** (2026-12-09, "Nada desses bugs podem acontecer, a regra já é clara, cada trecho é independente!"): nenhum pedaço do vídeo, momento da aba Mídias ou efeito passa por cima do vizinho nem deixa lasca dele, na página e no vídeo; a conferência automática pega o que escapar antes de ela ver.

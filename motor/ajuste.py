@@ -17,6 +17,8 @@ Mudanças do rascunho (lista; a última de cada item vale):
   {"tipo": "jeito",    "i": <trecho>, "layout": "L09"}                  trocar o jeito de mostrar ("B1" = tirar a imagem)
   {"tipo": "inteira",  "i": <trecho>, "valor": true}                    mostrar inteira, sem cortar
   {"tipo": "mov_foto", "i": <trecho>, "valor": "in"|"out"|null}         a foto da mídia cresce ou diminui de leve (2026-11-26)
+  {"tipo": "divisao",  "i": <trecho>, "valor": <% que a parte dela sobe>}  Tela dividida / Topo mesclado: a divisão daquele
+                                       momento (2026-12-10; 0 = a do jeito; config.divisao_sobe)
   {"tipo": "som_midia", "i": <trecho>, "valor": true}                   o vídeo entra com o som dele (2026-11-18)
   {"tipo": "legenda",  "n": <legenda>, "texto": "..."}                  corrigir o texto (mesmas palavras da fala)
   {"tipo": "grande",   "n": <legenda>, "palavra": <k> | null}           palavra grande (bloco composto) ou nenhuma
@@ -28,6 +30,8 @@ Mudanças do rascunho (lista; a última de cada item vale):
                                        projeto.json -> titulo_escala e as Escolhas; 2026-12-09, "Opção na página")
   {"tipo": "titulo_peso", "delta": 100}                                 grossura só do título, de 100 em 100 (projeto.json ->
                                        titulo_peso_delta e as Escolhas; 2026-12-09, "Grossura só do título")
+  {"tipo": "sem_legenda", "valor": true}                                o vídeo sem legenda (false = liga de novo), só neste
+                                       vídeo: projeto.json -> sem_legenda e a pergunta Legenda das Escolhas (2026-12-11)
   {"tipo": "musica",   "arquivo": "_audio/musicas/x.mp3" | null}
   {"tipo": "legenda_tirar", "n": <legenda>}                              apagar essa legenda (lixeira/Delete; Amanda 2026-11-23)
   {"tipo": "legenda_unir", "n": <legenda>}                               juntar a legenda n com a seguinte (2026-11-25)
@@ -748,7 +752,8 @@ def linha(pj):
                         "nome": lay.get("nome_simples") or lay.get("nome") or t.get("layout"),
                         "midias": ms, "lugar": L["id"] if L else None, "fala": (L or {}).get("fala", ""),
                         "escolha": esc_real, "atual": atual, "opcoes": ops,
-                        "alternativas": t.get("alternativas") or []})
+                        "alternativas": t.get("alternativas") or [],
+                        "divisao_sobe": __import__("config").divisao_sobe(t)})
 
     if S.get("modo") == "narrado":
         estilos, trechos = _narrado_jeitos(P, S, E, trechos, lug)
@@ -799,6 +804,7 @@ def linha(pj):
                   if isinstance(E.get("titulo"), dict) else None,
         # tamanho e grossura do título (2026-12-09): o de agora e a grossura de cada passo pela conta do vídeo
         "titulo_visual": _titulo_visual(P),
+        "sem_legenda": __import__("config").sem_legenda(P),      # Sem legenda (2026-12-11): a faixa Legenda apagada
         "trechos": trechos, "telas": telas, "legendas": legendas, "zooms": zooms, "sons": sons,
         # a opção escolhida num momento em que ela só fala entra neste jeito (config.jeito_imagem_nova; mandar a sua: Embaixo)
         "jeito_imagem_nova": jeito_imagem_nova(S),
@@ -924,7 +930,7 @@ def _ultimas(rascunho):
 
 def previsao(rascunho, voltar=False):
     """quanto o Salvar e refazer leva, pro aviso da página (C0290, 2026-11-12: só zoom ~35 s; imagem/jeito/lugar ~5,5 min)."""
-    pesadas = {"midia", "midia_sua", "jeito", "inteira", "mov_foto", "caixa", "tempo", "titulo_tempo", "video_tirar", "video_mover", "momento_novo",
+    pesadas = {"midia", "midia_sua", "jeito", "inteira", "mov_foto", "divisao", "caixa", "tempo", "titulo_tempo", "video_tirar", "video_mover", "momento_novo",
                "video_devolver", "inserto", "video_duplicar"}
     if voltar or any(m.get("tipo") in pesadas for m in rascunho or []):
         return "uns 6 min"
@@ -1059,7 +1065,7 @@ def aplicar(P, rascunho):
                 L.pop("caixa_dela", None)
             feitas += 1
             continue
-        if tp in ("midia", "jeito", "inteira", "midia_sua", "som_midia", "som_volume", "mov_foto"):
+        if tp in ("midia", "jeito", "inteira", "midia_sua", "som_midia", "som_volume", "mov_foto", "divisao"):
             if not 0 <= m.get("i", -1) < len(E.get("trechos") or []):
                 continue
             t = E["trechos"][m["i"]]
@@ -1168,6 +1174,12 @@ def aplicar(P, rascunho):
                     # Órbita ficava com 1 das 4 fotos)
                     if P.S.get("modo") != "narrado" and novo not in ("B1", "B2", "B3", "B4") and phs:
                         pede += __import__("aplicar_midias").aplicar_varias(E, MJ, LAY, so={L.get("id")}, assets=P.assets)[0]
+            elif tp == "divisao":       # a divisão deste momento (2026-12-10; montar_layouts lê "divisao_sobe" pela config)
+                _k = __import__("config").divisao_sobe({"divisao_sobe": m.get("valor")})
+                if _k:
+                    t["divisao_sobe"] = _k
+                else:
+                    t.pop("divisao_sobe", None)
             elif tp == "mov_foto":      # a foto cresce ou diminui de leve (2026-11-26; montar_layouts lê "mov")
                 for ph, src in list((t.get("midias") or {}).items())[:1]:
                     src = dict(src) if isinstance(src, dict) else {"arquivo": src}
@@ -1264,6 +1276,9 @@ def aplicar(P, rascunho):
         elif tp in ("titulo_escala", "titulo_peso"):    # tamanho e grossura do título (2026-12-09): gravados no fim
             _tit_vis["titulo_escala" if tp == "titulo_escala" else "titulo_peso_delta"] = m.get("valor" if tp == "titulo_escala" else "delta")
             feitas += 1
+        elif tp == "sem_legenda":    # Sem legenda (2026-12-11): projeto.json e as Escolhas, gravados no fim, como o título
+            _tit_vis["sem_legenda"] = bool(m.get("valor"))
+            feitas += 1
         elif tp == "folha" and isinstance(E.get("caderno"), dict):   # modo caderno (2026-12-02): o esquema e as marcas da folha
             fs = E["caderno"].get("folhas") or []
             n = m.get("n")
@@ -1342,6 +1357,16 @@ def _gravar_titulo_visual(P, vals):
         novo["titulo_escala"] = k if k != 1.0 else None
     if "titulo_peso_delta" in vals:
         novo["titulo_peso_delta"] = passo_peso(vals["titulo_peso_delta"]) or None
+    if "sem_legenda" in vals:      # SEM LEGENDA (2026-12-11): true; false só quando o estilo marca sem; senão o do estilo
+        sem, fab = bool(vals["sem_legenda"]), bool((P.S or {}).get("sem_legenda"))
+        novo["sem_legenda"] = True if sem else (False if fab else None)
+        if os.path.exists(P.path("painel.json")):     # a pergunta Legenda das Escolhas mostra o mesmo (painel.visual_igual)
+            from painel import escolhas_valendo
+            with json_seguro.editar(P.path("painel.json")) as d:
+                pl = d.get("plano") if isinstance(d.get("plano"), dict) else {}
+                for q in escolhas_valendo(dict(pl, perguntas=[x for x in pl.get("perguntas") or [] if isinstance(x, dict)]))[1]:
+                    if q.get("id") == "legenda":
+                        q["resposta"] = "sem" if sem else "com"
     for f, sub in ((P.path("projeto.json"), None), (P.path("painel.json"), "plano")):
         if not os.path.exists(f):
             continue
@@ -1350,6 +1375,8 @@ def _gravar_titulo_visual(P, vals):
             if not isinstance(alvo, dict):
                 continue
             for c, v in novo.items():
+                if sub and c == "sem_legenda":      # nas Escolhas ela mora na resposta da pergunta (acima)
+                    continue
                 if v is None:
                     alvo.pop(c, None)
                 else:
@@ -1518,7 +1545,7 @@ def storyboard_em_dia(P, forcar=False):
 # (gerar.py -> gerar_layouts.py, o mesmo de sempre, ~3 s no C0290). Nada do projeto de verdade muda:
 # nem versão, nem edicao.json. O servidor mostra a composição da cópia em /previa-texto/<slug>/index.html.
 TEXTO_NA_HORA = ("legenda", "grande", "negativo", "titulo", "legenda_tempo", "titulo_tempo", "legenda_tirar", "legenda_unir",
-                 "video_tirar", "titulo_escala", "titulo_peso")      # tamanho e grossura do título (2026-12-09): o projeto.json da cópia
+                 "video_tirar", "titulo_escala", "titulo_peso", "sem_legenda")   # sem legenda (2026-12-11): sai do vídeo na hora      # tamanho e grossura do título (2026-12-09): o projeto.json da cópia
 
 
 def _clonar(orig, dest):
@@ -1687,6 +1714,22 @@ def _por_snap(P, snap, volta_midias=True):
                            capture_output=True, text=True)
         if r.returncode:
             raise RuntimeError("cortes.py: " + (r.stderr or r.stdout)[-400:])
+
+
+def fora_do_video(P):
+    """NADA SOME SEM AVISO (Amanda, 2026-12-11, no IMG_1263: o Botão seguir saiu do vídeo com o disco cheio e o Salvar e
+    refazer disse "pronto" → "esse tipo de erro o editor tem que mandar para o Claude e o Claude precisa resolver"): o
+    que a conferência achou fora do vídeo (efeito do plano que não entrou) vai pro "o Claude precisa ver" da versão,
+    junto do que já estava lá. Na página: "… — o Claude resolve"; no chat: PRONTO com "o Claude precisa ver"."""
+    conf = _j(P.path("cache", "conferencia.json"), {}) or {}
+    fora = [x["texto"] for x in conf.get("problemas") or [] if x.get("tipo") == "efeito_fora"]
+    a = _ajuste(P)
+    pede = list(a.get("pede_claude") or [])
+    novos = [t for t in fora if t not in pede]
+    if novos:
+        a["pede_claude"] = pede + novos
+        _salva_ajuste(P, a)
+    return pede + novos
 
 
 def remontar(pj):
@@ -2343,7 +2386,7 @@ def executar(pj):
     if a.get("estado") == "pronto":
         pedidos.atender(P.dir, p["id"])
         v = (a.get("versoes") or [{}])[-1]
-        pede = a.get("pede_claude") or []
+        pede = fora_do_video(Projeto(pj))
         feito = (f"voltou pra versão {p.get('n')} (a de antes ficou guardada como versão {v.get('n')})" if p["tipo"] == "voltar"
                  else f"versão {v.get('n')} ({v.get('nome', '')})")
         print(f"PRONTO: {feito}" + (f"; o Claude precisa ver: {' | '.join(pede)}" if pede else ""))
@@ -2378,7 +2421,9 @@ if __name__ == "__main__":
         print(f"{len(novos)} devolução(ões) no rascunho: entram no próximo Salvar e refazer")
     elif cmd == "remontar":         # ajuste.py <pj> remontar: o Salvar e refazer parou na montagem (estado erro)
         ok = remontar(pj)
-        print("PRONTO: vídeo remontado" if ok else f"ERRO: {_ajuste(Projeto(pj)).get('erro')}")
+        pede = fora_do_video(Projeto(pj)) if ok else []
+        print(("PRONTO: vídeo remontado" + (f"; o Claude precisa ver: {' | '.join(pede)}" if pede else "")) if ok
+              else f"ERRO: {_ajuste(Projeto(pj)).get('erro')}")
         sys.exit(0 if ok else 1)
     elif cmd == "desistir":         # ajuste.py <pj> desistir: o "Desistir das mudanças" da página, confirmado no chat
         m = desistir(pj)

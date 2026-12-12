@@ -134,6 +134,8 @@ def completar_momentos():
 
 def legenda_em(t):
     """o bloco de legenda falado no instante t: [[palavra, 0|1|2], ...] (|1 média, |2 grande; _ junta)."""
+    if __import__("config").sem_legenda(P):      # sem legenda (2026-12-11): a prévia do momento também sai sem
+        return []
     for txt, i, j, *_ in E.get("legendas", []):
         if i < len(W) and W[i]["s"] - 0.05 <= t <= W[min(j, len(W) - 1)]["e"] + 0.3:
             out = []
@@ -653,8 +655,9 @@ if P.S.get("modo") != "narrado":
         # Topo maior / Embaixo maior: a prévia mostra ela deslizada e a foto na faixa (mesma conta da montagem)
         import regras as _rg
         _lh = __import__("config").altura_legenda_1linha(P.S)     # a mesma conta da montagem
+        _tq = (trecho_de(l["id"]) or (None, None))[0] or {}      # a divisão que ela subiu neste momento (2026-12-10)
         for e in l.get("estilos") or []:
-            _ms = (LAY.get(e.get("codigo")) or {}).get("mesclado")
+            _ms = __import__("config").mesclado_do_trecho((LAY.get(e.get("codigo")) or {}).get("mesclado"), _tq)
             if _ms and _ms.get("divisao_pct"):   # Tela dividida: a mesma conta da montagem (regras.tela_dividida)
                 dy, lt = _rg.tela_dividida(f or [0.3, 0.22, 0.7, 0.45], _TLA, _lh, _ms["divisao_pct"] / 100,
                                            _ms.get("degrade", [54, 66])[1] / 100, _ms.get("desce_max_pct", 50) / 100)

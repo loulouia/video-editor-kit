@@ -63,6 +63,7 @@ WORDS = voz.alinhar(P, WORDS)
 from config import aplicar_caixa
 E = aplicar_caixa(E, WORDS, P.caixa)   # maiúsculas/minúsculas dos Detalhes da fonte (2026-11-18)
 E = _c.caixa_palavras_chave(E, WORDS, S, P.caixa)   # sem escolha dela: as palavras grandes na caixa do estilo (2026-11-29)
+E = _c.textos_do_video(P, E)       # sem legenda (2026-12-11): a porta única tira todo texto do que o vídeo desenha
 if PP is not None and E.get("legendas_texto"):
     # legendas montadas sobre outro texto (transcrição corrigida depois do legendas.py): os índices das linhas e dos
     # destaques apontariam pras palavras erradas. Para e pede pra montar de novo.
@@ -254,7 +255,12 @@ def mover_legenda(a, b, alvo, h, rr, imgs, x1c):
     direita do bloco, em px). Sem a escolha nada muda; nem nos quadros em que o lugar da legenda é parte do que está na
     tela: o Cartão do estilo (a legenda logo embaixo do queixo e o cartão embaixo dela) e o efeito que passa atrás dela
     (ele ocupa o espaço acima da cabeça)."""
-    if not (LUG_LEG[0] or LUG_LEG[1]) or any(regras.ao_mesmo_tempo(x, y, a, b) for x, y in ATRAS) \
+    # O LUGAR DA LEGENDA NUM TRECHO SÓ (Amanda, 2026-12-11, IMG_1260: "mover as legendas para cima da cabeça nesse trecho
+    # do vídeo" → "Só nesse trecho"): edicao.json -> trechos[i]["legenda_lugar"] = "acima" | "embaixo" vale por cima da
+    # escolha do vídeo só nos blocos cujo meio cai naquele trecho; o bloco continua montado igual, só movido inteiro
+    _lt = next((t.get("legenda_lugar") for t in E.get("trechos") or [] if t["de"] <= (a + b) / 2 < t["ate"]), None)
+    _lugar_v = {"acima": "acima", "embaixo": None}.get(_lt, LUG_LEG[0])
+    if not (_lugar_v or LUG_LEG[1]) or any(regras.ao_mesmo_tempo(x, y, a, b) for x, y in ATRAS) \
             or any(t.get("cartao") for t in trechos_em(a, b)):
         return alvo
     g = TELA["folga_rosto"] * H
@@ -262,7 +268,7 @@ def mover_legenda(a, b, alvo, h, rr, imgs, x1c):
     _livre = lambda y: (all(y * H + h <= o0 - g or y * H >= o1 + g for o0, o1 in imgs)
                         and (x1c <= SRn + 1 or regras.faixa_legenda(TELA, y + h / H)[1] * W >= x1c - 1))
     # o estilo em que ela escolhe só Cima/Baixo (config.tem_lugar_legenda = "desloca"): o "Acima da cabeça" não vale
-    lugar = LUG_LEG[0] if _c.tem_lugar_legenda(S) == "completo" else None
+    lugar = _lugar_v if _c.tem_lugar_legenda(S) == "completo" else None
     return _lugar_leg(alvo / H, h / H, rr[0] if rr else None, rr[1] if rr else None, lugar, LUG_LEG[1],
                       TELA["seguro_topo"], TELA["seguro_base"] - TELA.get("folga_base_texto", 0), TELA["folga_rosto"],
                       livre=_livre) * H
@@ -967,7 +973,10 @@ if GA and GA.get("texto"):
 # ---------- final preto com a palavra do CTA ----------
 TR = S.get("transicoes", {})
 FP = E.get("final_preto")
-if FP:
+if FP and not FP.get("texto"):     # sem legenda (config.sem_textos): a tela preta fica, sem a palavra
+    add(f'<div id="final" class="clip" data-start="{r3(FP["de"])}" data-duration="{r3(D - FP["de"])}" data-track-index="5" '
+        f'style="background:#000"></div>')
+elif FP:
     c = TR.get("final_preto", {})
     palavra = _c.caixa_txt(FP["texto"], _c.caixa_de(c, "maiusculas"))       # transicoes.final_preto.caixa
     px = c.get("px_max", 300)

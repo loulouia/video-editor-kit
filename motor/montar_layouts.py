@@ -53,6 +53,8 @@ RASCUNHO = "--rascunho" in sys.argv
 import legenda_divide as LD
 LD.no_projeto(P)   # bloco simples nunca passa de legenda.palavras_max (Amanda, 2026-11-12)
 S, E = P.S, P.edicao()
+# sem legenda (2026-12-11): a montagem não reserva o lugar da legenda, e a imagem embaixo do rosto pode crescer ("Pode crescer")
+E = __import__("config").textos_do_video(P, E)
 W, H, FPS = 1080, 1920, 30
 D = E["duracao"]
 AS = P.assets
@@ -304,7 +306,7 @@ for t in trechos:
 # desliza (regras.desliza_trecho); a legenda fica logo embaixo do queixo já deslizado. Sem zoom nesses momentos.
 for t in trechos:
     _pn = LAY.get(t["layout"], {}).get("painel")
-    _ms = LAY.get(t["layout"], {}).get("mesclado")     # Topo mesclado (2026-11-18): também desce, com a foto em degradê
+    _ms = __import__("config").mesclado_do_trecho(LAY.get(t["layout"], {}).get("mesclado"), t)   # Topo mesclado (2026-11-18): também desce, com a foto em degradê; a divisão do momento (2026-12-10)
     if not _pn and not _ms:
         continue
     t.pop("zoom", None), t.pop("zoom_anim", None)
@@ -815,6 +817,7 @@ def segmento(n, t):
                 aviso(f"trecho {t['de']:.2f}-{t['ate']:.2f} ({t['layout']}): falta a mídia '{c['placeholder']}'")
                 continue
             src = {"arquivo": src} if isinstance(src, str) else src
+            _dg = __import__("config").degrade_do_trecho(c.get("degrade"), t)   # o degradê sobe com a divisão do momento (2026-12-10)
             # lugar e tamanho que ela escolheu arrastando a imagem no Ajuste fino (edicao.json -> trechos[i].midias[ph].caixa,
             # em % da tela; Amanda 2026-11-12, fase 2): vale como ela pôs — o motor não move nem encolhe; a conferência
             # automática ainda acusa se cobrir o rosto ou a legenda
@@ -994,18 +997,20 @@ def segmento(n, t):
                     # só anotação: se a legenda acabar mesmo em cima da imagem, a conferência (conferir_video.py) acusa
                     print(f"  (nota) trecho {t['de']:.2f}-{t['ate']:.2f} ({t['layout']}): pouco espaço entre o queixo e a legenda pra imagem")
             if not inteira:
-                _yb = min(by + bh, c["degrade"][0] / 100 * H) if c.get("degrade") else by + bh   # degradê: só a parte sólida conta
+                _yb = min(by + bh, _dg[0] / 100 * H) if _dg else by + bh   # degradê: só a parte sólida conta
                 tela.setdefault("midias", []).append([round(bx / W, 4), round(by / H, 4), round((bx + bw) / W, 4), round(_yb / H, 4)])
             # cobre o rosto = tapa mais que COBRE_ROSTO_MAX do retângulo do rosto (encostar no cabelo/borda não conta)
             if rt and not c.get("pode_cobrir_rosto"):
-                _fr = regras.fracao_rosto_coberta([bx, by, bx + bw, by + bh], [rt[0] * W, rt[1] * H, rt[2] * W, rt[3] * H])
+                # no degradê só a parte sólida cobre (a que some no degradê deixa o rosto à mostra; 2026-12-10, a divisão subida)
+                _fr = regras.fracao_rosto_coberta([bx, by, bx + bw, min(by + bh, _dg[0] / 100 * H) if _dg else by + bh],
+                                                  [rt[0] * W, rt[1] * H, rt[2] * W, rt[3] * H])
                 if _fr > regras.COBRE_ROSTO_MAX:
                     aviso(f"trecho {t['de']:.2f}-{t['ate']:.2f} ({t['layout']}): '{c['placeholder']}' cobre {_fr:.0%} do rosto")
             r = round(c.get("raio_pct", 0) * W / 100 * _fpar)
             m = round(c.get("moldura_pct", 0) * W / 100 * _fpar)
             cam({"tipo": "midia", "arquivo": src["arquivo"], "inicio": src.get("inicio", 0), "video": src["arquivo"] == "aroll"
                  or arq.lower().endswith(VIDEO_EXT), "caixa": [bx, by, bw, bh], "corte": [round(v, 5) for v in _corte],
-                 "raio": r, "moldura": m, "sombra": bool(c.get("sombra")), "inclinacao": c.get("inclinacao", 0), "degrade": c.get("degrade"),
+                 "raio": r, "moldura": m, "sombra": bool(c.get("sombra")), "inclinacao": c.get("inclinacao", 0), "degrade": _dg,
                  "zoom_lento": c.get("zoom_lento"), "animacao": ANIM if item is not None else None,
                  # entrada animada (fotos em fila): começa em st, dura entrada_s, sobe de sobe_px até o lugar
                  "entra": [round(c["_anim"][0] * c["_anim"][1].get("intervalo_s", 0.18), 3), c["_anim"][1].get("entrada_s", 0.35),
@@ -1016,8 +1021,8 @@ def segmento(n, t):
                 fi = entrada("-loop", "1", "-framerate", str(FPS), "-t", f"{d:.3f}", "-i", moldura(bw, bh, r, m))
                 fc.append(f"[{mi}:v]format=gray[{rot}k];" + cantos(f"[{rot}t]", f"[{rot}k]", f"[{rot}a]", rot) + ";"
                           f"[{fi}:v]format=rgba[{rot}f];[{rot}f][{rot}a]overlay={m}:{m}[{rot}r]")
-            elif c.get("degrade"):   # Topo mesclado: a foto some em degradê no fundo do vídeo dela
-                mi = entrada("-loop", "1", "-framerate", str(FPS), "-t", f"{d:.3f}", "-i", mascara_degrade(bw, bh, by, c["degrade"]))
+            elif _dg:   # Topo mesclado: a foto some em degradê no fundo do vídeo dela
+                mi = entrada("-loop", "1", "-framerate", str(FPS), "-t", f"{d:.3f}", "-i", mascara_degrade(bw, bh, by, _dg))
                 fc.append(f"[{mi}:v]format=gray[{rot}k];" + cantos(f"[{rot}m]", f"[{rot}k]", f"[{rot}r]", rot))
             elif r:
                 mi = entrada("-loop", "1", "-framerate", str(FPS), "-t", f"{d:.3f}", "-i", mascara(bw, bh, r))

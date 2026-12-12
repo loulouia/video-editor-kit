@@ -234,7 +234,11 @@ if culpados:
 for _g in GUARDA.values():
     if os.path.exists(_g):
         os.remove(_g)
-tirados = [(c["de"], c["ate"]) for c in cortar]
+# o respiro sai da GRAVAÇÃO: num pedaço que o Duplicar repetiu, ele sai de todas as vezes que o pedaço toca, e a conta de
+# tempo anda em cada uma (2026-12-10, IMG_1252)
+_CV = __import__("cortar_video")
+tirados = _CV.juntar([v for c in cortar for v in _CV.vezes_do_trecho(tl, para_bruto(c["de"], tl), para_bruto(c["ate"], tl))]
+                     or [(c["de"], c["ate"]) for c in cortar])
 m = lambda t: remapear(t, tirados)
 
 # ---------- 3. todos os tempos que dependem do A-roll ----------

@@ -107,6 +107,11 @@ segs, tirados = regras.tirar_inventadas(segs, dur)   # trecho inventado no fim o
 if tirados:
     print(f"transcrição: {tirados} palavras inventadas tiradas (depois do fim do vídeo ou repetidas)")
 segs, words = refazer_buracos(segs, palavras(segs), fonte, dur)
+_orig = P.path("transcricao", "bruto.words.json")
+if nome != "bruto" and os.path.exists(_orig):     # o vídeo cortado: a palavra repetida fantasma sai (2026-12-11)
+    words, _rep = regras.sem_repetida_fantasma(words, json.load(open(_orig, encoding="utf-8")))
+    if _rep:
+        print(f"transcrição: {_rep} palavra(s) repetida(s) que a fala não tem tirada(s)")
 
 os.makedirs(P.path("transcricao"), exist_ok=True)
 json.dump(words, open(P.path(f"transcricao/{nome}.words.json"), "w", encoding="utf-8"), ensure_ascii=False)

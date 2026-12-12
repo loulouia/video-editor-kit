@@ -97,7 +97,7 @@ if "--atualizar" not in sys.argv and _cvis(S)["titulo"] and S.get("modo") not in
             _d.setdefault("plano", {})["titulo_aplicado"] = _tesc(_pl)[0]
 # estilo com legenda composta sem nenhuma palavra grande (Amanda, 2026-12-01): o Claude marca antes (config.falta_palavra_grande)
 from config import falta_palavra_grande as _fpg
-if "--atualizar" not in sys.argv and _fpg(S, E):
+if "--atualizar" not in sys.argv and _fpg(S, E) and not __import__("config").sem_legenda(P):   # sem legenda: não pede
     sys.exit("PARADO: o estilo pede palavras grandes e médias na legenda e nenhuma foi marcada. Marcar no edicao.json → "
              "\"legendas\" (|1 média, |2 grande, ' / ' entre grupos; PLAYBOOK §3.1 do estilo: o número, a virada e a conclusão "
              "de cada frase, uns 10 a 15% dos blocos) e rodar o storyboard de novo.")
@@ -588,7 +588,8 @@ _mt = lambda f: round(os.path.getmtime(f), 3) if os.path.exists(f) else None
 import efeitos_visuais as _EV   # efeitos visuais nos quadros "Só você falando"
 _GER = {k: E.get(k) for k in ("textos", "flash_branco", "final_preto", "legenda_posicao", "legendas_negativo", "titulo", "keywords",
                                "palavras_chave", "texto_atras")}
-_GER.update({"legenda": S.get("legenda"), "textos_padrao": S.get("textos"), "fonte": S.get("fonte"),
+_GER.update({"sem_legenda": __import__("config").sem_legenda(P),       # ligou ou desligou a legenda: refaz os quadros
+             "legenda": S.get("legenda"), "textos_padrao": S.get("textos"), "fonte": S.get("fonte"),
              "fonte_video": [P.fonte_video()[0], _mt(P.fonte_video()[0])], "cores_video": P.cores_video(),   # mudou a cor/fonte do vídeo: refaz o quadro
              "movimento": P.p.get("movimento"), "mov_js": _mt(os.path.join(AQUI, "movimento.js")),
              "cod": [_mt(os.path.join(AQUI, f)) for f in ("gerar.py", "gerar_layouts.py", "legenda_composta.py", "storyboard.py",
@@ -619,7 +620,7 @@ _COMP_H = hashlib.sha1(_EV._sem_efeitos(open(P.path("composicao/index.html"), en
                        + json.dumps(_video_da_comp()).encode()).hexdigest() if os.path.exists(P.path("composicao/index.html")) else None
 def _chave_q(tq):
     seg = next((x.get("chave") for x in _lay_info if x["de"] - 0.001 <= tq < x["ate"] + 0.001), None)
-    legs = [l for l in E.get("legendas", []) if W[l[1]]["s"] - 0.5 <= tq <= W[min(l[2], len(W) - 1)]["e"] + 0.6] if W else []
+    legs = [l for l in E.get("legendas", []) if not _GER["sem_legenda"] and W[l[1]]["s"] - 0.5 <= tq <= W[min(l[2], len(W) - 1)]["e"] + 0.6] if W else []
     efs = [[x.get("id"), x.get("de"), x.get("ate"), x.get("params")] for x in E.get("efeitos_visuais") or []
            if isinstance(x, dict) and x.get("de", 0) - 0.05 <= tq <= x.get("ate", 0) + 0.05]       # efeitos visuais (motor/efeitos_visuais.py)
     d_ = {"t": tq, "seg": seg, "legs": legs, "ger": _GER, "comp": None if seg else _COMP_H, "ef": efs}

@@ -73,7 +73,8 @@ aviso do CapCut saem sozinhos da linha do catálogo e do arquivo do efeito.
   é `"destaque"` (a cor de destaque do vídeo: o que chama atenção), `"texto"` (a cor do texto do vídeo: as letras),
   `"#141414"` ou `"#FFFFFF"` (o que precisa contrastar: cartão, papel, fundo); `"contra": "<outro campo>"` = a cor é
   desenhada em cima daquele campo (que vem antes na lista) e o motor nunca a deixa sumir nele (vira preto ou branco).
-  Dentro de uma cor, ícone e letra saem pretos ou brancos pela luz dela. `emoji` (com `opcoes`),
+  Dentro de uma cor, ícone e letra saem pretos ou brancos pela luz dela. `emoji` (com `opcoes`), `escolha` (com
+  `opcoes`: botões com o nome de cada opção, como o lugar do cartão no Botão seguir; o `padrao` é uma delas),
   `fonte` (a do vídeo, as do sistema e as da marca), `imagem` (opcional, `padrao` vazio = o de fábrica do efeito; ela
   carrega e o motor reduz o lado menor ao `lado` do campo e comprime; o efeito recebe o endereço da imagem, ou vazio) e `sons`.
 - `texto_da_fala`: `true` = o texto de fábrica é o começo da fala do quadro (`palavras_da_fala` palavras, 3 de fábrica);

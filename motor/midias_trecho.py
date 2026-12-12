@@ -59,9 +59,23 @@ def faltam(pj):
 
 
 def _nome(L, o, ini):
+    """o nome do pedaço baixado: o momento, o ponto e DE QUE VÍDEO ele é (2026-12-11, IMG_1252: dois vídeos do TikTok
+    escolhidos a partir de 1:26 no mesmo momento davam o mesmo nome, e o editor usava o pedaço do vídeo de antes)."""
+    import hashlib
+    link = o.get("link") or ""
+    if re.match(r"https?://", link):
+        return f"{L['id']}_video_a{int(ini)}s_{hashlib.md5(link.encode('utf-8')).hexdigest()[:6]}.mp4"
     base = os.path.splitext(os.path.basename(o.get("arquivo") or ""))[0] or f"{L['id']}_video"
     base = base.split("_a")[0] if "_a" in base and base.rsplit("_a", 1)[-1].rstrip("s").isdigit() else base
     return f"{base}_a{int(ini)}s.mp4"
+
+
+def _origens(pj):
+    """{nome do pedaço baixado: link de onde ele veio} (no cache do vídeo, nunca na pasta de inserções dela)."""
+    try:
+        return json.load(open(os.path.join(pj, "cache", "trechos_baixados.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
 
 
 def _duracao(f):
@@ -169,6 +183,7 @@ def baixar(pj):
     E = P.edicao() if os.path.exists(P.path("edicao.json")) else None
     mudou_e, feitos, erros = False, [], []
     pend = {(L["id"], j) for L, j, _ in faltam(pj)}
+    ORIG = _origens(pj)
     for L in D.get("lugares", []):
         for j in _escolhidas(L):
             if (L.get("id"), j) not in pend:
@@ -177,10 +192,15 @@ def baixar(pj):
             ini, fim = int(o["inicio_dela"]), _fim(L, o)
             nome = _nome(L, o, ini)
             dest = os.path.join(ins, nome)
-            ja = os.path.exists(dest) and _duracao(dest) >= (fim - ini) - 0.5      # o pedaço que já está serve (do tamanho)
+            # o pedaço que já está serve: do tamanho e do MESMO vídeo (o nome já leva o vídeo; o registro confirma)
+            ja = os.path.exists(dest) and _duracao(dest) >= (fim - ini) - 0.5 and ORIG.get(nome, o.get("link")) == o.get("link")
             erro = "" if ja else _baixar(o["link"], ini, fim, dest + ".novo.mp4")     # o curto de antes só sai quando o novo chega
             if not ja and not erro:
                 os.replace(dest + ".novo.mp4", dest)
+                if o.get("link"):
+                    ORIG[nome] = o["link"]
+                    os.makedirs(os.path.join(pj, "cache"), exist_ok=True)
+                    json.dump(ORIG, open(os.path.join(pj, "cache", "trechos_baixados.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
             tempo = f"{int(L['de'] // 60)}:{int(L['de'] % 60):02d}"
             if erro:
                 erros.append(f"{tempo}: o trecho de \"{o.get('titulo', '')}\" não baixou ({erro})")

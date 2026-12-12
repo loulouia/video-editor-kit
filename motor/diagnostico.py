@@ -6,24 +6,31 @@ de diagnóstico").
   python motor/diagnostico.py                    os vídeos mexidos nos últimos 10 dias
   python motor/diagnostico.py <slug> [<slug>…]   só esses vídeos
   python motor/diagnostico.py --dias 3           outro período
+  python motor/diagnostico.py --relato <arquivo> --abrir
+                          o que aconteceu, escrito pelo ajudante (.claude/agents/diagnostico.md), entra no LEIA-ME; no fim
+                          a Mesa abre com o zip selecionado
 
-O zip vai pra pasta Downloads (`diagnostico-editor-<data>.zip`) e leva:
-  projetos/<slug>/        os arquivos de texto do vídeo (escolhas, cortes, legenda, painel, registros como o render.log),
-                          nunca vídeo, áudio, imagem ou arquivo grande
+O ajudante e o atalho /diagnostico (2026-12-11, Amanda: o pacote "igual tem o agente socorro"; "Sim, o diagnóstico";
+"Últimos 10 dias") chamam este programa. O zip vai pra Mesa (`diagnostico-editor.zip`; já existe: -2, -3…, nunca por
+cima) e leva:
+  projetos/<slug>/        tudo do vídeo (escolhas, cortes, legenda, painel, registros como o render.log, fotos e imagens),
+                          menos vídeo, áudio, fontes, arquivo grande e o que parece senha ou chave (2026-12-11: "copie tudo,
+                          MENOS arquivos de vídeo e áudio")
   projetos/lista-arquivos-<slug>.tsv   a lista de TODOS os arquivos do vídeo (tamanho, data, caminho), sem o conteúdo
   conversas/              as conversas do Claude Code desta pasta no mesmo período (inteiras)
   computador.txt          sistema, processador, memória, disco, ffmpeg, Node, Python, versão do editor
-  LEIA-ME.txt             o que tem no zip e o que não tem
-Nunca leva: marcas, configuração, chaves, senhas, o código do editor, vídeos, fotos, sons.
+  LEIA-ME.txt             o que aconteceu com o vídeo (o relato do ajudante), o que tem no zip, o que não tem e o que não
+                          deu pra juntar
+Nunca leva: marcas, configuração, chaves, senhas, o código do editor, vídeos, sons.
 Só usa o que vem com o Python (roda até sem o Python do editor) e nunca grava nada fora do zip.
 """
 import datetime, json, os, platform, re, shutil, subprocess, sys, time, zipfile
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# fora do zip: vídeo e áudio (2026-12-11: "MENOS arquivos de vídeo e áudio"), fontes (licença) e o que não é do vídeo
 PESADOS = {".mp4", ".mov", ".m4v", ".webm", ".mkv", ".avi", ".wav", ".mp3", ".m4a", ".aac", ".flac", ".ogg", ".opus",
-           ".jpg", ".jpeg", ".png", ".webp", ".heic", ".gif", ".tif", ".tiff", ".bmp", ".zip", ".bin", ".ttf", ".otf",
-           ".woff", ".woff2", ".pdf", ".npy", ".npz", ".pt", ".onnx"}
-SEGREDO = re.compile(r"(token|chave|credential|secret|senha|password|\.key$|\.pem$|cookies?)", re.I)
+           ".zip", ".bin", ".ttf", ".otf", ".woff", ".woff2", ".npy", ".npz", ".pt", ".onnx"}
+SEGREDO = re.compile(r"(token|chave|credential|secret|senha|password|\.key$|\.pem$|\.env$|cookies?)", re.I)
 MAX_ARQ = 5 * 1024 * 1024          # arquivo de texto maior que isto fica só na lista
 MAX_CONVERSA = 40 * 1024 * 1024
 
@@ -90,17 +97,50 @@ def pasta_das_conversas():
     return p if os.path.isdir(p) else None
 
 
-def montar(slugs=None, dias=10, destino=None):
+def mesa():
+    """a Mesa (Desktop); no Windows com OneDrive, a dela; sem nenhuma, a pasta pessoal."""
+    casa = os.path.expanduser("~")
+    for p in (os.path.join(casa, "Desktop"), os.path.join(casa, "OneDrive", "Desktop"), os.path.join(casa, "Mesa")):
+        if os.path.isdir(p):
+            return p
+    return casa
+
+
+def nome_livre(destino, nome="diagnostico-editor"):
+    """diagnostico-editor.zip; já existe, -2, -3…: nunca grava por cima de um arquivo."""
+    k, saida = 1, os.path.join(destino, nome + ".zip")
+    while os.path.exists(saida):
+        k += 1
+        saida = os.path.join(destino, f"{nome}-{k}.zip")
+    return saida
+
+
+def abrir_selecionado(f):
+    """abre a pasta com o arquivo selecionado (Finder, Explorer; no Linux, a pasta)."""
+    try:
+        if platform.system() == "Darwin":
+            subprocess.run(["open", "-R", f], timeout=20)
+        elif platform.system() == "Windows":
+            subprocess.run(["explorer", "/select,", f], timeout=20)
+        else:
+            subprocess.run(["xdg-open", os.path.dirname(f)], timeout=20)
+    except Exception:      # noqa: BLE001 — sem abrir a pasta, o caminho continua na tela
+        pass
+
+
+def montar(slugs=None, dias=10, destino=None, relato=None):
     vs = videos(slugs or [], dias)
     agora = datetime.datetime.now()
-    destino = destino or os.path.join(os.path.expanduser("~"), "Downloads")
+    destino = destino or mesa()
     os.makedirs(destino, exist_ok=True)
-    saida = os.path.join(destino, f"diagnostico-editor-{agora:%Y-%m-%d-%H%M}.zip")
+    saida = nome_livre(destino)
     corte = time.time() - dias * 86400
     leia = [f"PACOTE DE DIAGNÓSTICO DO EDITOR DE VÍDEO (motor/diagnostico.py)",
             f"Montado em {agora:%d/%m/%Y %H:%M}, só lendo: nada do editor nem dos vídeos foi mudado.", "",
+            "O QUE ACONTECEU (escrito pelo ajudante, pelas conversas e pelos arquivos do vídeo)",
+            (relato or "").strip() or "  (o relato não foi escrito: veja as conversas e os registros do vídeo)", "",
             "O QUE TEM", "  computador.txt   o computador e os programas do editor"]
-    ng = 0
+    ng, faltou = 0, []
     with zipfile.ZipFile(saida + ".parte", "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("diagnostico-editor/computador.txt", computador())
         for v in vs:
@@ -115,26 +155,35 @@ def montar(slugs=None, dias=10, destino=None):
                     except OSError:
                         continue
                     lista.append(f"{st.st_size}\t{time.strftime('%Y-%m-%d %H:%M', time.localtime(st.st_mtime))}\t{rel}")
-                    if (os.path.splitext(a)[1].lower() in PESADOS or st.st_size > MAX_ARQ or SEGREDO.search(rel)
+                    if (os.path.splitext(a)[1].lower() in PESADOS or SEGREDO.search(rel)
                             or a.endswith((".trava", ".tmp", ".parte"))):
+                        continue
+                    if st.st_size > MAX_ARQ:
+                        faltou.append(f"projetos/{v}/{rel}: grande demais ({st.st_size / 1e6:.0f} MB), só na lista")
                         continue
                     try:
                         z.write(f, f"diagnostico-editor/projetos/{v}/{rel}")
-                    except OSError:
-                        pass
+                    except OSError as e:
+                        faltou.append(f"projetos/{v}/{rel}: não abriu ({str(e)[:60]})")
             z.writestr(f"diagnostico-editor/projetos/lista-arquivos-{v}.tsv", "\n".join(lista) + "\n")
-            leia.append(f"  projetos/{v}/   os arquivos de texto do vídeo (sem vídeo, áudio, imagem nem arquivo grande)")
+            leia.append(f"  projetos/{v}/   tudo do vídeo, menos vídeo, áudio, fontes e arquivo grande")
         if vs:
             leia.append("  projetos/lista-arquivos-*.tsv   a lista de todos os arquivos de cada vídeo, sem o conteúdo")
         pc = pasta_das_conversas()
         for a in sorted(os.listdir(pc)) if pc else []:
             f = os.path.join(pc, a)
-            if a.endswith(".jsonl") and os.path.isfile(f) and os.path.getmtime(f) >= corte and os.path.getsize(f) <= MAX_CONVERSA:
+            if a.endswith(".jsonl") and os.path.isfile(f) and os.path.getmtime(f) >= corte:
+                if os.path.getsize(f) > MAX_CONVERSA:
+                    faltou.append(f"conversas/{a}: grande demais ({os.path.getsize(f) / 1e6:.0f} MB)")
+                    continue
                 z.write(f, f"diagnostico-editor/conversas/{a}")
                 ng += 1
         leia.append(f"  conversas/   {ng} conversa(s) do Claude Code desta pasta, inteiras" if ng else
                     "  conversas/   nenhuma conversa encontrada desta pasta")
-        leia += ["", "O QUE NÃO TEM", "  vídeos, fotos, sons, marcas, configuração, chaves, senhas e o código do editor", "",
+        if not pc:
+            faltou.append("conversas: a pasta das conversas desta pasta não foi encontrada")
+        leia += ["", "O QUE NÃO TEM", "  vídeos, sons, fontes, marcas, configuração, chaves, senhas e o código do editor", "",
+                 "O QUE NÃO DEU PRA JUNTAR"] + ([f"  {x}" for x in faltou] or ["  nada: entrou tudo o que devia"]) + ["",
                  "ATENÇÃO", "  As conversas vão inteiras: tudo o que foi escrito ao Claude nesta pasta no período.",
                  f"  Vídeos incluídos: {', '.join(vs) if vs else 'nenhum'} (últimos {dias} dias, ou os escolhidos)."]
         z.writestr("diagnostico-editor/LEIA-ME.txt", "\n".join(leia) + "\n")
@@ -152,7 +201,21 @@ if __name__ == "__main__":
         except (IndexError, ValueError):
             sys.exit("uso: motor/diagnostico.py [<slug> …] [--dias N]")
         del a[i:i + 2]
-    saida, vs, ng = montar([s for s in a if not s.startswith("-")], dias)
+    relato, abrir = None, "--abrir" in a
+    if "--relato" in a:
+        i = a.index("--relato")
+        try:
+            relato = open(a[i + 1], encoding="utf-8").read()
+        except (IndexError, OSError):
+            relato = "  (o relato do ajudante não abriu)"
+        del a[i:i + 2]
+    saida, vs, ng = montar([s for s in a if not s.startswith("-")], dias, relato=relato)
     mb = os.path.getsize(saida) / 1e6
     print(f"PACOTE PRONTO: {saida} ({mb:.1f} MB) · vídeos: {', '.join(vs) or 'nenhum'} · conversas: {ng}")
+    with zipfile.ZipFile(saida) as _z:
+        _n = [x for x in _z.namelist() if not x.endswith("/")]
+    for pasta in ["computador.txt", "LEIA-ME.txt", "conversas/"] + [f"projetos/{v}/" for v in vs]:
+        print(f"  {pasta}: {sum(1 for x in _n if x[len('diagnostico-editor/'):].startswith(pasta))} arquivo(s)")
+    if abrir:
+        abrir_selecionado(saida)
     print("Leva as conversas desta pasta inteiras: dizer isso a ela antes de ela mandar o arquivo.")

@@ -10,6 +10,7 @@ sozinho e o Claude nunca "olha a página" sem um clique dela.
   python motor/pedidos.py projetos/<slug> comecar <id>      o Claude começou (a página mostra "o Claude começou")
   python motor/pedidos.py projetos/<slug> atender <id>      terminou (o painel.py pronto também fecha sozinho)
   python motor/pedidos.py projetos/<slug> cancelar <id>     cancelar pelo chat: volta a etapa a como estava antes do clique
+  python motor/pedidos.py projetos/<slug> resolvido         os erros da página que vieram pro Claude foram resolvidos
   python motor/pedidos.py todos                             os vídeos com pedido esperando confirmação
 
 Quem grava: só este programa (pelo servidor ou pela linha de comando), sempre sob a trava (json_seguro.editar).
@@ -72,6 +73,8 @@ def _fechar(d, p, estado, nota=""):
     if estado == "atendido" and (p.get("tipo") == "comentar_preview" or (p.get("tipo") == "refazer" and p.get("comentarios"))):
         for n in (d.get("preview") or {}).get("notas") or []:
             n.setdefault("feito", p["fechado"])
+    if estado == "atendido" and p.get("etapa") in CHAVE and isinstance(d.get(CHAVE[p["etapa"]]), dict):
+        d[CHAVE[p["etapa"]]].pop("aprovado_antes", None)     # a aprovação nova valeu: a de antes não volta mais
     d["pedidos"] = [x for x in d.get("pedidos") or [] if x.get("id") != p["id"]]
     d["feitos"] = ((d.get("feitos") or []) + [p])[-GUARDAR_FEITOS:]
     return p
@@ -135,6 +138,17 @@ def atender_etapa(pj, aba):
                 _fechar(d, p, "atendido")
 
 
+def lembrar_aprovacao(e, antes):
+    """a etapa aprovada que ela aprova de novo sem mudar nada guarda a aprovação de antes (2026-12-10, IMG_1265: aprovou
+    as Escolhas de novo, o pedido foi cancelado e a aprovação das 21:06 sumiu, travando o vídeo). Mudou algo (a aprovação
+    sai): não há o que lembrar."""
+    agora = e.get("aprovado")
+    if not agora:
+        e.pop("aprovado_antes", None)
+    elif antes and antes != agora and not e.get("aprovado_antes"):
+        e["aprovado_antes"] = antes
+
+
 def _desfazer(pj, d, p):
     """o clique dela volta atrás: a etapa fica como estava antes do clique (a aprovação ou o envio some)."""
     if p["tipo"] == "desistir":             # cancelar o desistir não desfaz nada: ela continua mexendo
@@ -152,7 +166,7 @@ def _desfazer(pj, d, p):
         return
     k = CHAVE[p["etapa"]]
     e = d.get(k) or {}
-    e["aprovado"] = None
+    e["aprovado"] = e.pop("aprovado_antes", None)       # a aprovação de antes do clique volta; sem ela, sem aprovação
     e.pop("confirmado", None)
     d[k] = e
 
@@ -258,10 +272,33 @@ def abas_velhas(pj):
     return out + [a for a in velho_sb if a not in out]
 
 
+# ERRO VAI PRO CLAUDE, NUNCA PRA ELA (Amanda, 2026-12-11, no IMG_1263: a prévia do Botão seguir mostrou o erro técnico em
+# inglês com o disco cheio → "esse tipo de erro o editor tem que mandar para o Claude e o Claude precisa resolver"): o que
+# a página não conseguiu fazer sozinha fica em painel.json -> erros_claude; a página diz "Avisei o Claude" e o Claude lê
+# aqui, no começo do `ver`, e resolve antes de tudo; depois, `pedidos.py <pj> resolvido`.
+def erro_pro_claude(pj, onde, erro):
+    """guarda um erro da página pro Claude (o mesmo `onde` guarda só o último)."""
+    with json_seguro.editar(_pj(pj)) as d:
+        es = [x for x in d.get("erros_claude") or [] if x.get("onde") != onde]
+        d["erros_claude"] = es + [{"onde": onde, "erro": str(erro)[-300:], "quando": time.strftime("%d/%m/%Y %H:%M")}]
+
+
+def resolvido(pj):
+    """o Claude resolveu os erros da página: saem da lista. Devolve quantos eram."""
+    with json_seguro.editar(_pj(pj)) as d:
+        n = len(d.get("erros_claude") or [])
+        d.pop("erros_claude", None)
+    return n
+
+
 def ver(pj):
-    """o que o Claude lê quando ela clica num botão do chat: os pedidos abertos primeiro, depois cada etapa."""
+    """o que o Claude lê quando ela clica num botão do chat: os erros da página que vieram pra ele, os pedidos abertos,
+    depois cada etapa."""
     pn = _ler(_pj(pj))
     out = []
+    for x in pn.get("erros_claude") or []:
+        out.append(f"ERRO PRO CLAUDE ({x.get('quando')}): {x.get('onde')}: {x.get('erro')} — resolver antes de tudo, contar a "
+                   "ela em palavras simples o que houve e o que foi feito, e rodar `pedidos.py <pj> resolvido`")
     ab = abertos(pj, pn)
     for p in ab:
         o = {"esperando": "esperando a confirmação dela no chat",
@@ -344,11 +381,25 @@ def presos():
     return out
 
 
+def erros_pendentes():
+    """[(slug, erro)] dos erros da página que vieram pro Claude e ainda não foram resolvidos (painel.json -> erros_claude)."""
+    raiz = os.path.join(RAIZ, "projetos")
+    out = []
+    for s in sorted(os.listdir(raiz)) if os.path.isdir(raiz) else []:
+        if os.path.isfile(_pj(os.path.join(raiz, s))):
+            out += [(s, x) for x in _ler(_pj(os.path.join(raiz, s))).get("erros_claude") or []]
+    return out
+
+
 def hook(entrada):
     """o hook Stop (fim de cada resposta do Claude, em toda pasta do editor): pedido preso = o Claude não termina a
     resposta sem liberar a página (exit 2). Na 2ª vez seguida passa com o aviso, pra nunca prender a conversa."""
     ps = presos()
     if not ps:
+        es = erros_pendentes()          # o erro que a página mandou pro Claude (2026-12-11): ele resolve na conversa do vídeo
+        if es and not entrada.get("stop_hook_active"):
+            return 0, json.dumps({"systemMessage": "Erro da página esperando o Claude: " + "; ".join(
+                f"{s}: {x.get('onde')}" for s, x in es) + " (na conversa desse vídeo: `pedidos.py projetos/<slug> ver`)"})
         return 0, ""
     lista = "; ".join(f"{s}: {p['tipo']} (pedido {p['id']}, começado {p.get('comecou', '')})" for s, p in ps)
     if entrada.get("stop_hook_active"):
@@ -383,6 +434,8 @@ if __name__ == "__main__":
             print("começou:", comecar(_p, sys.argv[3])["tipo"])
         elif _c == "atender":
             print("atendido:", atender(_p, sys.argv[3])["tipo"])
+        elif _c == "resolvido":
+            print(f"erros da página resolvidos: {resolvido(_p)}")
         elif _c == "cancelar":
             # o clique dela na página é a vontade dela: o Claude nunca cancela por conta própria (Amanda, 2026-12-01: ela
             # aprovou as Escolhas com os Zooms dinâmicos, clicou no botão errado do chat e o Claude, achando que nada tinha

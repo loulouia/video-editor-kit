@@ -70,6 +70,9 @@ def visual_do_plano(plano):
             "logo": True if "logo" in _opcionais(pl) else None,
             # divisão da legenda (Estilo da legenda, 2026-11-19: agora também no Amanda 2 e no Shelby Sapp) -> "legenda_estilo"
             "legenda_estilo": _resposta(pl, "legenda_estilo"),
+            # Com legenda · Sem legenda (2026-12-11): true = sem; false só quando o estilo marca "sem" e ela quis com
+            # (sem a chave = o do estilo; config.sem_legenda)
+            "sem_legenda": _sem_legenda(pl),
             # lugar e deslocamento da legenda (Amanda, 2026-12-01; config.mover_bloco_legenda): "acima" (sem = embaixo do queixo)
             # e a fração da altura (negativo = pra cima). Valem só nos estilos que deixam (config.tem_lugar_legenda)
             "legenda_lugar": "acima" if pl.get("legenda_lugar") == "acima" else None,
@@ -97,6 +100,14 @@ def _resposta(pl, qid):
     _, qs = escolhas_valendo(pl)
     q = next((x for x in qs if x.get("id") == qid), None)
     return (q or {}).get("resposta")
+
+
+def _sem_legenda(pl):
+    """a resposta da pergunta Legenda do estilo marcado, do jeito que vai pro projeto.json (None = a do estilo)."""
+    pl = dict(pl or {}, perguntas=[x for x in (pl or {}).get("perguntas") or [] if isinstance(x, dict)])
+    q = next((x for x in escolhas_valendo(pl)[1] if x.get("id") == "legenda"), None)
+    r = (q or {}).get("resposta")
+    return True if r == "sem" else False if r == "com" and (q or {}).get("fabrica") == "sem" else None
 
 
 def _opcionais(pl):
@@ -576,14 +587,20 @@ if __name__ == "__main__":
         # conferência automática com problema aberto: não libera (Amanda, 2026-11-12). O Claude resolve cada um;
         # se não tem conserto, explica à pessoa e libera com --mesmo-assim
         _cf = os.path.join(os.path.abspath(sys.argv[1]), "cache", "conferencia.json")
-        if os.path.exists(_cf) and "--mesmo-assim" not in sys.argv:
+        # a conferência e os avisos são do storyboard e do preview: ao liberar as Escolhas ou as Mídias (comentário atendido)
+        # nunca seguram a aba (2026-12-10, IMG_1252: a busca do comentário terminou e a aba Mídias ficou 19 min em "Estou
+        # buscando", presa pela conferência do storyboard de antes)
+        _trab0 = ((json.load(open(os.path.join(os.path.abspath(sys.argv[1]), "painel.json"), encoding="utf-8"))
+                   if os.path.exists(os.path.join(os.path.abspath(sys.argv[1]), "painel.json")) else {}).get("trabalhando") or {}).get("aba")
+        _so_montagem = _trab0 not in ("plano", "midias")
+        if _so_montagem and os.path.exists(_cf) and "--mesmo-assim" not in sys.argv:
             _pb = json.load(open(_cf, encoding="utf-8")).get("problemas") or []
             if _pb:
                 sys.exit(f"PARADO: a conferência automática achou {len(_pb)} problema(s) (cache/conferencia.json). "
                          "Resolver cada um; o que não tiver conserto, explicar à pessoa e liberar com --mesmo-assim.")
         # avisos do storyboard: repetido, técnico ou em excesso = defeito do motor, nunca vai pra ela (Amanda, 2026-11-14)
         _mj = os.path.join(os.path.abspath(sys.argv[1]), "storyboard", "momentos.json")
-        if os.path.exists(_mj) and "--mesmo-assim" not in sys.argv:
+        if _so_montagem and os.path.exists(_mj) and "--mesmo-assim" not in sys.argv:
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
             import regras
             _m = json.load(open(_mj, encoding="utf-8"))

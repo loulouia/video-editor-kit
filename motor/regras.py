@@ -71,6 +71,27 @@ def tirar_inventadas(segs, duracao, fim_folga=0.15, repetidas=6):
     return fica, tirados
 
 
+def sem_repetida_fantasma(words, original, curta=0.25, encosta=0.05):
+    """a palavra que a retranscrição do vídeo cortado escreve duas vezes seguidas (conserto, 2026-12-11, IMG_1242: a
+    legenda dizia "com personalidade personalidade"; a primeira cópia durava 0,18 s e a transcrição do vídeo inteiro
+    tinha a palavra uma vez só): sai a cópia curta demais pra ter sido falada (< curta), colada na outra, quando a
+    transcrição do vídeo inteiro (original) não tem essa palavra repetida seguida. A que fica cobre o tempo das duas.
+    Repetição falada de verdade fica (está também no original). Devolve (words, tiradas)."""
+    def nm(w):
+        return str(w.get("w", "")).strip().lower().strip(",.!?;:")
+    no_original = {nm(a) for a, b in zip(original or [], (original or [])[1:]) if nm(a) and nm(a) == nm(b)}
+    out, tiradas = [], 0
+    for w in words:
+        a = out[-1] if out else None
+        if a is not None and nm(w) and nm(w) == nm(a) and nm(w) not in no_original and \
+                w["s"] - a["e"] <= encosta and min(a["e"] - a["s"], w["e"] - w["s"]) < curta:
+            out[-1] = dict(a if a["e"] - a["s"] >= w["e"] - w["s"] else w, s=min(a["s"], w["s"]), e=max(a["e"], w["e"]))
+            tiradas += 1
+            continue
+        out.append(w)
+    return out, tiradas
+
+
 def e_palavra(t):
     """o que a transcrição diz conta como palavra: tem ao menos uma letra ou um número. Só sai o lixo ("!!", "...", "-").
     Palavra de uma letra ou um número só, com pontuação ("é,", "a.", "1,", "6"), fica (2026-12-09, levado da versão das
@@ -390,6 +411,33 @@ def inicio_pela_voz(db, s, ant_e, antes=0.12, depois=0.35, subida=12.0, fr=0.01)
         if seg[k] > vale + subida and seg[k + 1] > vale + subida and seg[k + 2] > vale + subida:
             t = (k0 + k) * fr
             return round(min(max(t, s - antes), s + depois), 3)
+    return s
+
+
+def inicio_pelo_som(db, s, e, fr=0.01, queda=20.0, subida=12.0):
+    """onde a palavra começa de verdade, olhando o som DENTRO do tempo que a transcrição marcou (Amanda, 2026-12-10, no
+    IMG_1252: o "lindo" marcado 0,3 s antes, ainda no fim de "papel", ia junto com o trecho errado; "cada trecho com seu
+    áudio e sua legenda"). Se no começo do tempo marcado (até 70% dele, no máximo 0,35 s) o som cai fundo (`queda` dB
+    abaixo do pico da palavra) e volta, a palavra começa na volta; senão, fica como marcada. Serve pra decidir de que
+    pedaço do vídeo a palavra é (tirar, mudar de lugar, duplicar); a legenda na tela continua pelo inicio_pela_voz."""
+    if db is None or e - s < 0.15:
+        return s
+    db = np.asarray(db, float)
+    k0, k1 = int(s / fr), min(len(db), int(e / fr))
+    if k1 - k0 < 6:
+        return s
+    seg = db[k0:k1]
+    pico = float(seg.max())
+    lim = min(len(seg) - 3, int(min(0.35, (e - s) * 0.7) / fr))
+    fundo = [k for k in range(lim) if seg[k] < pico - queda]
+    if not fundo:
+        return s
+    kv = max(fundo)                      # o fim do vale (o último ponto fundo antes do limite)
+    vale = float(seg[kv])
+    for k in range(kv + 1, len(seg) - 2):
+        if seg[k] > vale + subida and seg[k + 1] > vale + subida and seg[k + 2] > vale + subida:
+            t = (k0 + k) * fr
+            return round(t, 3) if t < e - 0.08 else s
     return s
 
 

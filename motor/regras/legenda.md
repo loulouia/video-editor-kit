@@ -2,6 +2,12 @@
 
 Vale em todo estilo (é do editor, não do estilo). O que ela escolhe na legenda (fonte, tamanho, lugar, cores, movimento, efeitos, divisão) está em `escolhas.md`.
 
+## Sem legenda (2026-12-11)
+- **O vídeo pode sair sem legenda** ("precisa habilitar a opção de desabilitar legendas, caso o usuário não queira ter nenhuma legenda na edição"), em todo estilo: a pergunta **Legenda** das Escolhas (Com legenda · Sem legenda) e o botão da faixa Legenda no Ajuste fino. Vale **por vídeo e por estilo** ("Por vídeo e por estilo"): o estilo marca qual vem escolhida, o estilo salvo dela guarda a escolha, e o vídeo pode mudar.
+- **Sem legenda, todo texto por cima some junto** ("Somem junto"): legenda, título do começo, palavras em destaque, texto atrás dela, etiquetas e a frase do final preto (a tela preta fica). Efeitos visuais, imagens, sons, zoom, a capa e a legenda do post ficam.
+- **A imagem embaixo do rosto ganha o espaço da legenda** ("Pode crescer"), sempre dentro da área segura e sem cobrir o rosto.
+- **As palavras ficam guardadas:** o editor só deixa de desenhar o texto, igual no vídeo, no celular das Escolhas, na aba Mídias, no storyboard, no Ajuste fino, na conferência e no CapCut. Ligar de novo traz tudo como estava, sem transcrever outra vez.
+
 ## Área segura do Instagram
 - O vídeo sai sempre em pé (9:16). No Instagram ele vai do topo até a barra de baixo e perde um pouco de cada lateral; o "Ver como no Instagram" desenha exatamente essa tela.
 - **Uma área segura só, medida nos prints dela**, pra todos os estilos (pior caso da grade, do Explorar e do direct). **Nenhum estilo muda as margens do texto**; um estilo só pode apertar as margens das mídias.
@@ -16,6 +22,7 @@ Vale em todo estilo (é do editor, não do estilo). O que ela escolhe na legenda
 - **Só ela no recorte:** outra pessoa no quadro não sai recortada junto (no recorte só de um momento isso ainda pode acontecer).
 
 ## A legenda e as imagens
+- **O lugar da legenda num trecho só** (2026-12-11, IMG_1260: "mover as legendas para cima da cabeça nesse trecho do vídeo" → "Só nesse trecho"): ela pede num comentário e o trecho fica com a legenda acima da cabeça (ou embaixo do queixo) só ali; o resto do vídeo segue o "Lugar da legenda" das Escolhas. Vale pro bloco cujo meio cai no trecho, só movido inteiro como na escolha do vídeo, em todo estilo; nos quadros do Cartão do estilo e com efeito atrás dela, fica no lugar de sempre.
 - **A legenda não cobre rosto nem imagem:** vai pro lugar livre mais perto do jeito do momento.
 - Imagem embaixo do rosto e o celular entrando nunca descem até a legenda: diminuem por igual.
 - **Imagem embaixo do rosto = legenda em 1 linha** naquele momento. Nunca resolver com tela inteira.

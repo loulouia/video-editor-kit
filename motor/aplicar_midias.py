@@ -272,8 +272,22 @@ def _sobrepoe(x, a, b):
     return min(x["ate"], b) - max(x["de"], a) > 0.01
 
 
-def unioes_desejadas(D):
-    """{id do 1º: (de, ate, [ids])} das uniões marcadas na aba Mídias (narrado não une)."""
+LASCA_S = 0.25     # momento que virou lasca no corte não conta (regras/storyboard.md, "Sempre o vídeo de agora")
+
+
+def unioes_lasca(D):
+    """ids das uniões que viraram lasca (menos de LASCA_S): uma mídia ou um corte do Ajuste fino ocupou o tempo delas
+    (2026-12-11, IMG_1252: dois "Só você falando" unidos ficaram com 0 s debaixo do vídeo novo de 0:48, e o editor
+    tentava refazer a união e devolver o que havia ali antes, por cima do vídeo dela). Saem sem mexer no vídeo."""
+    out = set()
+    for lid, (a, b, _m) in unioes_desejadas(D, com_lascas=True).items():
+        if b - a < LASCA_S:
+            out.add(lid)
+    return out
+
+
+def unioes_desejadas(D, com_lascas=False):
+    """{id do 1º: (de, ate, [ids])} das uniões marcadas na aba Mídias (narrado não une); a que virou lasca não conta."""
     out = {}
     por = {L.get("id"): L for L in D.get("lugares", [])}
     for L in D.get("lugares", []):
@@ -289,7 +303,8 @@ def unioes_desejadas(D):
                     and not x.get("oculto_por") and not x.get("so_midia") and x["ate"] - x["de"] >= 0.07]
             ate = min([ate] + [x["de"] for x in fora if de + 0.05 < x["de"] < ate])
             de = max([de] + [x["ate"] for x in fora if de < x["ate"] < ate - 0.05])
-            out[L["id"]] = (round(de, 3), round(ate, 3), list(u))
+            if com_lascas or ate - de >= LASCA_S:
+                out[L["id"]] = (round(de, 3), round(ate, 3), list(u))
     return out
 
 
@@ -301,6 +316,9 @@ def aplicar_unioes(P, E, D):
     quer = unioes_desejadas(D)
     reg = E.setdefault("unioes", {})
     tempo = lambda t: f"{int(t // 60)}:{int(t % 60):02d}"
+    for lid in unioes_lasca(D) & set(reg):      # a união que virou lasca: o registro sai, o vídeo de agora fica como está
+        del reg[lid]
+        feitos.append("uma união que ficou sem tempo saiu (o vídeo fica como está)")
     # 1) separar: união guardada que ela desfez (ou mudou) volta ao que era
     for lid in list(reg):
         r = reg[lid]
@@ -362,7 +380,8 @@ def aplicar_unioes(P, E, D):
 
 
 def unioes_pendentes(P, E, D):
-    reg = E.get("unioes") or {}
+    lasca = unioes_lasca(D)
+    reg = {k: v for k, v in (E.get("unioes") or {}).items() if k not in lasca}
     quer = unioes_desejadas(D)
     out = [f"{int(a // 60)}:{int(a % 60):02d}: unir {len(m)} momentos" for lid, (a, b, m) in quer.items()
            if lid not in reg or (reg[lid]["de"], reg[lid]["ate"], reg[lid]["membros"]) != (a, b, m)]

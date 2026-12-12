@@ -5,12 +5,14 @@
    corte o cartão desce e some, um quadro antes do corte.
    Na foto do perfil vai a foto que ela carregou na fileira (campo foto); sem foto, é ela mesma, falando ao vivo (o
    recorte dela do próprio quadro, com o rosto no meio, quadro a quadro), nunca um bonequinho. O cartão fica entre o queixo e a legenda de verdade (que continua
-   no quadro); sem espaço ali, embaixo da legenda; e encolhe pra caber, nunca no rosto.
+   no quadro); sem espaço ali, embaixo da legenda; e encolhe pra caber, nunca no rosto. Com o lugar "Acima da cabeça"
+   (campo lugar), o cartão fica entre a área segura de cima e o topo da cabeça dela.
    O motor entrega pronto, dentro da caixa do efeito (a tela inteira), o vídeo dela ("original"), ela recortada ("voce"),
    p._legenda (onde a legenda fica) e p._rosto (o queixo e a foto). Sons: chega, toque,
    seguindo e linha (nesta pasta; o motor põe no vídeo pelo EFEITOS_SONS, só pela duração do quadro, então o toque cai
    num tempo fixo do começo).
-   params: texto (o @ dela), linha (o texto embaixo do @; vazio = nenhum), foto (o endereço da foto do perfil; "" = ela
+   params: texto (o @ dela), linha (o texto embaixo do @; vazio = nenhum), lugar ("Embaixo do queixo", o de fábrica,
+   ou "Acima da cabeça"), foto (o endereço da foto do perfil; "" = ela
    ao vivo), fonte (o motor manda _familia e _peso), fundo
    (o cartão; a letra clara ou escura sai sozinha pela cor), destaque (o botão Seguir e o fundo da foto; de fábrica o
    destaque do vídeo), sons. Só tweens na `tl`.
@@ -28,6 +30,7 @@
   var LEG_MEIA = 1.25;           // a meia-altura da legenda, em tamanhos de letra (até duas linhas)
   var VAO = 20;                  // px entre o cartão e a legenda (e entre o cartão e o queixo)
   var BASE = 0.892;              // fração da tela: a área segura de baixo
+  var TOPO_SEGURO = 0.12;        // fração da tela: a área segura de cima (o cartão "Acima da cabeça" nunca sobe dela)
   var MENOR = 0.7;               // o cartão encolhe até isso pra caber entre o queixo e a legenda
   var CHEGA = 0.1;               // s depois do começo do quadro: o cartão começa a subir
   var SOBE = 0.32;               // s: a subida do cartão
@@ -90,6 +93,18 @@ window.EFEITOS["botao-seguir"] = function (el, p, inicio, duracao, tl) {
     else {
       esc = Math.max(MENOR, Math.min(1, (legTopo - queixo - 2 * VAO) / CARTAO.alt));
       topo = legTopo - VAO - CARTAO.alt * esc;
+    }
+  }
+  // "Acima da cabeça" (Amanda, 2026-12-11: "mover o efeito para o topo, acima da cabeça"): o cartão fica entre a área
+  // segura de cima e o topo da cabeça dela (o mais alto do quadro), encolhendo pra caber; sem espaço nem encolhido, fica
+  // no lugar de fábrica, embaixo do queixo
+  if (p.lugar === "Acima da cabeça") {
+    var topos = rs.map(function (x) { return (x[2] - x[4]) * H; });
+    if (p._cabeca > 0) topos.push(p._cabeca * H);
+    var cabeca = topos.length ? Math.min.apply(null, topos) : 0.3 * H, livre = cabeca - VAO - TOPO_SEGURO * H;
+    if (livre >= CARTAO.alt * MENOR) {
+      esc = Math.min(1, livre / CARTAO.alt);
+      topo = cabeca - VAO - CARTAO.alt * esc;
     }
   }
   var x0 = MEIO_X - CARTAO.larg / 2;

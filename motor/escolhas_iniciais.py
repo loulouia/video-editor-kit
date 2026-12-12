@@ -65,7 +65,12 @@ def perguntas_estilo(p, Sp, filtro, multi=True):
         qs.append(q)
     # estilo da legenda: a lista única do editor, igual em todo estilo (config.LEGENDA_OPCOES; Amanda, 2026-12-05: "Uma
     # lista só"), onde recursos.legenda = "opcional"; grava projeto.json -> "legenda_estilo"
-    from config import pergunta_legenda
+    # Legenda: Com legenda · Sem legenda, em todo estilo, marcada pelo estilo (2026-12-11; config.pergunta_sem_legenda)
+    from config import pergunta_legenda, pergunta_sem_legenda
+    q = pergunta_sem_legenda(Sp)
+    if multi:
+        q["padrao"] = p
+    qs.append(q)
     q = pergunta_legenda(Sp)
     if q:
         if multi:

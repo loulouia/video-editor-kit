@@ -129,6 +129,9 @@ elif cmd == "ler":
         _td = vis["titulo_peso_delta"] or 0
         print(f"- Título do começo: {round((vis['titulo_escala'] or 1) * 100)}% do tamanho do estilo · grossura só do título: "
               + ("a do estilo" if not _td else f"{_td:+d}"))
+        if vis.get("sem_legenda"):    # Sem legenda (2026-12-11): o título do começo e o estilo da legenda não valem
+            print("- Legenda: SEM LEGENDA (o vídeo sai sem legenda, título do começo, palavras grandes e texto atrás; "
+                  "as legendas do plano continuam sendo feitas e ficam guardadas pra ela ligar de novo)")
         _dl = vis.get("legenda_desloca") or 0
         print(f"- Lugar da legenda: {'acima da cabeça' if vis.get('legenda_lugar') == 'acima' else 'embaixo do queixo'}"
               + (f" · {abs(round(_dl * 100))}% mais pra {'cima' if _dl < 0 else 'baixo'}" if _dl else ""))
@@ -155,7 +158,7 @@ elif cmd == "ler":
                       "fonte_peso_delta": "grossura da fonte", "fonte_italico": "itálico", "fonte_caixa": "maiúsculas e minúsculas",
                       "bordas": "cantos das fotos", "sem_estilo": "sem estilo", "glow": "glow", "legenda_estilo": "estilo da legenda",
                       "zooms_dinamicos": "zooms", "sem_zoom": "zooms",
-                      "legenda_lugar": "lugar da legenda", "legenda_desloca": "lugar da legenda"}
+                      "legenda_lugar": "lugar da legenda", "legenda_desloca": "lugar da legenda", "sem_legenda": "com ou sem legenda"}
             _vz = lambda x: None if x is None or x == "" or x == {} or (type(x) in (int, float) and x == 0) else x
             _mud = sorted({_nomes.get(k, k) for k, v in vis.items() if _vz(v) != _vz(pjd.get(k))})
             print(f"⚠️  ESCOLHAS NOVAS desde a última montagem: {', '.join(_mud)} (CORES/FONTE/MOVIMENTO NOVOS). Rodar "

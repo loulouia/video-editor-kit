@@ -45,9 +45,12 @@ def legendas_faltando(pd):
     if not q or pl.get("legado"):
         return []
     tem = {x.get("padrao") for x in qs if x.get("id") == "legenda_estilo"}
+    tem_sem = {x.get("padrao") for x in qs if x.get("id") == "legenda"}       # Com legenda · Sem legenda (2026-12-11)
     out = []
     for o in q.get("opcoes") or []:
         S = _ler(os.path.join(RAIZ, "padroes", o.get("id") or "", "padrao.json"), {}) or {}
+        if o.get("id") and o["id"] not in tem_sem:
+            out.append(dict(__import__("config").pergunta_sem_legenda(S), padrao=o["id"]))
         q_ = __import__("config").pergunta_legenda(S)       # a lista única (config.LEGENDA_OPCOES)
         if q_ and o["id"] not in tem:
             out.append(dict(q_, padrao=o["id"]))
