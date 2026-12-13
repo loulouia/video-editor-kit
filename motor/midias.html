@@ -166,6 +166,7 @@ body.narrado .pv .lg{font-weight:500;text-transform:none;letter-spacing:-.01em}b
 .op.mais:hover{border-color:#141414}
 .mais-x{width:46px;height:46px;border-radius:50%;background:#141414;color:#fff;font-size:28px;line-height:44px;font-weight:300}
 .op.mais.enviando{pointer-events:none;opacity:.7}
+.mais-p{font-size:22px}
 .op.voce .thumb{background:var(--bg3);border-bottom:1px dashed var(--border);color:var(--txt2);font-weight:500;text-align:center;padding:16px}
 .meta{padding:8px 10px;display:flex;flex-direction:column;gap:2px}
 .meta .t{font-weight:500;line-height:1.3}
@@ -369,7 +370,10 @@ function desenhar() {
       <div class="opcoes">${(l.opcoes || []).map((o, j) => opcao(o, i, j, ordemDe(l, j), escolhasDe(l).length)).join('')}
         <div class="op mais" onclick="mandar(${i}, this)" title="mandar uma foto ou um vídeo seu pra este momento">
           <div class="thumb"><span class="mais-x">+</span><span class="mais-t">Mandar foto ou vídeo seu</span></div>
-          <div class="meta"><span class="t">Do seu computador</span><span class="f">entra já escolhido neste momento</span></div></div></div>
+          <div class="meta"><span class="t">Do seu computador</span><span class="f">entra já escolhido e fica guardado na sua pasta</span></div></div>
+        <div class="op mais" onclick="minhaPasta(${i})" title="usar uma foto ou um vídeo que você já mandou antes">
+          <div class="thumb"><span class="mais-x mais-p">▦</span><span class="mais-t">Ver meus arquivos</span></div>
+          <div class="meta"><span class="t">Da pasta da sua marca</span><span class="f">o que você já mandou em outros vídeos</span></div></div></div>
     </section>`).join('');
   document.querySelectorAll('.op').forEach(op => {   // passar o mouse numa opção mostra ela na prévia do lugar
     const sec = op.closest('section'); if (!sec || !sec.querySelector('.prev')) return;
@@ -1047,6 +1051,31 @@ function mandar(i, card) {
   };
   inp.click();
 }
+// "Ver meus arquivos" (Amanda, 2026-12-12): a pasta da marca, na tela inteira (na página de cima, como o player); o
+// arquivo escolhido entra neste momento pelo mesmo caminho do "+" e já fica escolhido
+function janelaDeCima() {
+  return new Promise(ok => {
+    if (!EMBED || parent === window) return ok(window.MeusArquivos);
+    try {
+      if (parent.MeusArquivos) return ok(parent.MeusArquivos);
+      const sc = parent.document.createElement('script'); sc.src = '/meus-arquivos.js';
+      sc.onload = () => ok(parent.MeusArquivos || window.MeusArquivos); sc.onerror = () => ok(window.MeusArquivos);
+      parent.document.head.appendChild(sc);
+    } catch (e) { ok(window.MeusArquivos); }
+  });
+}
+async function minhaPasta(i) {
+  const l = D.lugares[i], MA = await janelaDeCima(); if (!MA) return;
+  MA.abrir(slug, {titulo: l.de != null ? `${mmss(l.de)} – ${mmss(l.ate)}` : l.tempo, usar: async it => {
+    const r = await MA.enviar(`/api/projeto/${slug}/midias/${encodeURIComponent(D.lugares[i].id)}/arquivo`, it);
+    if (!r.ok) { aviso(r.error || 'não consegui usar esse arquivo'); return false; }
+    D = await fetch(`/api/projeto/${slug}/midias`, {cache: 'no-store'}).then(r => r.json());
+    try { versao = (await fetch(`/api/projeto/${slug}/midias/versao`, {cache: 'no-store'}).then(r => r.json())).versao; } catch (e) {}
+    desenhar(); aviso('arquivo da sua pasta escolhido');
+    if (EMBED) parent.postMessage('midias-mudou', '*');
+    return true;
+  }});
+}
 async function ver(i, j) {
   const l = D.lugares[i], pl = await playerDeCima();
   // "Escolher este" só escolhe (nunca desmarca): pra trocar, ela escolhe outro
@@ -1062,6 +1091,7 @@ carregar();
 </script>
 <script src="/player.js"></script>
 <script src="/janela.js"></script>
+<script src="/meus-arquivos.js"></script>
 <script src="/ditado.js"></script>
 </body>
 </html>

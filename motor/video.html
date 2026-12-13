@@ -3987,6 +3987,7 @@ function camposEfeito(m, at) {
       return `<div class="ef-l" title="${escE(c.dica || '')}"><span>${esc(c.rotulo)}</span><div class="ef-img">${v
         ? `<i class="mini" style="background-image:url('/composicao/${slug}/assets/efeitos/imagens/${esc(v)}')"></i>` : ''}
         <label>${v ? 'Trocar imagem' : 'Carregar imagem'}<input type="file" accept="image/*" onchange="carregarImagemEf(${m.n},'${esc(at.id)}','${c.chave}',this)"></label>
+        <label onclick="imagemEfDaPasta(${m.n},'${esc(at.id)}','${c.chave}')">Meus arquivos</label>
         ${v ? `<a class="ef-sem" onclick="mudarCampoEf(${m.n},'${c.chave}','')">tirar</a>` : `<small>${esc(c.dica || '')}</small>`}</div></div>`; }
     if (c.tipo === 'fonte') return `<div class="ef-l"><span>${esc(c.rotulo)}</span><div class="ef-ops fonte">${(E.fontes || []).map(([v, nome, u]) =>
       `<button class="${v === pr[c.chave] ? 'on' : ''}" title="${escE(nome)}" onclick="mudarCampoEf(${m.n},'${c.chave}','${esc(v)}')"
@@ -4054,10 +4055,20 @@ async function carregarImagemEf(n, id, chave, inp) {
   const f = inp.files && inp.files[0]; if (!f) return;
   toast('carregando a imagem…');
   try {
-    const r = await fetch(`/api/projeto/${slug}/efeito-imagem`, {method: 'POST', headers: {'X-Efeito': id, 'X-Campo': chave}, body: f}).then(x => x.json());
+    const r = await fetch(`/api/projeto/${slug}/efeito-imagem`, {method: 'POST', headers: {'X-Efeito': id, 'X-Campo': chave, 'X-Nome': encodeURIComponent(f.name)}, body: f}).then(x => x.json());
     if (!r.arquivo) { toast(r.error || 'não consegui carregar a imagem'); return; }
     await mudarCampoEf(n, chave, r.arquivo);
   } catch (e) { toast('não consegui carregar a imagem: tente de novo'); }
+}
+// a foto do efeito tirada da pasta da marca (a foto de perfil, 2026-12-12): só as fotos, pelo mesmo caminho do "Carregar imagem"
+function imagemEfDaPasta(n, id, chave) {
+  if (!window.MeusArquivos) return;
+  MeusArquivos.abrir(slug, {so: 'imagem', usar: async it => {
+    const r = await MeusArquivos.enviar(`/api/projeto/${slug}/efeito-imagem`, it, {'X-Efeito': id, 'X-Campo': chave});
+    if (!r.arquivo) { toast(r.error || 'não consegui usar essa imagem'); return false; }
+    await mudarCampoEf(n, chave, r.arquivo);
+    return true;
+  }});
 }
 function mudarCampoEf(n, chave, valor) {
   const m = mSB(n), at = efAtual(m, V.painel.storyboard || {});
@@ -6112,7 +6123,7 @@ function ajInspVazio(el, S) {
   el.innerHTML = `<div class="rot">Espaço sem imagem · ${fmt(S.de)} – ${fmt(S.ate)}</div><div class="tt">${cur && (cur.link || cur.arquivo) ? 'Uma imagem nova neste espaço' : 'Aqui fica só você falando'}</div>
     <p class="tm">${ajTemImg(AJ.trechos.find(x => x.i === S.i) || {midias: []}) ? 'Sobrou quando você encurtou a imagem.' : 'É o pedaço entre os seus cortes.'} Pra pôr outra foto ou vídeo aqui, escolha o jeito e a mídia: aparece na hora no vídeo e vira um momento próprio no Salvar e refazer.</p>
     <div class="rot">Jeito de mostrar</div><div class="aj-pills">${jt}</div>
-    <div class="rot">Pôr uma foto ou vídeo</div><div class="aj-ops">${cur && cur.arquivo ? `<button class="nova" style="background-image:url('${cur.thumb || ''}')"><span>a sua</span></button>` : ''}<button class="mais" onclick="ajMandarVazio()">+ Mandar foto ou vídeo seu</button></div>
+    <div class="rot">Pôr uma foto ou vídeo</div><div class="aj-ops">${cur && cur.arquivo ? `<button class="nova" style="background-image:url('${cur.thumb || ''}')"><span>a sua</span></button>` : ''}<button class="mais" onclick="ajMandarVazio()">+ Mandar foto ou vídeo seu</button><button class="mais" onclick="ajMinhaPasta(null)">Ver meus arquivos</button></div>
     <div class="aj-todas">${grupos}</div>
     ${cur ? ajTag((cur.titulo || 'mídia nova') + (cur.inicio_dela != null ? ' · a partir de ' + fmt(cur.inicio_dela) : '') + ' · ' + (((AJ.estilos.find(e => e.codigo === cur.layout) || {}).nome) || ''), `ajTirar('momento_novo',{de:${S.de}})`) : ''}`;
 }
@@ -6193,7 +6204,7 @@ function ajInspetor() {
         <p class="tm">Pra trocar as fotos ou a animação deste momento, volte na aba Mídias: ela abre já neste momento. Quando você enviar as escolhas de novo, eu refaço o vídeo com elas.</p>
         <button class="aj-ir-midias" onclick="ajIrMidias('${t.lugar || ''}')">Trocar na aba Mídias →</button></div>` : ''}
       ${t.animacao || (t.selecionadas || []).length > 1 ? '' : `<div class="rot">${t.opcoes.length ? 'Trocar por outra' : (t.midias.length ? 'Trocar a imagem' : 'Pôr uma foto ou vídeo')}</div>
-      <div class="aj-ops">${t.escolha == null && t.atual && !rM ? `<button class="atual" style="background-image:url('${t.atual.thumb || ''}')" title="${esc(t.atual.titulo)}"><span>atual</span></button>` : ''}${ops}${rM && rM.de_lugar ? `<button class="nova" style="background-image:url('${rM.thumb || ''}')" title="${esc(rM.titulo || '')} · clique pra desmarcar" onclick="ajDesmarcar(${t.i})"><span>escolhida</span></button>` : ''}${ajUlt('midia_sua', {i: t.i}) ? `<button class="nova" style="background-image:url('/projeto/${slug}/${ajUlt('midia_sua', {i: t.i}).thumb}')" title="clique pra desmarcar" onclick="ajSuaClique(${t.i})"><span>a sua</span></button>` : rM && rM.sua ? `<button style="background-image:url('/projeto/${slug}/${rM.sua.thumb}')" title="voltar pra sua foto ou vídeo" onclick="ajVoltarSua(${t.i})"><span>a sua</span></button>` : ''}<button class="mais" onclick="ajMandar(${t.i})">+ Mandar foto ou vídeo seu</button>${t.lugar && ajOutrasMidias(t).length ? `<button class="mais" onclick="ajVerTodas(${t.i})">${AJtodas === t.i ? 'Fechar as mídias' : 'Escolher da aba Mídias'}</button>` : ''}</div>
+      <div class="aj-ops">${t.escolha == null && t.atual && !rM ? `<button class="atual" style="background-image:url('${t.atual.thumb || ''}')" title="${esc(t.atual.titulo)}"><span>atual</span></button>` : ''}${ops}${rM && rM.de_lugar ? `<button class="nova" style="background-image:url('${rM.thumb || ''}')" title="${esc(rM.titulo || '')} · clique pra desmarcar" onclick="ajDesmarcar(${t.i})"><span>escolhida</span></button>` : ''}${ajUlt('midia_sua', {i: t.i}) ? `<button class="nova" style="background-image:url('/projeto/${slug}/${ajUlt('midia_sua', {i: t.i}).thumb}')" title="clique pra desmarcar" onclick="ajSuaClique(${t.i})"><span>a sua</span></button>` : rM && rM.sua ? `<button style="background-image:url('/projeto/${slug}/${rM.sua.thumb}')" title="voltar pra sua foto ou vídeo" onclick="ajVoltarSua(${t.i})"><span>a sua</span></button>` : ''}<button class="mais" onclick="ajMandar(${t.i})">+ Mandar foto ou vídeo seu</button><button class="mais" onclick="ajMinhaPasta(${t.i})">Ver meus arquivos</button>${t.lugar && ajOutrasMidias(t).length ? `<button class="mais" onclick="ajVerTodas(${t.i})">${AJtodas === t.i ? 'Fechar as mídias' : 'Escolher da aba Mídias'}</button>` : ''}</div>
       ${AJtodas === t.i ? ajTodas(t, rM) : ''}
       ${t.opcoes.length ? '' : `<p class="tm" style="margin-top:6px">Pra eu buscar opções na internet pra este momento, deixe um comentário pro Claude.</p>`}`}
       ${m && !m.video && !semImg && !(t.animacao || (t.selecionadas || []).length > 1) ? (() => {
@@ -6379,12 +6390,28 @@ async function ajMandar(i) {
     const r = await fetch(`/api/projeto/${slug}/ajuste/arquivo`, {method: 'POST', headers: {'X-Nome': encodeURIComponent(f.name)}, body: f})
       .then(x => x.json()).catch(() => ({error: 'sem conexão'}));
     if (r.error) { avisar('Não consegui usar esse arquivo', {texto: r.error}); return; }
-    AJ.rascunho = (AJ.rascunho || []).filter(x => ajChave(x) !== ajChave({tipo: 'midia_sua', i}) && ajChave(x) !== ajChave({tipo: 'midia', i}))     // vale a última: a sua
-      .concat([{tipo: 'midia_sua', i, arquivo: r.arquivo, thumb: r.thumb, video: r.video}]);
-    ajJeitoComImg(i, true);      // num momento em "só você falando", a imagem aparece (2026-11-26)
-    await ajGravar(); ajDesenhar(); toast('mudança guardada · entra no vídeo no Salvar e refazer');
+    await ajUsarSua(i, r);
   };
   inp.click();
+}
+async function ajUsarSua(i, r) {
+  AJ.rascunho = (AJ.rascunho || []).filter(x => ajChave(x) !== ajChave({tipo: 'midia_sua', i}) && ajChave(x) !== ajChave({tipo: 'midia', i}))     // vale a última: a sua
+    .concat([{tipo: 'midia_sua', i, arquivo: r.arquivo, thumb: r.thumb, video: r.video}]);
+  ajJeitoComImg(i, true);      // num momento em "só você falando", a imagem aparece (2026-11-26)
+  await ajGravar(); ajDesenhar(); toast('mudança guardada · entra no vídeo no Salvar e refazer');
+}
+// "Ver meus arquivos" (Amanda, 2026-12-12): a pasta da marca; o escolhido entra pelo mesmo caminho do "+" (i = o momento;
+// null = o espaço sem imagem selecionado)
+async function ajMinhaPasta(i) {
+  if (!(await ajPodeMexer()) || !window.MeusArquivos) return;
+  const S = AJsel;
+  MeusArquivos.abrir(slug, {titulo: i == null && S ? `${fmt(S.de)} – ${fmt(S.ate)}` : '', usar: async it => {
+    const r = await MeusArquivos.enviar(`/api/projeto/${slug}/ajuste/arquivo`, it);
+    if (r.error) { avisar('Não consegui usar esse arquivo', {texto: r.error}); return false; }
+    if (i == null) ajVazioPor({arquivo: r.arquivo, thumb: `/projeto/${slug}/${r.thumb}`, video: r.video, titulo: 'a sua'});
+    else await ajUsarSua(i, r);
+    return true;
+  }});
 }
 // as partes de uma legenda (o texto corrigido, se houver) e a palavra grande dela, pro painel do bloco juntado
 function ajParteLeg(x) {
@@ -6851,6 +6878,7 @@ if (slug) carregar(true);
 </script>
 <script src="/player.js"></script>
 <script src="/janela.js"></script>
+<script src="/meus-arquivos.js"></script>
 <script src="/ditado.js"></script>
 </body>
 </html>

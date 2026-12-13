@@ -106,7 +106,10 @@ def _do_arquivo(link, ini, fim, destino):
 
 def _h264(f):
     """o vídeo baixado no formato que todo computador toca na montagem (2026-12-08: o TikTok só tem 1080p em H.265, que o
-    Chrome do Windows e do Linux nem sempre abre): o que não for H.264 é convertido, no mesmo arquivo."""
+    Chrome do Windows e do Linux nem sempre abre): o que não for H.264 é convertido, no mesmo arquivo.
+    Conversão que falha ou passa do tempo nunca deixa o arquivo pela metade (2026-12-12: um vídeo do YouTube de 21 min no
+    IMG_1247 passou dos 15 min e deixou 1,5 GB quebrados no projeto). Com o tempo estourado, o original fica quando todo
+    computador já toca ele (VP9, AV1); senão volta o motivo."""
     try:
         c = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name", "-of", "csv=p=0", f],
                            capture_output=True, text=True, timeout=30).stdout.strip()
@@ -114,12 +117,22 @@ def _h264(f):
         return ""
     if not c or c == "h264":
         return ""
-    r = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", f, "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
-                        "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", f + ".parte.mp4"],
-                       capture_output=True, text=True, timeout=900)
-    if r.returncode or not os.path.exists(f + ".parte.mp4"):
-        return (r.stderr or "não consegui converter").strip().splitlines()[-1][:160]
-    os.replace(f + ".parte.mp4", f)
+    parte = f + ".parte.mp4"
+    try:
+        r = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", f, "-c:v", "libx264", "-preset", "veryfast", "-crf", "16",
+                            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", parte],
+                           capture_output=True, text=True, timeout=900)
+    except subprocess.TimeoutExpired:          # (o ffmpeg já foi encerrado: o arquivo pela metade pode sair)
+        r = None
+    if r is None or r.returncode or not os.path.exists(parte):
+        try:
+            os.remove(parte)
+        except OSError:
+            pass
+        if r is None:
+            return "" if c in ("vp9", "av1") else "o vídeo é longo demais pra converter a tempo (passou de 15 min)"
+        return ((r.stderr or "").strip().splitlines() or ["não consegui converter"])[-1][:160]
+    os.replace(parte, f)
     return ""
 
 

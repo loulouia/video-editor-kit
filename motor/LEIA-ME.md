@@ -145,7 +145,7 @@ B=brutos/<nome-do-bruto>.<ext>   # o bruto é lido de brutos/ (modo Drive: depoi
 
 | Comando | Faz |
 |---|---|
-| `$PY motor/config.py --instalar-ffmpeg` (`--destino <pasta>`, `--forcar`) | instala o ffmpeg e o ffprobe (fonte oficial, SHA256 conferido) em `~/.local/bin`; já instalado, só diz onde está |
+| `$PY motor/config.py --instalar-ffmpeg` (`--destino <pasta>`, `--forcar`) | instala o ffmpeg e o ffprobe do editor (fonte oficial, SHA256 conferido) em `~/.local/bin`; no Mac e no Windows numa versão só (`config.FFMPEG_VERSAO`, a 9.0.2), usada antes de qualquer outro ffmpeg do computador; já instalado nessa versão, só diz onde está |
 | `$PY motor/pedidos.py $PJ ver` | os pedidos da página esperando a confirmação no chat e o que ela já fez em cada etapa (rodar sempre que ela clica num botão do chat) |
 | `$PY motor/pedido_melhoria.py "o pedido nas palavras dela" [--video <slug>] [--porque "…"]` | solicitação de melhoria pro time LOULOU Studios (pasta de cliente, quando o editor ainda não faz o que ela pediu): grava `solicitacao-de-melhoria-<data>.txt` em Downloads e imprime a mensagem pra ela colar na aba Ajuda do GEMZ |
 | `$PY motor/pedidos.py $PJ comecar\|atender\|cancelar <id> [--ela-pediu]` (cancelar só com o pedido dela) | o Claude começou / terminou / parou pelo chat (cancelar volta a etapa a como estava antes do clique); `pedidos.py todos` = vídeos com pedido esperando |

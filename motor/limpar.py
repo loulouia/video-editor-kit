@@ -10,6 +10,8 @@ O que sai:
   - vídeo já entregue: o recorte com todo mundo (cache/subject_todos.webm) e os pedaços (cache/segmentos). O recorte só
     dela (cache/subject.webm, ~60 MB num vídeo de 3 min) fica: refazê-lo leva ~20 min no Ajuste fino e no CapCut;
   - o projeto do CapCut (entrega/*-capcut.zip, ~500 MB) um dia depois de pronto: ele é preparado de novo no botão;
+  - os arquivos pela metade que uma conversão ou um download deixou nas pastas de vídeo do projeto (*.parte, *.parte.mp4),
+    parados há mais de 1 hora (2026-12-12: 1,8 GB quebrados no IMG_1247 e no IMG_1256);
   - os efeitos atrás dela (camada "atras", 2026-12-04): o arquivo de trabalho que sobrou (efeito_*.mov, 10 a 23 MB, e a
     pasta de desenho comp_*) e, com mais de 2 dias, o efeito pronto que o vídeo não usa (as prévias de escolhas que ela
     trocou; o motor faz de novo se ela voltar a elas). O recorte dela de cada quadro (recorte_*.webm) fica: é caro;
@@ -25,6 +27,22 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 DIAS = 2
 ZIP_HORAS = 24      # o .zip do CapCut fica um dia (dá tempo de baixar de novo) e depois sai
+
+
+def pedacos_pela_metade(pd, agora=None):
+    """os arquivos pela metade que uma conversão ou um download do motor deixou nas pastas de vídeo do projeto
+    (composicao/assets e assets/img: "<arquivo>.parte" e "<arquivo>.parte.<ext>"), parados há mais de 1 hora (o que está
+    sendo escrito agora fica). 2026-12-12: 1,8 GB quebrados no IMG_1247 e no IMG_1256 que nenhuma limpeza tirava."""
+    limite = (agora or time.time()) - 3600
+    achados = []
+    for pasta in (os.path.join(pd, "composicao", "assets"), os.path.join(pd, "composicao", "assets", "img")):
+        for f in glob.glob(os.path.join(pasta, "*.parte")) + glob.glob(os.path.join(pasta, "*.parte.*")):
+            try:
+                if os.path.isfile(f) and os.path.getmtime(f) < limite:
+                    achados.append(f)
+            except OSError:
+                pass
+    return achados
 
 
 def tamanho(p):
@@ -141,6 +159,7 @@ def alvos():
             except Exception:
                 _vivas = None
             out += _ev.recortes_velhos(ea, marca, _vivas)
+        out += pedacos_pela_metade(pd)
         for f in glob.glob(os.path.join(pd, "entrega", "*-capcut.zip")) + glob.glob(os.path.join(pd, "entrega", "*-capcut.zip.parte")):
             if os.path.getmtime(f) < time.time() - ZIP_HORAS * 3600:
                 out.append(f)

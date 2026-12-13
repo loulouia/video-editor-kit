@@ -97,6 +97,13 @@ def garantir_path():
     novas = [d for d in pastas_ferramentas() if os.path.isdir(d) and d not in atual]
     if novas:
         os.environ["PATH"] = os.pathsep.join(atual + novas)   # no fim: o que a pessoa já tinha vem antes
+    # o ffmpeg do editor (a versão fixa, FFMPEG_VERSAO) vem antes de qualquer outro que ela tenha no Mac ou no Windows
+    # (do Homebrew, de outro programa): esse outro pode ser a 9.1, que trava, ou um antigo sem o que o editor usa
+    if platform.system() in ("Darwin", "Windows"):
+        b = pastas_ferramentas()[0]
+        if os.path.isfile(os.path.join(b, "ffmpeg" + (".exe" if IS_WINDOWS else ""))):
+            resto = [d for d in os.environ.get("PATH", "").split(os.pathsep) if d and os.path.normcase(d) != os.path.normcase(b)]
+            os.environ["PATH"] = os.pathsep.join([b] + resto)
 
 
 def _baixar(url, destino, tempo=600):
@@ -132,32 +139,56 @@ def _sha_de(texto, nome=None):
     return None
 
 
-def fontes_ffmpeg(sistema=None, maquina=None):
-    """de onde baixar, em ordem (cada fonte publica o SHA256 de cada arquivo): lista de
-    {"nome", "arquivos": [(url, url_do_sha, nome_no_sha)]}. Sem fonte pro sistema → lista vazia."""
+# UMA VERSÃO SÓ DO FFMPEG NO MAC E NO WINDOWS (2026-12-12, Amanda: "Sim, fixar no Mac"): a 9.1 tem um defeito (juntar
+# um silêncio gerado com outro som numa entrada à parte e gravar em AAC nunca termina; achado no robô do Windows e
+# conferido no ffmpeg do Mac do martin-riedl e do Homebrew), e a "master" do Windows mudou a transparência (contorno
+# claro no vídeo pro CapCut). Fica a 9.0.2, a que roda no Mac da autora. Cada arquivo com a impressão (SHA256) escrita
+# aqui: o arquivo de uma versão nunca muda, então nada depende de uma lista baixada na hora.
+FFMPEG_VERSAO = "9.0.2"
+_MR = "https://ffmpeg.martin-riedl.de/download/macos/"
+FFMPEG_MAC = {     # (pasta da versão, SHA256 do ffmpeg.zip, SHA256 do ffprobe.zip), de ffmpeg.martin-riedl.de
+    "arm64": ("arm64/1789931890_9.0.2/", "c8ed4c4e6978a03c485edbfe4e0a5dc2380f8a30bba5150531b31b094492d924",
+              "fcbe839537485eaee7a7a8bc5cbc0f90d53617e80943e8a5b2e31cb851197ea6"),
+    "amd64": ("amd64/1789931006_9.0.2/", "7c6b4125b191cbf773832dc51f424cf2b6bb7da43007d1e066f95909e47cacd4",
+              "2322438ed2f6319a691291b247d09c69dcaa3a982460d1f269a7e1af335cfdfd")}
+FFMPEG_WINDOWS = ("ffmpeg-9.0.2-essentials_build.zip", "60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba")
+
+
+def _versao_do_ffmpeg(f):
+    """a 1ª linha do `ffmpeg -version` desse arquivo ("" se ele não existe ou não roda)."""
+    import subprocess
+    try:
+        return subprocess.run([f, "-hide_banner", "-version"], capture_output=True, timeout=30).stdout[:200].decode("ascii", "replace")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def ffmpeg_do_editor(pasta=None):
+    """o ffmpeg do editor nesta pasta (de fábrica ~/.local/bin) é a versão fixa, com o ffprobe junto?"""
     import re
+    pasta = pasta or pastas_ferramentas()[0]
+    exe = ".exe" if IS_WINDOWS else ""
+    return bool(re.search(r"version n?" + re.escape(FFMPEG_VERSAO) + r"(?![0-9])", _versao_do_ffmpeg(os.path.join(pasta, "ffmpeg" + exe)))) \
+        and os.path.isfile(os.path.join(pasta, "ffprobe" + exe))
+
+
+def fontes_ffmpeg(sistema=None, maquina=None):
+    """de onde baixar, em ordem: lista de {"nome", "arquivos": [(url, sha, nome_no_sha)]}, com `sha` = "sha256:<código>"
+    (a impressão escrita aqui, Mac e Windows) ou o endereço da lista publicada pela fonte. Sem fonte → lista vazia."""
     sistema = sistema or platform.system()
     maquina = (maquina or platform.machine()).lower()
     fs = []
     if sistema == "Darwin":
         arq = "arm64" if maquina in ("arm64", "aarch64") else "amd64"
-        def mac():
-            base = "https://ffmpeg.martin-riedl.de"
-            html = _texto(base + "/")
-            # versão estável (pasta "<número>_<versão>", não a de testes "N-…"), a mais nova primeiro
-            links = re.findall(r'href="(/download/macos/%s/\d+_\d+(?:\.\d+)*/(?:ffmpeg|ffprobe)\.zip)"' % arq, html)
-            ff = next((l for l in links if l.endswith("/ffmpeg.zip")), None)
-            fp = next((l for l in links if l.endswith("/ffprobe.zip") and ff and l.rsplit("/", 1)[0] == ff.rsplit("/", 1)[0]), None)
-            if not (ff and fp):
-                raise RuntimeError("não achei a versão estável no site")
-            return [(base + ff, base + ff + ".sha256", None), (base + fp, base + fp + ".sha256", None)]
-        fs.append({"nome": "ffmpeg.martin-riedl.de (" + arq + ")", "arquivos": mac})
+        pasta, s_ff, s_fp = FFMPEG_MAC[arq]
+        fs.append({"nome": f"ffmpeg {FFMPEG_VERSAO} (ffmpeg.martin-riedl.de, {arq})",
+                   "arquivos": [(_MR + pasta + "ffmpeg.zip", "sha256:" + s_ff, None), (_MR + pasta + "ffprobe.zip", "sha256:" + s_fp, None)]})
     elif sistema == "Windows":
-        b = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/"
-        fs.append({"nome": "BtbN (GitHub)", "arquivos": [(b + "ffmpeg-master-latest-win64-gpl.zip", b + "checksums.sha256",
-                                                          "ffmpeg-master-latest-win64-gpl.zip")]})
-        g = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
-        fs.append({"nome": "gyan.dev", "arquivos": [(g, g + ".sha256", None)]})
+        n, s = FFMPEG_WINDOWS          # o mesmo arquivo em dois lugares: o GitHub do Gyan e o site dele
+        fs.append({"nome": f"ffmpeg {FFMPEG_VERSAO} (GitHub do Gyan)",
+                   "arquivos": [(f"https://github.com/GyanD/codexffmpeg/releases/download/{FFMPEG_VERSAO}/{n}", "sha256:" + s, None)]})
+        fs.append({"nome": f"ffmpeg {FFMPEG_VERSAO} (gyan.dev)",
+                   "arquivos": [("https://www.gyan.dev/ffmpeg/builds/packages/" + n, "sha256:" + s, None)]})
     elif sistema == "Linux":
         b = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/"
         n = "ffmpeg-master-latest-%s-gpl.tar.xz" % ("linuxarm64" if maquina in ("arm64", "aarch64") else "linux64")
@@ -172,7 +203,12 @@ def instalar_ffmpeg(destino=None, forcar=False, avisar=print):
     exe = ".exe" if IS_WINDOWS else ""
     destino = destino or pastas_ferramentas()[0]
     garantir_path()
-    if not forcar and shutil.which("ffmpeg") and shutil.which("ffprobe"):
+    if platform.system() in ("Darwin", "Windows"):
+        # Mac e Windows: só conta o ffmpeg do próprio editor, na versão fixa (um que ela já tinha pode ser a 9.1)
+        if not forcar and ffmpeg_do_editor(destino):
+            avisar(f"já instalado: {os.path.join(destino, 'ffmpeg' + exe)} (versão {FFMPEG_VERSAO})")
+            return True
+    elif not forcar and shutil.which("ffmpeg") and shutil.which("ffprobe"):
         avisar(f"já instalado: {shutil.which('ffmpeg')}")
         return True
     fontes = fontes_ffmpeg()
@@ -185,7 +221,8 @@ def instalar_ffmpeg(destino=None, forcar=False, avisar=print):
             with tempfile.TemporaryDirectory() as tmp:
                 achados = {}
                 for i, (url, url_sha, nome_sha) in enumerate(arquivos):
-                    esperado = _sha_de(_texto(url_sha), nome_sha)
+                    # a impressão escrita aqui ("sha256:<código>") ou a da lista publicada pela fonte
+                    esperado = url_sha[7:].lower() if url_sha.startswith("sha256:") else _sha_de(_texto(url_sha), nome_sha)
                     if not esperado:
                         raise RuntimeError("a fonte não publicou o SHA256")
                     pacote = _baixar(url, os.path.join(tmp, f"p{i}_" + url.rsplit("/", 1)[-1]))

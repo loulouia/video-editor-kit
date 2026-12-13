@@ -4395,6 +4395,92 @@ def _():
     sk = open(os.path.join(RAIZ, ".claude", "skills", "video-editor-configurar", "SKILL.md"), encoding="utf-8").read()
     assert "motor/config.py --instalar-ffmpeg" in sk
 
+
+@teste("ffmpeg numa versão só no Mac e no Windows, a 9.0.2 (2026-12-12, Amanda: \"Sim, fixar no Mac\"): a 9.1 nunca termina ao juntar um silêncio gerado com outro som em AAC; cada arquivo com a impressão escrita no motor; um ffmpeg que ela já tinha não conta; o do editor vem antes")
+def _():
+    import config as _c, tempfile as _tf, zipfile as _zf, hashlib as _hl, shutil as _sh, subprocess, re as _re
+    # as fontes do Mac (chip Apple e Intel) e do Windows: a versão fixa, com a impressão escrita (nada baixado na hora)
+    for s, m in (("Darwin", "arm64"), ("Darwin", "x86_64"), ("Windows", "AMD64")):
+        fs = _c.fontes_ffmpeg(s, m)
+        assert fs and all(_re.fullmatch(r"sha256:[0-9a-f]{64}", sha) and _c.FFMPEG_VERSAO in url for f in fs for url, sha, _n in f["arquivos"]), \
+            f"o ffmpeg do {s} {m} não está fixo na {_c.FFMPEG_VERSAO} com a impressão escrita"
+    assert len(_c.fontes_ffmpeg("Darwin", "arm64")[0]["arquivos"]) == 2, "no Mac vêm o ffmpeg e o ffprobe"
+    # o ffmpeg em uso termina o jeito que trava na 9.1 (se o Homebrew subir pra 9.1 sem o ffmpeg do editor, este teste avisa)
+    with _tf.TemporaryDirectory() as d:
+        try:
+            r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono:d=1", "-f", "lavfi", "-i",
+                                "sine=f=220:d=1:r=16000", "-filter_complex", "[0:a][1:a]concat=n=2:v=0:a=1", "-c:a", "aac",
+                                os.path.join(d, "a.mp4")], capture_output=True, timeout=60)
+            assert r.returncode == 0, r.stderr[-300:]
+        except subprocess.TimeoutExpired:
+            raise AssertionError(f"o ffmpeg em uso ({_sh.which('ffmpeg')}) trava ao juntar silêncio com outro som: é a 9.1? "
+                                 f"rodar motor/config.py --instalar-ffmpeg (instala a {_c.FFMPEG_VERSAO} do editor)")
+    if _c.IS_WINDOWS:
+        return
+    tmp = _tf.mkdtemp(prefix="zz-ffmpeg-fixo-")
+    try:
+        # um ffmpeg que ela já tinha (a 9.1, no caminho dela) não conta: o do editor é instalado do mesmo jeito
+        dela = os.path.join(tmp, "dela"); os.makedirs(dela)
+        for n in ("ffmpeg", "ffprobe"):
+            open(os.path.join(dela, n), "w").write("#!/bin/sh\necho 'ffmpeg version 9.1 Copyright'\n"); os.chmod(os.path.join(dela, n), 0o755)
+        pac = os.path.join(tmp, "pacote.zip")
+        with _zf.ZipFile(pac, "w") as z:
+            for n in ("ffmpeg", "ffprobe"):
+                i = _zf.ZipInfo(f"bin/{n}"); i.external_attr = 0o755 << 16
+                z.writestr(i, f"#!/bin/sh\necho '{n} version {_c.FFMPEG_VERSAO}-teste Copyright'\n")
+        sha = _hl.sha256(open(pac, "rb").read()).hexdigest()
+        antes = (_c._baixar, _c.fontes_ffmpeg, os.environ["PATH"])
+        avisos = []
+        try:
+            _c._baixar = lambda url, dest, tempo=600: (_sh.copy(pac, dest), dest)[1]
+            _c.fontes_ffmpeg = lambda *a: [{"nome": "teste", "arquivos": [("x/pacote.zip", "sha256:" + sha, None)]}]
+            os.environ["PATH"] = dela + os.pathsep + antes[2]
+            ed = os.path.join(tmp, "editor")
+            assert _c.instalar_ffmpeg(ed, avisar=avisos.append) is True and _c.ffmpeg_do_editor(ed), \
+                "com um ffmpeg dela no caminho, o do editor não foi instalado: " + repr(avisos)
+            assert not any(a.startswith("já instalado") for a in avisos), "contou o ffmpeg dela como o do editor"
+            avisos.clear()
+            assert _c.instalar_ffmpeg(ed, avisar=avisos.append) is True and avisos[0].startswith("já instalado"), \
+                "o do editor, na versão fixa, devia contar como instalado: " + repr(avisos)
+            # impressão escrita errada: nada é instalado
+            _c.fontes_ffmpeg = lambda *a: [{"nome": "teste", "arquivos": [("x/pacote.zip", "sha256:" + "0" * 64, None)]}]
+            assert _c.instalar_ffmpeg(os.path.join(tmp, "errado"), avisar=lambda *a: None) is False
+            assert not os.path.exists(os.path.join(tmp, "errado", "ffmpeg")), "instalou com a impressão errada"
+        finally:
+            _c._baixar, _c.fontes_ffmpeg, os.environ["PATH"] = antes
+        # o ffmpeg do editor (em ~/.local/bin) vem antes do que ela tem no caminho; sem ele, a ordem dela fica
+        for com in (True, False):
+            casa = os.path.join(tmp, "casa-" + str(com)); os.makedirs(os.path.join(casa, ".local", "bin"))
+            if com:
+                open(os.path.join(casa, ".local", "bin", "ffmpeg"), "w").write("#!/bin/sh\n")
+            r = subprocess.run([sys.executable, "-I", "-c", "import sys,os; sys.path.insert(0, sys.argv[1]); import config; "
+                                "print(os.environ['PATH'].split(os.pathsep)[0])", AQUI],
+                               env={"HOME": casa, "PATH": dela + ":/usr/bin:/bin"}, capture_output=True, text=True)
+            primeiro = r.stdout.strip()
+            assert (primeiro == os.path.join(casa, ".local", "bin")) == com and (com or primeiro == dela), \
+                f"com o ffmpeg do editor = {com}: o primeiro do caminho ficou {primeiro!r} {r.stderr[-200:]}"
+        # quem já usava o editor com outro ffmpeg: o começo da conversa manda o Claude instalar o do editor; com ele, nada
+        import ast
+        ini = open(os.path.join(AQUI, "inicio.py"), encoding="utf-8").read()
+        assert "+ aviso_ffmpeg()" in ini, "o começo da conversa não confere o ffmpeg do editor"
+        fs = [n for n in ast.walk(ast.parse(ini)) if isinstance(n, ast.FunctionDef) and n.name in ("aviso_ffmpeg", "python_bin")]
+        g = {"os": os, "platform": __import__("platform"), "IS_WINDOWS": False}
+        exec(compile(ast.Module(fs, []), "inicio.py", "exec"), g)
+        casa = os.path.join(tmp, "casa-inicio"); os.makedirs(os.path.join(casa, ".video-skill", "bin")); os.makedirs(os.path.join(casa, ".local", "bin"))
+        open(os.path.join(casa, ".video-skill", "bin", "python"), "w").write("")
+        home0 = os.environ["HOME"]
+        try:
+            os.environ["HOME"] = casa
+            assert "[ffmpeg]" in g["aviso_ffmpeg"]() and "--instalar-ffmpeg" in g["aviso_ffmpeg"](), "sem o ffmpeg do editor, o Claude não é avisado"
+            for n in ("ffmpeg", "ffprobe"):
+                f = os.path.join(casa, ".local", "bin", n)
+                open(f, "w").write(f"#!/bin/sh\necho '{n} version {_c.FFMPEG_VERSAO}-teste'\n"); os.chmod(f, 0o755)
+            assert g["aviso_ffmpeg"]() == "", "com o ffmpeg do editor na versão fixa, o começo da conversa não diz nada"
+        finally:
+            os.environ["HOME"] = home0
+    finally:
+        _sh.rmtree(tmp, ignore_errors=True)
+
 @teste("quadros do storyboard pequenos e cópia de segurança só com o que não dá pra refazer (2026-11-21)")
 def _():
     import regras as _r, tempfile as _tf, zipfile as _zf, shutil as _sh, backup as _b
@@ -9695,7 +9781,8 @@ def _():
         # a voz em barras, do nível de verdade (o meio alto, as pontas em silêncio)
         mp4 = os.path.join(d, "v.mp4")
         _sp.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono:d=1", "-f", "lavfi", "-i", "sine=f=220:d=1:r=16000",
-                 "-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono:d=1", "-filter_complex", "[0:a][1:a][2:a]concat=n=3:v=0:a=1", "-c:a", "aac", mp4], check=True)
+                 "-f", "lavfi", "-i", "anullsrc=r=16000:cl=mono:d=1", "-filter_complex", "[0:a][1:a][2:a]concat=n=3:v=0:a=1", "-c:a", "aac", mp4], check=True,
+                timeout=60)     # (o ffmpeg 9.1 trava aqui: vira falha, não prende os outros testes; 2026-12-12)
         o = EV.onda_do_quadro(mp4, 1.0, 2.0)
         b = o["barras"]
         assert len(b) == EV.ONDA[0] and o["de"] == -0.8 and o["ate"] == 1.8 and min(b) >= 0.035 and max(b) == 1.0
@@ -10293,6 +10380,51 @@ def _():
         finally:
             shutil.rmtree(d, ignore_errors=True)
     assert "--cookies-from-browser" in vistos[-1], "o Instagram continua com os cookies"
+
+
+@teste("conversão de vídeo baixado que falha ou passa do tempo nunca deixa o arquivo pela metade (o original que todo computador toca fica); a limpeza automática tira os pedaços pela metade parados há mais de 1 hora (2026-12-12: 1,8 GB quebrados no IMG_1247 e no IMG_1256)")
+def _():
+    import midias_trecho as MT, limpar as LP, tempfile, subprocess as _sp, time as _t, shutil as _sh
+    if not _sh.which("ffmpeg"):
+        return
+    d = tempfile.mkdtemp()
+    orig = MT.subprocess.run
+    try:
+        vp9, mp4v = os.path.join(d, "v.mp4"), os.path.join(d, "m.mp4")
+        for arq, cod in ((vp9, "libvpx-vp9"), (mp4v, "mpeg4")):
+            _sp.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=64x64:d=0.5", "-c:v", cod, arq], check=True)
+
+        def estoura(cmd, *a, **k):      # a conversão de um vídeo longo: escreve um pedaço e passa do tempo
+            if cmd and cmd[0] == "ffmpeg" and str(cmd[-1]).endswith(".parte.mp4"):
+                open(cmd[-1], "wb").write(b"x" * 1000)
+                raise _sp.TimeoutExpired(cmd, k.get("timeout"))
+            return orig(cmd, *a, **k)
+
+        def falha(cmd, *a, **k):        # a conversão que o ffmpeg recusa no meio
+            if cmd and cmd[0] == "ffmpeg" and str(cmd[-1]).endswith(".parte.mp4"):
+                open(cmd[-1], "wb").write(b"x")
+                return _sp.CompletedProcess(cmd, 1, "", "erro de teste\n")
+            return orig(cmd, *a, **k)
+        antes = open(vp9, "rb").read()
+        MT.subprocess.run = estoura
+        assert MT._h264(vp9) == "" and open(vp9, "rb").read() == antes, "VP9 com o tempo estourado: o original (que todo computador toca) fica"
+        assert "longo demais" in MT._h264(mp4v), "o que nem todo computador toca e não converteu a tempo volta o motivo (vira pedido)"
+        assert not os.path.exists(vp9 + ".parte.mp4") and not os.path.exists(mp4v + ".parte.mp4"), "sobrou o arquivo pela metade"
+        MT.subprocess.run = falha
+        assert MT._h264(mp4v) == "erro de teste" and not os.path.exists(mp4v + ".parte.mp4"), "a conversão que falhou deixou o pedaço"
+        MT.subprocess.run = orig
+        # a limpeza: só os pedaços parados há mais de 1 hora, nas pastas de vídeo do projeto; o vídeo de verdade fica
+        pd = os.path.join(d, "proj"); img = os.path.join(pd, "composicao", "assets", "img"); os.makedirs(img)
+        velho, novo, bom = (os.path.join(img, n) for n in ("M1_op9.mp4.parte.mp4", "M2_op1.mp4.parte.mp4", "M3_op1.mp4"))
+        for f in (velho, novo, bom):
+            open(f, "wb").write(b"x")
+        for f in (velho, bom):
+            os.utime(f, (_t.time() - 7200, _t.time() - 7200))
+        assert LP.pedacos_pela_metade(pd) == [velho], f"a limpeza achou {LP.pedacos_pela_metade(pd)}"
+        assert "out += pedacos_pela_metade(pd)" in open(os.path.join(AQUI, "limpar.py"), encoding="utf-8").read(), "a limpeza automática não usa"
+    finally:
+        MT.subprocess.run = orig
+        shutil.rmtree(d, ignore_errors=True)
 
 
 @teste("vídeo dela com \"escolher o trecho\" e o TikTok que não abre (2026-12-08, Amanda: \"precisa ter um fallback para quando, por algum acaso, o editor não consiga acessar conteúdos do TikTok, orientando o usuário a baixar o vídeo para Mac ou PC e carregar na aba mídias. E vídeos carregados pelo usuário devem permitir escolher o trecho\"): o vídeo que ela mandou toca no player e o pedaço dela é cortado do arquivo dela (que fica como está); TikTok que não abre no player ou não baixa mostra o passo a passo")
@@ -11878,6 +12010,75 @@ def _():
         _CV.subprocess.run, _CV._dur, _CV.palavras_fora, _CV.proteger_trechos = _orig
         shutil.rmtree(d, ignore_errors=True)
 
+
+
+@teste("meus arquivos: o que ela manda pelo + fica na pasta da marca, sai só com o clique dela e nunca sai de um vídeo (Amanda, 2026-12-12)")
+def _():
+    import re, tempfile
+    import meus_arquivos as _MA
+    marca = unico("marca")
+    dm = os.path.join(RAIZ, "marcas", marca)
+    pd = tempfile.mkdtemp(prefix="video-")
+    zz = os.path.join(tempfile.mkdtemp(), unico("copia"))
+    try:
+        os.makedirs(dm)
+        json.dump({"nome": "teste"}, open(os.path.join(dm, "marca.json"), "w"))
+        for d in (pd, zz):
+            os.makedirs(d, exist_ok=True)
+            json.dump({"marca": marca}, open(os.path.join(d, "projeto.json"), "w"))
+        from PIL import Image
+        ins = os.path.join(pd, "foto perfil.png")          # a cópia que o "+" já pôs em insercoes/ do vídeo
+        Image.new("RGB", (300, 500), (200, 40, 40)).save(ins)
+        it = _MA.guardar(pd, ins, "foto perfil.png")
+        assert it and os.path.isfile(os.path.join(dm, "meus-arquivos", it["arquivo"])), "o arquivo mandado fica na pasta da marca"
+        assert it["tipo"] == "imagem" and it["vertical"] is True and it.get("miniatura"), it
+        assert _MA.guardar(pd, ins, "outro nome.png")["arquivo"] == it["arquivo"], "o mesmo arquivo duas vezes fica um só"
+        assert _MA.guardar(zz, ins, "x.png") is None, "cópia de teste (zz-) nunca guarda na pasta da marca"
+        Image.new("RGB", (500, 300), (40, 40, 200)).save(os.path.join(pd, "b.jpg"))
+        _MA.guardar(pd, os.path.join(pd, "b.jpg"), "b.jpg")
+        _MA.usou(pd, it["arquivo"])
+        assert _MA.listar(marca)["itens"][0]["usos"] == 1, "usar de novo no mesmo vídeo não conta"
+        pd2 = os.path.join(tempfile.mkdtemp(), "video-dois")      # outro vídeo: escolhido da pasta
+        os.makedirs(pd2); json.dump({"marca": marca}, open(os.path.join(pd2, "projeto.json"), "w"))
+        _MA.usou(pd2, it["arquivo"])
+        L = _MA.listar(marca)
+        assert [i["arquivo"] for i in L["itens"]][0] == it["arquivo"] and L["itens"][0]["usos"] == 2, "o mais usado vem primeiro"
+        pd3 = os.path.join(os.path.dirname(pd2), "video-tres")    # outro vídeo: mandou o mesmo arquivo pelo "+"
+        os.makedirs(pd3); json.dump({"marca": marca}, open(os.path.join(pd3, "projeto.json"), "w"))
+        assert _MA.guardar(pd3, ins, "de novo.png")["usos"] == 3, "mandar o mesmo arquivo noutro vídeo conta mais um uso"
+        if hasattr(os, "link"):                                  # na pasta sem ocupar o dobro do disco
+            assert os.stat(os.path.join(dm, "meus-arquivos", it["arquivo"])).st_ino == os.stat(ins).st_ino
+        # a foto do campo de imagem de um efeito (a foto de perfil) também fica na pasta
+        import io as _io
+        _b = _io.BytesIO(); Image.new("RGB", (200, 200), (10, 200, 10)).save(_b, "JPEG")
+        fe = _MA.guardar_dados(pd, _b.getvalue(), "perfil efeito.jpg")
+        assert fe and fe["tipo"] == "imagem" and os.path.isfile(os.path.join(dm, "meus-arquivos", fe["arquivo"]))
+        assert not [x for x in os.listdir(os.path.join(dm, "meus-arquivos")) if x.startswith(".entrando-")], "nada pela metade na pasta"
+        shutil.rmtree(os.path.dirname(pd2), ignore_errors=True)
+        try:
+            _MA.caminho(marca, "../marca.json"); assert False, "nada fora da pasta"
+        except ValueError:
+            pass
+        _MA.tirar(marca, it["arquivo"])
+        assert it["arquivo"] not in [i["arquivo"] for i in _MA.listar(marca)["itens"]], "tirar da pasta tira da lista"
+        assert not os.path.exists(os.path.join(dm, "meus-arquivos", it["arquivo"]))
+        assert os.path.isfile(ins), "tirar da pasta nunca tira do vídeo em que ela usou"
+        # os 3 lugares (o "+" da aba Mídias e do Ajuste fino, a imagem dos efeitos) guardam na pasta, e o escolhido da pasta
+        # volta pelo mesmo caminho
+        sv = open(os.path.join(AQUI, "servidor.py"), encoding="utf-8").read()
+        assert len(re.findall(r"^\s+_na_pasta_da_marca\(pd, ", sv, re.M)) == 3 and "X-Meu-Arquivo" in sv and "/meus-arquivos/tirar" in sv
+        assert "_na_pasta_da_marca(pd, None, " in sv, "o campo de imagem dos efeitos guarda na pasta"
+        for f, chama in (("midias.html", "minhaPasta(${i})"), ("video.html", "ajMinhaPasta(${t.i})"), ("video.html", "ajMinhaPasta(null)"),
+                         ("video.html", "imagemEfDaPasta(${m.n}")):
+            assert chama in open(os.path.join(AQUI, f), encoding="utf-8").read(), f"{f}: botão Ver meus arquivos"
+        # a atualização nunca mexe na pasta: fica fora do sistema (.gitignore)
+        gi = open(os.path.join(RAIZ, ".gitignore"), encoding="utf-8").read() if os.path.isfile(os.path.join(RAIZ, ".gitignore")) else ""
+        linhas = {x.strip() for x in gi.splitlines()}           # na autora "/marcas/*/*"; nas clientes a pasta marcas/ inteira
+        assert not gi or linhas & {"/marcas/*/*", "marcas/", "/marcas/", "marcas", "/marcas"}, "marcas/<marca>/meus-arquivos/ fica fora do sistema"
+    finally:
+        shutil.rmtree(dm, ignore_errors=True)
+        shutil.rmtree(pd, ignore_errors=True)
+        shutil.rmtree(os.path.dirname(zz), ignore_errors=True)
 
 if __name__ == "__main__":
     hook = "--hook" in sys.argv

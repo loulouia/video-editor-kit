@@ -103,15 +103,13 @@ Explicar em uma frase que `_audio/` e `_transicoes/` são uma biblioteca da pess
 
 ### 2. O programa de cortar vídeo (ffmpeg e ffprobe)
 
-Conferir: `ffmpeg -version` e `ffprobe -version`.
-
-Se faltar, **baixar o binário direto** (sem Homebrew). O motor tem o instalador embutido:
+**Sempre rodar**, mesmo que o computador já tenha um ffmpeg (**baixa o binário direto**, sem Homebrew; o motor tem o instalador embutido):
 
 ```bash
 ~/.video-skill/bin/python -I motor/config.py --instalar-ffmpeg
 ```
 
-Ele baixa a versão estável de uma fonte oficial (Mac com chip Apple e Mac Intel: ffmpeg.martin-riedl.de; Windows: BtbN/FFmpeg-Builds, senão gyan.dev; Linux: BtbN), **confere o SHA256 publicado de cada arquivo antes de instalar** (não bateu = não instala nada e tenta a próxima fonte), põe o ffmpeg e o ffprobe em `~/.local/bin/` e confere que rodam. O motor acha essa pasta sozinho (`config.garantir_path`), sem mexer na configuração do computador. Leva uns 10 segundos (~130 MB). Já instalado: ele só diz onde está.
+O editor usa o ffmpeg **dele**, numa versão só no Mac e no Windows (a 9.0.2, `config.FFMPEG_VERSAO`; a 9.1 trava ao juntar um silêncio com outro som). Ele baixa de uma fonte oficial (Mac com chip Apple e Mac Intel: ffmpeg.martin-riedl.de; Windows: o GitHub do Gyan, senão gyan.dev; Linux: BtbN), **confere a impressão (SHA256) de cada arquivo antes de instalar** — no Mac e no Windows ela vem escrita no motor (não bateu = não instala nada e tenta a próxima fonte) —, põe o ffmpeg e o ffprobe em `~/.local/bin/` e confere que rodam. O motor acha essa pasta sozinho e, no Mac e no Windows, usa esse ffmpeg antes de qualquer outro do computador (`config.garantir_path`), sem mexer na configuração do computador. Leva uns 10 segundos (~60 MB no Mac, ~115 MB no Windows). Já instalado na versão certa: ele só diz onde está. Um ffmpeg que a pessoa já tinha (do Homebrew, de outro programa) fica como está e o editor não usa.
 
 Se o script falhar em todas as fontes, avisar a pessoa com calma e sugerir baixar manualmente de https://ffmpeg.org/download.html.
 

@@ -902,7 +902,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if path == "/api/pagina":            # quando a página muda (motor/video.html), as abas abertas recarregam sozinhas
             # vale também pro painel de mídias embutido e pro player: mudou qualquer um, a página recarrega
             # algum sumido um instante (a atualização trocando os atalhos): "não sei" (None), e a página não recarrega no meio
-            _pg = [os.path.join(RAIZ, "motor", f) for f in ("video.html", "midias.html", "player.js")]
+            _pg = [os.path.join(RAIZ, "motor", f) for f in ("video.html", "midias.html", "player.js", "meus-arquivos.js")]
             _hs = [hora_do_arquivo(f) for f in _pg]
             self._json({"pagina": None if None in _hs else max(_hs)})
             return
@@ -920,6 +920,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         if path == "/montagem_viva.js":     # toca a composição do vídeo ao vivo na aba Preview (Ajuste fino)
             self._file(os.path.join(RAIZ, "motor", "montagem_viva.js"))
+            return
+        if path == "/meus-arquivos.js":     # a janela "Meus arquivos" da marca (2026-12-12)
+            self._file(os.path.join(RAIZ, "motor", "meus-arquivos.js"))
             return
         if path == "/player.js":            # player das mídias na tela inteira (painel de mídias e página do vídeo)
             self._file(os.path.join(RAIZ, "motor", "player.js"))
@@ -1552,6 +1555,29 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._json({"baixando": True})
             return
 
+        m = re.match(r"/api/projeto/([^/]+)/meus-arquivos$", path)
+        if m:   # "Ver meus arquivos" (Amanda, 2026-12-12): a pasta da marca do vídeo, os mais usados primeiro
+            pd = os.path.join(RAIZ, "projetos", m.group(1))
+            try:
+                if not os.path.isdir(pd) or not self._seguro(pd, os.path.join(RAIZ, "projetos")):
+                    raise ValueError("vídeo não encontrado")
+                import meus_arquivos
+                marca = meus_arquivos.marca_do_projeto(pd)
+                self._json(meus_arquivos.listar(marca) if marca else {"marca": "", "itens": [], "tamanho_mb": 0})
+            except Exception as e:
+                self._json({"error": str(e)}, 400)
+            return
+
+        m = re.match(r"/meus-arquivos/([^/]+)/(.+)$", path)
+        if m:   # as fotos, os vídeos e as miniaturas da pasta da marca (só o que está dentro dela)
+            base = os.path.join(RAIZ, "marcas", urllib.parse.unquote(m.group(1)), "meus-arquivos")
+            full = os.path.join(base, urllib.parse.unquote(m.group(2)))
+            if os.path.isdir(base) and self._seguro(full, base) and self._seguro(base, os.path.join(RAIZ, "marcas")):
+                self._file(full)
+                return
+            self.send_error(403)
+            return
+
         m = re.match(r"/insercoes/(.+)$", path)
         if m:   # os arquivos das inserções (só pra tocar na prévia do Ajuste fino)
             full = os.path.join(RAIZ, "insercoes", urllib.parse.unquote(m.group(1)))
@@ -1839,6 +1865,57 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
 
+        # "Ver meus arquivos" (Amanda, 2026-12-12): o arquivo escolhido da pasta da marca entra no vídeo pelo MESMO caminho
+        # do "+ Mandar foto ou vídeo seu" (aba Mídias e Ajuste fino): o servidor lê ele da pasta no lugar do que viria da
+        # página. Sem isso, todo arquivo que ela manda pelo "+" vai também pra pasta da marca (motor/meus_arquivos.py).
+        DA_PASTA = DA_PASTA_ARQ = None
+        m_up = re.match(r"/api/projeto/([^/]+)/(?:(?:midias/[^/]+|ajuste)/arquivo|efeito-imagem)$", path)
+        if m_up and self.headers.get("X-Meu-Arquivo"):
+            try:
+                import meus_arquivos
+                _pd = os.path.join(RAIZ, "projetos", m_up.group(1))
+                if not os.path.isdir(_pd) or not self._seguro(_pd, os.path.join(RAIZ, "projetos")):
+                    raise ValueError("vídeo não encontrado")
+                _f = meus_arquivos.caminho(meus_arquivos.marca_do_projeto(_pd), urllib.parse.unquote(self.headers["X-Meu-Arquivo"]))
+                if path.endswith("/efeito-imagem"):     # a foto do efeito é reduzida a partir dos bytes (é pequena)
+                    with open(_f, "rb") as fh:
+                        body = fh.read()
+                DA_PASTA, DA_PASTA_ARQ = os.path.basename(_f), _f
+            except Exception as e:
+                self._json({"error": str(e)}, 400)
+                return
+
+        def _gravar_envio(dest):      # o arquivo que chegou, no vídeo; o da pasta vai ligado, sem ocupar o dobro do disco
+            if DA_PASTA_ARQ:
+                import meus_arquivos
+                meus_arquivos.ligar(DA_PASTA_ARQ, dest)
+            else:
+                with open(dest, "wb") as fh:
+                    fh.write(body)
+
+        def _na_pasta_da_marca(pd, arquivo, nome, dados=None):     # por trás: a resposta não espera a cópia nem a miniatura
+            import meus_arquivos
+            if DA_PASTA:
+                threading.Thread(target=meus_arquivos.usou, args=(pd, DA_PASTA), daemon=True).start()
+            elif dados is not None:
+                threading.Thread(target=meus_arquivos.guardar_dados, args=(pd, dados, nome), daemon=True).start()
+            else:
+                threading.Thread(target=meus_arquivos.guardar, args=(pd, arquivo, nome), daemon=True).start()
+
+        m = re.match(r"/api/projeto/([^/]+)/meus-arquivos/tirar$", path)
+        if m:   # "Tirar da minha pasta" (clique dela, confirmado na página): sai da pasta da marca; nos vídeos em que ela
+            # usou, continua (cada vídeo tem a sua cópia em insercoes/)
+            pd = os.path.join(RAIZ, "projetos", m.group(1))
+            try:
+                if not os.path.isdir(pd) or not self._seguro(pd, os.path.join(RAIZ, "projetos")):
+                    raise ValueError("vídeo não encontrado")
+                import meus_arquivos
+                meus_arquivos.tirar(meus_arquivos.marca_do_projeto(pd), str(json.loads(body or b"{}").get("arquivo") or ""))
+                self._json({"ok": True})
+            except Exception as e:
+                self._json({"error": str(e)}, 400)
+            return
+
         m = re.match(r"/api/projeto/([^/]+)/musica$", path)
         if m:   # "+ Enviar música" da aba Escolhas: guarda na biblioteca e devolve o nome (a página marca como escolhida)
             try:
@@ -2051,7 +2128,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 base_, ext = os.path.splitext(nome)
                 ext = ext.lower()
                 IMG, VID = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic"), (".mp4", ".mov", ".m4v", ".webm")
-                if ext not in IMG + VID or not body:
+                if ext not in IMG + VID or not (body or DA_PASTA_ARQ):
                     raise ValueError("mande uma foto (jpg, png, webp, heic) ou um vídeo (mp4, mov)")
                 with open(fp, encoding="utf-8") as fh:
                     D = json.load(fh)
@@ -2068,8 +2145,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 while os.path.exists(os.path.join(dest_dir, arq)):
                     k += 1
                     arq = f"{seguro}-{k}{ext}"
-                with open(os.path.join(dest_dir, arq), "wb") as fh:
-                    fh.write(body)
+                _gravar_envio(os.path.join(dest_dir, arq))
+                _na_pasta_da_marca(pd, os.path.join(dest_dir, arq), nome)
                 rel = os.path.relpath(os.path.join(dest_dir, arq), RAIZ).replace(os.sep, "/")    # com "/" em todo computador (o player e a rota /insercoes/)
                 armazem.enviar_fundo(f"insercoes/{pasta}/{arq}")      # modo Drive: sobe pro Drive sem travar a página
                 j = len(L.get("opcoes", []))
@@ -2244,6 +2321,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if not body:
                     raise ValueError("a imagem chegou vazia: tente de novo")
                 nome = _EVs.guardar_imagem(Projeto(pd), body, c.get("lado"))
+                # a foto original também fica na pasta da marca (a foto de perfil dos efeitos; 2026-12-12)
+                _na_pasta_da_marca(pd, None, os.path.basename(urllib.parse.unquote(self.headers.get("X-Nome", "") or "imagem.jpg")), body)
                 self._json({"ok": True, "arquivo": nome, "kb": round(os.path.getsize(os.path.join(pd, _EVs.IMAGENS, nome)) / 1024)})
             except Exception as e:
                 self._json({"error": str(e)}, 400)
@@ -2306,7 +2385,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 base_, ext = os.path.splitext(nome)
                 ext = ext.lower()
                 IMG, VID = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic"), (".mp4", ".mov", ".m4v", ".webm")
-                if ext not in IMG + VID or not body:
+                if ext not in IMG + VID or not (body or DA_PASTA_ARQ):
                     raise ValueError("mande uma foto (jpg, png, webp, heic) ou um vídeo (mp4, mov)")
                 pj = json.load(open(os.path.join(pd, "projeto.json"), encoding="utf-8"))
                 pasta = os.path.splitext(os.path.basename(pj.get("bruto") or m.group(1)))[0]
@@ -2317,10 +2396,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 while os.path.exists(os.path.join(dest_dir, arq)):
                     k += 1
                     arq = f"{seguro}-{k}{ext}"
-                with open(os.path.join(dest_dir, arq), "wb") as fh:
-                    fh.write(body)
+                _gravar_envio(os.path.join(dest_dir, arq))
                 armazem.enviar_fundo(f"insercoes/{pasta}/{arq}")      # modo Drive: sobe pro Drive sem travar a página
                 origem = os.path.join(dest_dir, arq)
+                _na_pasta_da_marca(pd, origem, nome)
                 img_dir = os.path.join(pd, "composicao", "assets", "img")
                 os.makedirs(img_dir, exist_ok=True)
                 th = os.path.join(pd, "cache", "midias", f"ajuste_{os.path.splitext(arq)[0]}.jpg")

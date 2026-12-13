@@ -47,7 +47,7 @@ No Direto ao resultado, o que eu decido sozinho não tem pedido.
 
 ## Os arquivos dela e o vídeo dela
 - **Nunca** renomear, mover ou apagar arquivos dela. O bruto mantém o nome que ela deu (copiar com `motor/registro.py copiar "<caminho>"`). Exceções, sempre com o clique dela: backups antigos do editor; renomear sons de efeito pela lista mostrada antes; pouco espaço, um item por pergunta.
-- **Nada de outro vídeo num vídeo novo** (foto, print, quadro de outro projeto). Exceção: o vídeo de exemplo de cada estilo nas Escolhas.
+- **Nada de outro vídeo num vídeo novo** (foto, print, quadro de outro projeto). Exceções: o vídeo de exemplo de cada estilo nas Escolhas; os arquivos dela na pasta da marca ("Ver meus arquivos"), só pelo clique dela.
 - **Nada cobre o rosto dela** (exceção: efeito de tela inteira, curto, que termina num corte). A área segura do Instagram é uma só pra todos os estilos.
 - A base do vídeo (o vídeo cortado, o mapa do rosto, as imagens) nunca é apagada.
 

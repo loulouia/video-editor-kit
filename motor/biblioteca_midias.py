@@ -10,7 +10,8 @@ qualidade que ela já aprovou. Fica na marca (marcas/<marca>/biblioteca_midias.j
 
 Cada item: tema (palavras do título, da fala e da busca), título, fonte, link, tipo, arquivo guardado (cópia em
 biblioteca/arquivos/ quando existe local), miniatura (biblioteca/miniaturas/), de qual vídeo e quando.
-Nunca guarda o que ela mandou como "seu" (foto/vídeo dela ou de cliente): isso é dela e fica só no vídeo.
+Nunca guarda o que ela mandou como "seu" (foto/vídeo dela ou de cliente): isso vai pra pasta "Meus arquivos" da marca
+(motor/meus_arquivos.py, 2026-12-12), que ela usa clicando em "Ver meus arquivos".
 """
 import json, os, re, shutil, sys, time, unicodedata
 

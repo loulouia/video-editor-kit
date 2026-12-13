@@ -271,6 +271,22 @@ def aviso_icloud_cliente():
     return ""
 
 
+def aviso_ffmpeg():
+    """O ffmpeg numa versão só no Mac e no Windows (2026-12-12, Amanda: "Sim, fixar no Mac"; config.FFMPEG_VERSAO): quem
+    já usava o editor com outro ffmpeg (do Homebrew, a 9.1 que trava) recebe a versão do editor na próxima conversa."""
+    if platform.system() not in ("Darwin", "Windows"):
+        return ""
+    try:
+        import config
+        if not os.path.exists(python_bin()) or config.ffmpeg_do_editor():
+            return ""
+        return (f" [ffmpeg] O ffmpeg do editor ainda não está na versão {config.FFMPEG_VERSAO} (a única que o editor usa; a 9.1 "
+                "trava ao juntar um silêncio com outro som). Antes de editar, rodar você mesmo, sem perguntar: motor/config.py "
+                "--instalar-ffmpeg com o Python do editor (uns 10 s; o ffmpeg que a pessoa já tinha fica como está).")
+    except Exception:  # noqa: BLE001 — o começo da conversa nunca falha
+        return ""
+
+
 try:
     try:
         import atualizar
@@ -278,6 +294,7 @@ try:
     except Exception:
         pass
     ctx = checar() + checar_atualizacao() + checar_atualizacao_sem_git() + checar_programas() + aviso_icloud() + anotacoes_antigas_aviso()
+    ctx = ctx + aviso_ffmpeg()      # o ffmpeg do editor (2026-12-12)
     try:
         biblioteca_em_fundo()
     except Exception:
